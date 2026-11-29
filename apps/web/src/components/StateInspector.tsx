@@ -49,7 +49,7 @@ export function StateInspector(): JSX.Element {
   }
 
   return (
-    <section aria-label={t.stateInspector} className="h-full p-4">
+    <section aria-label={t.stateInspector} className="p-4">
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
         {t.stateInspector}
       </h2>

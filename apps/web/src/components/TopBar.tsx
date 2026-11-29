@@ -4,12 +4,18 @@ import {
   type AlgorithmId,
 } from "@traceviz/algos";
 import { t } from "../i18n/en";
+import { useAuthStore } from "../store/useAuthStore";
 import { useLabStore } from "../store/useLabStore";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 export function TopBar(): JSX.Element {
   const algorithmId = useLabStore((state) => state.algorithmId);
   const selectAlgorithm = useLabStore((state) => state.selectAlgorithm);
+
+  const view = useAuthStore((s) => s.view);
+  const user = useAuthStore((s) => s.user);
+  const setView = useAuthStore((s) => s.setView);
+  const logout = useAuthStore((s) => s.logout);
 
   return (
     <header className="border-b border-line">
@@ -20,6 +26,64 @@ export function TopBar(): JSX.Element {
           </h1>
           <p className="text-xs text-muted">{t.tagline}</p>
         </div>
+
+        <nav aria-label={t.appTitle} className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="nav-lab"
+            onClick={() => setView("lab")}
+            className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+              view === "lab"
+                ? "border-ink bg-ink text-paper"
+                : "border-line bg-paper hover:bg-tint"
+            }`}
+          >
+            {t.labView}
+          </button>
+          <button
+            type="button"
+            data-testid="nav-classes"
+            onClick={() => setView("classes")}
+            className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+              view === "classes"
+                ? "border-ink bg-ink text-paper"
+                : "border-line bg-paper hover:bg-tint"
+            }`}
+          >
+            {t.classesView}
+          </button>
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span
+                className="text-xs text-muted"
+                data-testid="signed-in-user"
+              >
+                {user.email}
+              </span>
+              <button
+                type="button"
+                data-testid="nav-logout"
+                onClick={() => void logout()}
+                className="border border-line bg-paper px-2.5 py-1 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+              >
+                {t.signOut}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="nav-auth"
+              onClick={() => setView("auth")}
+              className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+                view === "auth"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-paper hover:bg-tint"
+              }`}
+            >
+              {t.signIn}
+            </button>
+          )}
+        </nav>
 
         <div className="flex items-center gap-2">
           <label

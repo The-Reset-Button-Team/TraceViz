@@ -17,6 +17,7 @@ import { create } from "zustand";
 import { t } from "../i18n/en";
 import { createBugHunt, type BugHunt } from "../lib/bug-hunt";
 import { initialInputText, runFromText } from "../lib/trace";
+import { useAuthStore } from "./useAuthStore";
 
 export type Mode = "watch" | "predict" | "simulate" | "bug-hunt";
 
@@ -58,6 +59,7 @@ export type LabState = {
   selectedIndices: number[];
   simulateScore: Score;
   lastMove: MoveFeedback | null;
+  attemptHistory: Array<{ seq: number; correct: boolean }>;
   init: () => void;
   selectAlgorithm: (id: AlgorithmId) => void;
   setInputText: (text: string) => void;
@@ -108,6 +110,7 @@ function resetSession(): Pick<
   | "selectedIndices"
   | "simulateScore"
   | "lastMove"
+  | "attemptHistory"
 > {
   return {
     cursor: 0,
@@ -119,6 +122,7 @@ function resetSession(): Pick<
     selectedIndices: [],
     simulateScore: { correct: 0, total: 0 },
     lastMove: null,
+    attemptHistory: [],
   };
 }
 
@@ -139,6 +143,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   selectedIndices: [],
   simulateScore: { correct: 0, total: 0 },
   lastMove: null,
+  attemptHistory: [],
 
   init: () => {
     const state = get();
@@ -318,12 +323,27 @@ export const useLabStore = create<LabState>((set, get) => ({
       return;
     }
     const result = gradePrediction(expected, choice);
+    useAuthStore.getState().recordAttempt({
+      algorithm: state.algorithmId,
+      traceHash: state.validated.hash,
+      traceEventCount: state.trace.events.length,
+      mode: "predict",
+      seq: expected.seq,
+      eventType: expected.type,
+      chosen: choice,
+      correct: result.correct,
+      latencyMs: 0,
+    });
     set({
       prediction: { expected, chosen: choice, result },
       score: {
         correct: state.score.correct + (result.correct ? 1 : 0),
         total: state.score.total + 1,
       },
+      attemptHistory: [
+        ...state.attemptHistory,
+        { seq: expected.seq, correct: result.correct },
+      ],
     });
   },
 
@@ -373,6 +393,20 @@ export const useLabStore = create<LabState>((set, get) => ({
       state.bugHunt.targetSeq,
       state.bugHunt.suspectSeq,
     );
+    const targetEvent = state.bugHunt.trace.events[state.bugHunt.targetSeq];
+    if (targetEvent && state.validated) {
+      useAuthStore.getState().recordAttempt({
+        algorithm: state.algorithmId,
+        traceHash: state.validated.hash,
+        traceEventCount: state.bugHunt.trace.events.length,
+        mode: "bug_hunt",
+        seq: state.bugHunt.targetSeq,
+        eventType: targetEvent.type,
+        chosen: { suspectSeq: state.bugHunt.suspectSeq },
+        correct: result.correct,
+        latencyMs: 0,
+      });
+    }
     set({
       bugHunt: { ...state.bugHunt, result },
     });
@@ -423,6 +457,17 @@ export const useLabStore = create<LabState>((set, get) => ({
     const applied = gradeMove(current, move);
     const exact =
       applied.ok && eventSignature(move) === eventSignature(expected);
+    useAuthStore.getState().recordAttempt({
+      algorithm: state.algorithmId,
+      traceHash: state.validated.hash,
+      traceEventCount: state.trace.events.length,
+      mode: "simulate",
+      seq: expected.seq,
+      eventType: expected.type,
+      chosen: move,
+      correct: exact,
+      latencyMs: 0,
+    });
     if (!exact) {
       set({
         lastMove: {
@@ -433,6 +478,10 @@ export const useLabStore = create<LabState>((set, get) => ({
           correct: state.simulateScore.correct,
           total: state.simulateScore.total + 1,
         },
+        attemptHistory: [
+          ...state.attemptHistory,
+          { seq: expected.seq, correct: false },
+        ],
       });
       return;
     }
@@ -447,6 +496,10 @@ export const useLabStore = create<LabState>((set, get) => ({
         correct: state.simulateScore.correct + 1,
         total: state.simulateScore.total + 1,
       },
+      attemptHistory: [
+        ...state.attemptHistory,
+        { seq: expected.seq, correct: true },
+      ],
     });
   },
 }));
