@@ -181,6 +181,19 @@ pytest tests/
 
 ---
 
+## Claude Code setup
+
+This repository ships a Claude Code configuration: specialist subagents, on-demand skills,
+git worktrees for parallel work, and hooks that run tests and guard the visual contract.
+
+- [`CLAUDE.md`](CLAUDE.md) — always-on rules and layer boundaries
+- [`docs/claude-setup.md`](docs/claude-setup.md) — agent roster, phases, worktrees, hooks, research notes
+- [`docs/DESIGN.md`](docs/DESIGN.md) — visual pass/fail contract
+
+Commit the setup before spawning worktree agents: worktrees branch from the default branch.
+
+---
+
 ## Team
 
 Four members, four connected layers of one pipeline — not four separate projects.

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@traceviz/core": ["packages/core/src/index.ts"],
+      "@traceviz/algos": ["packages/algos/src/index.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts"]
+}

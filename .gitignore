@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Claude Code personal settings (shared config is .claude/settings.json)
+.claude/settings.local.json
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
