@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Stop hook: refuse to finish while pytest is failing."""
+"""Stop hook: refuse to finish while the test suite is failing."""
 
 from __future__ import annotations
 
@@ -14,7 +14,11 @@ FALLBACK_ROOT = Path(__file__).resolve().parents[2]
 
 def find_project_root(start: Path) -> Path | None:
     for parent in (start, *start.parents):
-        if (parent / "pyproject.toml").exists() or (parent / ".git").exists():
+        if (
+            (parent / "package.json").exists()
+            or (parent / "pyproject.toml").exists()
+            or (parent / ".git").exists()
+        ):
             return parent
     return None
 
@@ -35,19 +39,24 @@ def main() -> int:
     cwd = Path(data.get("cwd") or FALLBACK_ROOT)
     root = find_project_root(cwd) or FALLBACK_ROOT
 
-    if not (root / "tests").exists():
+    vitest = root / "node_modules" / "vitest" / "vitest.mjs"
+    if vitest.exists():
+        command = ["node", str(vitest), "run"]
+    elif (root / "tests").exists():
+        command = [sys.executable, "-m", "pytest", "-q"]
+    else:
         return 0
 
     try:
         result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q"],
+            command,
             cwd=root,
             capture_output=True,
             text=True,
             timeout=300,
         )
     except subprocess.TimeoutExpired:
-        print("pytest timed out in the Stop hook", file=sys.stderr)
+        print("tests timed out in the Stop hook", file=sys.stderr)
         return 2
 
     if result.returncode == 0:

@@ -1,128 +1,93 @@
-# TraceViz — Claude Code context
+# Verified Algorithm Practice Lab — Claude context
 
-Trace-first CS visualizer. **Python decides WHAT happens. The LLM only decides HOW it is shown.**
+**AI explains. Trace proves. Learner does.**
 
-The canonical contract is [`docs/vta-spec.md`](docs/vta-spec.md) (VTA v1.0). If code and spec disagree,
-the spec wins — or the spec is wrong and must be fixed *first*, deliberately.
+Invariant: **nothing reaches the learner unless deterministic code replay-verified it.** The LLM may
+only paraphrase trace predicates and hints, and its output is validated before display.
 
----
-
-## Golden rules
-
-1. **Simulator → trace → validator → renderer.** The renderer never computes algorithm state.
-2. **Never let the LLM author state.** LLMs translate verified traces into presentation and explanations.
-3. **VTA is presentation-free.** Colors, coordinates, durations, themes belong in RSL only.
-4. **Stable IDs, contiguous seq.** `seq = 0..n-1`, `event_id = ev_0000...`; visual edges/arrows
-   reference entity IDs, never coordinates.
-5. **Adding an algorithm = one simulator + fixture + primitive mapping.** No new drawing code.
-6. **Tests are written from the spec, not from the implementation.** That is why `validator-tester`
-   is a separate agent from `sim-author`.
-7. **Done = `pytest` green + red-team finds zero escapes.** Do not claim capabilities that are not implemented.
+The contract is `packages/core/src/schema.ts` (versioned zod Trace/Event, v1.0). If code and contract
+disagree, the contract wins — or the contract is wrong and must be changed first, deliberately.
+`docs/vta-spec.md` and `docs/claude-setup.md` describe the archived Python prototype; they are history,
+not the current contract.
 
 ---
 
-## Repo map
+## Stack and layout
 
-| Path | Owns | Notes |
-|---|---|---|
-| `docs/vta-spec.md` | The trace contract | Frozen by `vta-guardian`; everyone consumes |
-| `packages/vta/` | Schema, Pydantic models, reducer, versioning | `schema/vta_v1.json` + `models.py` + `reducer.py` must move together |
-| `packages/simulators/` | Deterministic algorithms | `sorting/`, `searching/`, `graph/`, `structures/` |
-| `packages/rsl/` | Render Specification Layer | Presentation only, keyed by stable IDs |
-| `packages/renderers/` | Manim renderer + primitive manifest | Consumes VTA + RSL; never recomputes state |
-| `apps/api/` | FastAPI service | Interactive preview reads the trace directly |
-| `apps/web/` | Trace viewer + playback | Framework not finalized yet |
-| `tests/unit/`, `tests/property/`, `tests/contract/`, `tests/integration/` | Test suites | Fixtures in `tests/fixtures/` |
-| `.claude/` | Agent/skill/hook setup | See `docs/claude-setup.md` |
+| Path | Contents |
+|---|---|
+| `packages/core/src/` | Pure TS, no DOM/Node: schema, hash, reducer, validator, corrupt, grader, hints, tutor-filter, metrics |
+| `packages/algos/src/` | One module per algorithm: generator + invariants; `registry.ts` |
+| `apps/web/src/` | React + Vite, SVG renderer, Zustand, Tailwind; Watch / Predict / Bug-Hunt |
+| `apps/api/src/` | Fastify, Drizzle/Postgres, zod (M4+) |
+| `e2e/` | Playwright + axe (M7) |
+| `archive/python-vta/` | Archived Python/VTA prototype; do not add features there |
+
+Algorithms: bubble, selection, insertion, merge, quick, binary search, BFS, DFS, stack/queue.
 
 ---
 
 ## Commands
 
 ```bash
-python -m pytest -q                       # root suite (tests/; fast)
-python -m pytest tests/unit -q            # unit only
-python -m pytest tests/property -q        # property-based (hypothesis)
-python -m pytest apps/api/tests -q        # API tests, once they exist
-python .claude/scripts/vta_check.py <trace.json>   # schema -> pydantic -> replay -> final_state
-python .claude/scripts/vta_check.py <trace.json> --up-to 7   # inspect state after seq 7
+corepack pnpm test                         # full Vitest suite (~11s)
+corepack pnpm typecheck                    # tsc --noEmit, no `any`
+corepack pnpm vitest run packages/algos/test/property.test.ts
+corepack pnpm vitest run -t "bubble_sort"  # one test name
+corepack pnpm dev:web                      # Vite dev server
+corepack pnpm build:web                    # production build
 ```
 
-Web commands (`npm run dev:web`, `npm run test:web`) only work after `apps/web/package.json` exists.
-Do not pretend they pass before then.
+`pnpm` may only be available through corepack in this environment. Do not use npm/yarn.
 
 ---
 
-## The VTA lockstep rule
+## Core rules
 
-Any change to the event catalogue or trace shape updates **all** of these in one change set:
+1. **Reducer is immutable.** `applyEvent` returns a new state and never mutates its input. Replay is
+   `S0 -> S1 -> ... -> Sn`; `seq` is contiguous from 0.
+2. **Every event asserts pre-state.** `compare` carries `left`/`right`; `swap` carries
+   `before`/`after`; `write` carries `oldValue`; `set_var` carries `before`. This is what makes
+   corruption detectable.
+3. **The validator gates rendering.** `validateTrace` runs schema -> Pydantic-equivalent zod ->
+   replay -> finalState -> invariants. If it fails, render nothing; show the error.
+4. **Hash + invariants badge.** `hashTrace` hashes the canonical trace; the badge shows the hash and
+   invariant results. Presentation never enters the trace.
+5. **Grader is exact.** `eventSignature` compares type + payload; no fuzzy or LLM grading.
+6. **Hints are templates.** `renderPredicate` is the answer. The LLM may rephrase only; `filterTutorReply`
+   rejects contradictions and early answer leaks, falling back to the template.
+7. **Trace fidelity is 100% by construction.** UI frames come from `replayStates`, never from a
+   parallel algorithm implementation.
 
-1. `docs/vta-spec.md`
-2. `packages/vta/schema/vta_v1.json`
-3. `packages/vta/models.py` (payload model + discriminated union)
-4. `packages/vta/reducer.py` (`_reduce_*` + `_REDUCERS`)
-5. `packages/vta/versioning.py` (only when the version changes)
-6. `packages/vta/__init__.py` exports
-7. Tests (hand off to `validator-tester`)
+## Algorithm rule
 
-Additive changes stay in v1.x. Breaking changes need a new schema file and a version bump.
-Never put presentation metadata into VTA.
+Adding an algorithm = **one file under `packages/algos/src/` + one registry entry**. It must provide:
 
----
+- `generate(input: unknown): Trace` — deterministic, contiguous events, `line` pointing at pseudocode;
+- `invariants: InvariantCheck[]` — domain truth from the input, not a copy of the generator;
+- `pseudocode` lines and `examples`.
 
-## Layer rules
-
-- **Simulators** are pure and deterministic: same input → byte-identical events, IDs, ordering.
-  Import nothing from renderers, RSL, FastAPI, or LLM code.
-- **Trace events assert pre-state.** `compare` carries `left`/`right`, `swap` carries `before`/`after`,
-  `write` carries `old_value`. This is what makes corruption detectable on replay.
-- **`final_state` is produced by replaying your own events**, then asserting it matches. Never compute
-  `final_state` independently in a way that can drift.
-- **API** returns the raw VTA trace immediately for interactive preview; LLM/Manim work is a separate,
-  optional path. The LLM must never be on the critical path for step-through.
-- **Renderer** maps every event type to a named primitive and asserts 1:1 coverage. A new algorithm
-  must not require new drawing code.
-- **Web** derives every frame from the trace. State inspector shows semantic state, not styling.
+No algorithm logic in the UI. No new event type without updating the core schema, reducer, validator,
+and tests together.
 
 ---
 
-## Visual rules (hard fail)
+## Tests and definition of done
 
-Paper background, ink structure, **one** vermilion signal color. No gradients, glow, glassmorphism,
-emoji icons, stock illustrations, three-card grids, or decorative color. Animate transform/opacity only.
-Keyboard focus rings and `prefers-reduced-motion` are required. Full checklist: [`docs/DESIGN.md`](docs/DESIGN.md).
+- Property tests per algorithm: random, duplicates, sorted, reversed, empty, single, max size.
+- Every seeded corruption kind (1,000 seeds) must be rejected for every algorithm.
+- Grader exact on every event; reducer immutable; `traceFidelity === 100`.
+- Tutor filter blocks adversarial contradictions and leaks; template fallback.
+- Done = `corepack pnpm test` and `corepack pnpm typecheck` green. Report failures with output.
 
----
+## Current state
 
-## Agents and skills
+M1 (core + algorithms + tests), M2 (Watch / Predict / Bug-Hunt), and M3 (Why/Why-not + Be the
+Computer) are complete. M4–M7 are specified in [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md), including
+the three-person ownership and ordered task split.
 
-| Need | Use |
-|---|---|
-| New simulator / algorithm | `sim-author`, then `/add-simulator` |
-| Tests from the spec, corruption tests | `validator-tester` |
-| Event catalogue / schema / reducer change | `vta-guardian`, then `/vta-compat-check` |
-| Primitives, RSL, Manim renderer | `animation-builder` |
-| FastAPI service | `api-builder` |
-| Web viewer / playback UI | `web-ui` |
-| Adversarial validation | `red-team` (read-only) |
-| Visual QA | `design-reviewer` (read-only), `/design-check` |
-| A failing replay | `/trace-debug` |
+## Stop and report
 
-Full roster, phases, hooks, and cautions: [`docs/claude-setup.md`](docs/claude-setup.md).
-
----
-
-## Known gaps (do not paper over)
-
-- The VTA v1.0 catalogue has no B-tree `split_node` / key-promotion event and no LRU page
-  `load` / `evict` event. `packages/simulators/structures/` and the LRU work need a catalogue
-  extension through `vta-guardian` first. Report the gap; do not encode it as a fake `write`.
-- `apps/web` is an empty scaffold (`.gitkeep` only). Its framework is not chosen yet.
-- Manim is not a declared dependency. Keep renderer imports optional so tests run without it.
-
----
-
-## Stop and report instead of guessing
-
-Stop when the spec is ambiguous, when a change would alter the VTA contract without a version
-decision, or when an algorithm needs a primitive that does not exist. Say exactly what is missing.
+Stop when the trace schema cannot express an algorithm, when an invariant is ambiguous, or when a
+change would break a consumer. Do not invent semantics to make tests pass. Do not add features beyond
+the current milestone.

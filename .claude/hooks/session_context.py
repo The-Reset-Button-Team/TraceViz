@@ -63,7 +63,7 @@ def main() -> int:
     if dirty_setup:
         print("- note: .claude/ or contract docs are uncommitted. Worktree subagents branch")
         print("  from the default branch and will NOT see these files until committed.")
-    print("- contract: docs/vta-spec.md (VTA v1.0). Run: python -m pytest -q")
+    print("- contract: packages/core/src/schema.ts (Trace v1.0). Run: corepack pnpm test")
     return 0
 
 
