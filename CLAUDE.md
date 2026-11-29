@@ -84,7 +84,8 @@ and tests together.
 
 M1 (core + algorithms + tests), M2 (Watch / Predict / Bug-Hunt), and M3 (Why/Why-not + Be the
 Computer) are complete. M4–M7 are specified in [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md), including
-the three-person ownership and ordered task split.
+the three-person ownership and ordered task split. Ready-to-paste role prompts:
+[`docs/team-onboarding-prompts.md`](docs/team-onboarding-prompts.md).
 
 ## Stop and report
 
