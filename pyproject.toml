@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "traceviz"
+version = "0.1.0"
+description = "Trace-Verified Interactive Animation — Pedagogy-aware deterministic STEM visualization platform"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0,<3.0",
+    "jsonschema>=4.20,<5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["packages", "."]
+addopts = "-v"
+
+[tool.setuptools.packages.find]
+where = ["packages"]

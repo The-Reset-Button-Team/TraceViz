@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://traceviz.local/schemas/vta/v1.0.json",
+  "title": "VTA Trace v1.0",
+  "type": "object",
+  "required": [
+    "vta_version",
+    "trace_id",
+    "domain",
+    "algorithm",
+    "simulator_version",
+    "input",
+    "initial_state",
+    "events",
+    "final_state",
+    "summary"
+  ],
+  "properties": {
+    "vta_version": {
+      "const": "1.0"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "algorithm": {
+      "type": "string",
+      "minLength": 1
+    },
+    "simulator_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input": {
+      "type": "object"
+    },
+    "initial_state": {
+      "type": "object"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "final_state": {
+      "type": "object"
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "required": ["event_count", "status"],
+      "properties": {
+        "event_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed", "aborted"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "source_ref": {
+      "type": "object",
+      "required": ["line"],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "compare_payload": {
+      "type": "object",
+      "required": ["i", "j", "left", "right"],
+      "properties": {
+        "i": { "type": "integer", "minimum": 0 },
+        "j": { "type": "integer", "minimum": 0 },
+        "left": {},
+        "right": {}
+      },
+      "additionalProperties": false
+    },
+    "swap_payload": {
+      "type": "object",
+      "required": ["i", "j", "before", "after"],
+      "properties": {
+        "i": { "type": "integer", "minimum": 0 },
+        "j": { "type": "integer", "minimum": 0 },
+        "before": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "after": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "write_payload": {
+      "type": "object",
+      "required": ["index", "old_value", "new_value"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "old_value": {},
+        "new_value": {}
+      },
+      "additionalProperties": false
+    },
+    "visit_node_payload": {
+      "type": "object",
+      "required": ["node_id"],
+      "properties": {
+        "node_id": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "add_edge_payload": {
+      "type": "object",
+      "required": ["edge_id", "source", "target"],
+      "properties": {
+        "edge_id": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "queue_payload": {
+      "type": "object",
+      "required": ["queue_id", "value"],
+      "properties": {
+        "queue_id": { "type": "string", "minLength": 1 },
+        "value": {}
+      },
+      "additionalProperties": false
+    },
+    "stack_payload": {
+      "type": "object",
+      "required": ["stack_id", "value"],
+      "properties": {
+        "stack_id": { "type": "string", "minLength": 1 },
+        "value": {}
+      },
+      "additionalProperties": false
+    },
+    "checkpoint_payload": {
+      "type": "object",
+      "required": ["snapshot_id"],
+      "properties": {
+        "snapshot_id": { "type": "string", "minLength": 1 },
+        "state": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "required": ["seq", "event_id", "type", "payload"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "event_id": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "compare",
+            "swap",
+            "write",
+            "visit_node",
+            "add_edge",
+            "enqueue",
+            "dequeue",
+            "push",
+            "pop",
+            "checkpoint"
+          ]
+        },
+        "payload": { "type": "object" },
+        "source_ref": { "$ref": "#/$defs/source_ref" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "compare" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/compare_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "swap" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/swap_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "write" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/write_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "visit_node" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/visit_node_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "add_edge" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/add_edge_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["enqueue", "dequeue"] } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/queue_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["push", "pop"] } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/stack_payload" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "checkpoint" } } },
+          "then": { "properties": { "payload": { "$ref": "#/$defs/checkpoint_payload" } } }
+        }
+      ]
+    }
+  }
+}
