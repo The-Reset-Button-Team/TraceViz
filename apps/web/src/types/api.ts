@@ -142,3 +142,21 @@ export interface ClassReportResponse {
   className: string;
   rows: MisconceptionRow[];
 }
+
+// M5 — Tutor
+
+export interface TutorHintRequest {
+  algorithm: string;
+  input: unknown;
+  seq: number;
+  level: "question" | "pointer" | "answer";
+  attempts: Array<{ seq: number; correct: boolean }>;
+}
+
+export interface TutorHintResponse {
+  hint: string;
+  source: "template" | "llm";
+  promptVersion: string;
+  filtered: boolean;
+  filterReason: string | null;
+}

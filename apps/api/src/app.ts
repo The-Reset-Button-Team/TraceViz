@@ -16,6 +16,7 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerClassRoutes } from "./routes/classes.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerReportRoutes } from "./routes/reports.js";
+import { registerTutorRoutes } from "./routes/tutor.js";
 import { loadConfig, type AppConfig } from "./schemas/env.js";
 import { defaultOAuthExchanger, type OAuthExchanger } from "./services/oauth.js";
 
@@ -136,6 +137,7 @@ export async function buildApp(
   registerClassRoutes(app, { db: options.dbConn.db, config });
   registerAttemptRoutes(app, { db: options.dbConn.db });
   registerReportRoutes(app, { db: options.dbConn.db, config });
+  registerTutorRoutes(app, { config });
 
   return app;
 }

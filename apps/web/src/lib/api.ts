@@ -12,6 +12,8 @@ import type {
   ListAttemptsResponse,
   LoginRequest,
   RegisterRequest,
+  TutorHintRequest,
+  TutorHintResponse,
 } from "../types/api";
 
 const API_BASE =
@@ -182,4 +184,7 @@ export const apiClient = {
 
   getClassReportCsvUrl: (classId: string): string =>
     `${API_BASE}/classes/${classId}/report.csv`,
+
+  requestTutorHint: (body: TutorHintRequest): Promise<TutorHintResponse> =>
+    requestJson<TutorHintResponse>("/tutor/hint", { method: "POST", body }),
 };

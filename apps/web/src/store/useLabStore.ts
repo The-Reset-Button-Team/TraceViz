@@ -59,6 +59,7 @@ export type LabState = {
   selectedIndices: number[];
   simulateScore: Score;
   lastMove: MoveFeedback | null;
+  attemptHistory: Array<{ seq: number; correct: boolean }>;
   init: () => void;
   selectAlgorithm: (id: AlgorithmId) => void;
   setInputText: (text: string) => void;
@@ -109,6 +110,7 @@ function resetSession(): Pick<
   | "selectedIndices"
   | "simulateScore"
   | "lastMove"
+  | "attemptHistory"
 > {
   return {
     cursor: 0,
@@ -120,6 +122,7 @@ function resetSession(): Pick<
     selectedIndices: [],
     simulateScore: { correct: 0, total: 0 },
     lastMove: null,
+    attemptHistory: [],
   };
 }
 
@@ -140,6 +143,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   selectedIndices: [],
   simulateScore: { correct: 0, total: 0 },
   lastMove: null,
+  attemptHistory: [],
 
   init: () => {
     const state = get();
@@ -336,6 +340,10 @@ export const useLabStore = create<LabState>((set, get) => ({
         correct: state.score.correct + (result.correct ? 1 : 0),
         total: state.score.total + 1,
       },
+      attemptHistory: [
+        ...state.attemptHistory,
+        { seq: expected.seq, correct: result.correct },
+      ],
     });
   },
 
@@ -470,6 +478,10 @@ export const useLabStore = create<LabState>((set, get) => ({
           correct: state.simulateScore.correct,
           total: state.simulateScore.total + 1,
         },
+        attemptHistory: [
+          ...state.attemptHistory,
+          { seq: expected.seq, correct: false },
+        ],
       });
       return;
     }
@@ -484,6 +496,10 @@ export const useLabStore = create<LabState>((set, get) => ({
         correct: state.simulateScore.correct + 1,
         total: state.simulateScore.total + 1,
       },
+      attemptHistory: [
+        ...state.attemptHistory,
+        { seq: expected.seq, correct: true },
+      ],
     });
   },
 }));

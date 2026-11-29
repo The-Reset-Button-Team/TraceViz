@@ -127,6 +127,19 @@ export const strings = {
   noReportRows: "No attempt events recorded for this class yet.",
   selectClassToViewReport: "Select a class to inspect misconceptions.",
   backToLab: "Back to lab",
+  // M5 — Tutor hints
+  hintPanel: "Hint",
+  hintQuestion: "Think about it…",
+  hintPointer: "Here's a pointer…",
+  hintAnswer: "Here's the answer",
+  rephrase: "Rephrase",
+  rephrasing: "Rephrasing…",
+  hintSourceTemplate: "template",
+  hintSourceLlm: "AI paraphrase",
+  hintFallback: "Showing template (AI reply was filtered).",
+  hintError: "Could not fetch hint. Showing template.",
+  answerLockedPrefix: "Answer unlocked after",
+  answerLockedSuffix: "failed attempts",
 } as const;
 
 export type Strings = typeof strings;

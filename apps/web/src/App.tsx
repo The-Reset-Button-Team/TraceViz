@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { AuthPanel } from "./components/AuthPanel";
 import { ClassPanel } from "./components/ClassPanel";
 import { EventRail } from "./components/EventRail";
+import { HintPanel } from "./components/HintPanel";
 import { InputPanel } from "./components/InputPanel";
 import { ModePanel } from "./components/ModePanel";
 import { PlaybackControls } from "./components/PlaybackControls";
@@ -59,6 +60,7 @@ export function App(): JSX.Element {
             <aside className="border-t border-line lg:border-t-0 lg:border-l">
               <StateInspector />
               <WhyPanel />
+              <HintPanel />
             </aside>
           </main>
 
