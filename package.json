@@ -10,11 +10,15 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/api/tsconfig.json",
     "dev:web": "corepack pnpm --filter @traceviz/web dev",
-    "build:web": "corepack pnpm --filter @traceviz/web build"
+    "dev:api": "corepack pnpm --filter @traceviz/api dev",
+    "build:web": "corepack pnpm --filter @traceviz/web build",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "fast-check": "^3.23.2",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
