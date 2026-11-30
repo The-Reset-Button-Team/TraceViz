@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
+import { downloadJson } from "../lib/download";
 import { useAuthStore } from "../store/useAuthStore";
 import { useStudyStore } from "../store/useStudyStore";
 import type { StudyArm, StudyPhase } from "../types/api";
@@ -101,16 +102,7 @@ export function StudyPanel(): JSX.Element {
   }
 
   async function handleDownload(): Promise<void> {
-    const data = await apiClient.getMeExport();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "traceviz-my-data.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadJson("traceviz-my-data.json", await apiClient.getMeExport());
   }
 
   async function handleDelete(): Promise<void> {

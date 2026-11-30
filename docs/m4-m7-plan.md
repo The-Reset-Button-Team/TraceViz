@@ -1,6 +1,6 @@
 # M4–M7 Delivery Plan — Verified Algorithm Practice Lab
 
-Status: M1–M3 complete. Audience: the three-person build team.
+Status: M1–M7 complete. Audience: the three-person build team.
 Rule: nothing reaches the learner unless deterministic code replay-verified it.
 
 Ready-to-paste onboarding prompts for each role and milestone:

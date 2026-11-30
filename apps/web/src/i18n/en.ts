@@ -47,6 +47,7 @@ export const strings = {
   line: "Line",
   frame: "Frame",
   inputError: "Input error",
+  verifyingTrace: "Verifying trace…",
   replayUnavailable: "State after this point cannot be replayed.",
   verifiedSummary: "Replay verified",
   invariantsPassed: "invariants passed",

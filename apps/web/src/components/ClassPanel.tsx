@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
+import { downloadJson } from "../lib/download";
 import { useAuthStore } from "../store/useAuthStore";
 
 export function ClassPanel(): JSX.Element {
@@ -69,6 +70,10 @@ export function ClassPanel(): JSX.Element {
     }
   }
 
+  async function handleDownload(): Promise<void> {
+    downloadJson("traceviz-my-data.json", await apiClient.getMeExport());
+  }
+
   function handleCopy(id: string, code: string): void {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(code);
@@ -89,13 +94,23 @@ export function ClassPanel(): JSX.Element {
             {t.signedInAs} {user.email} ({user.role})
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setView("lab")}
-          className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
-        >
-          {t.backToLab}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="download-my-data"
+            onClick={() => void handleDownload()}
+            className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+          >
+            {t.downloadMyData}
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("lab")}
+            className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+          >
+            {t.backToLab}
+          </button>
+        </div>
       </div>
 
       {classesError ? (

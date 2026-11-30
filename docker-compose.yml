@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: traceviz
+      POSTGRES_PASSWORD: traceviz
+      POSTGRES_DB: traceviz
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U traceviz -d traceviz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      APP_ORIGIN: http://localhost:8080
+      DATABASE_URL: postgres://traceviz:traceviz@db:5432/traceviz
+      SESSION_SECRET: change-me-to-a-32-character-secret-value
+      COOKIE_SECURE: "false"
+      ALLOW_TEACHER_SIGNUP: "true"
+      TUTOR_ENABLED: "false"
+      STUDY_MODE: "true"
+      STUDY_SALT: local-study-salt
+      STUDY_DELAYED_DAYS: "7"
+      RETENTION_DAYS: "365"
+      LOG_LEVEL: info
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  pgdata:

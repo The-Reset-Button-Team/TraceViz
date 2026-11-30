@@ -43,10 +43,16 @@ export function PlaybackControls(): JSX.Element {
         target instanceof HTMLElement &&
         (target.tagName === "TEXTAREA" ||
           target.tagName === "INPUT" ||
-          target.tagName === "SELECT")
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
       ) {
         return;
       }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
+      const state = useLabStore.getState();
       if (event.code === "Space") {
         event.preventDefault();
         togglePlay();
@@ -56,6 +62,26 @@ export function PlaybackControls(): JSX.Element {
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         previous();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        state.setCursor(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        const activeTrace = state.trace;
+        if (activeTrace !== null) {
+          state.setCursor(
+            state.mode === "bug-hunt"
+              ? Math.max(0, activeTrace.events.length - 1)
+              : activeTrace.events.length,
+          );
+        }
+      } else if (event.key >= "1" && event.key <= "4") {
+        const modes = ["watch", "predict", "simulate", "bug-hunt"] as const;
+        const mode = modes[Number(event.key) - 1];
+        if (mode !== undefined) {
+          event.preventDefault();
+          state.setMode(mode);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);

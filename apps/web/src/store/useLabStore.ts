@@ -16,8 +16,16 @@ import {
 import { create } from "zustand";
 import { t } from "../i18n/en";
 import { createBugHunt, type BugHunt } from "../lib/bug-hunt";
-import { initialInputText, runFromText } from "../lib/trace";
+import {
+  generateFromText,
+  initialInputText,
+  runFromText,
+  runFromTrace,
+} from "../lib/trace";
+import { validateInWorker } from "../lib/validator-client";
 import { useAuthStore } from "./useAuthStore";
+
+const VALIDATOR_WORKER_THRESHOLD = 250;
 
 export type Mode = "watch" | "predict" | "simulate" | "bug-hunt";
 
@@ -48,6 +56,7 @@ export type LabState = {
   trace: Trace | null;
   validated: ValidatedTrace | null;
   error: string | null;
+  validating: boolean;
   mode: Mode;
   cursor: number;
   playing: boolean;
@@ -132,6 +141,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   trace: null,
   validated: null,
   error: null,
+  validating: false,
   mode: "watch",
   cursor: 0,
   playing: false,
@@ -180,26 +190,53 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   run: () => {
-    const { algorithmId, inputText, mode } = get();
-    const result = runFromText(algorithmId, inputText);
-    if (!result.ok) {
+    const { algorithmId, inputText } = get();
+    const generated = generateFromText(algorithmId, inputText);
+    if (!generated.ok) {
       set({
         trace: null,
         validated: null,
-        error: result.error,
+        error: generated.error,
+        validating: false,
         ...resetSession(),
       });
       return;
     }
-    set({
-      trace: result.trace,
-      validated: result.validated,
-      error: null,
-      ...resetSession(),
-    });
-    if (mode === "bug-hunt") {
-      get().newBugHunt();
+
+    const trace = generated.trace;
+    const apply = (result: ReturnType<typeof runFromTrace>): void => {
+      if (!result.ok) {
+        set({
+          trace: null,
+          validated: null,
+          error: result.error,
+          validating: false,
+          ...resetSession(),
+        });
+        return;
+      }
+      set({
+        trace: result.trace,
+        validated: result.validated,
+        error: null,
+        validating: false,
+        ...resetSession(),
+      });
+      if (get().mode === "bug-hunt") {
+        get().newBugHunt();
+      }
+    };
+
+    if (trace.events.length >= VALIDATOR_WORKER_THRESHOLD) {
+      const pending = validateInWorker(algorithmId, trace);
+      if (pending !== null) {
+        set({ validating: true });
+        void pending.then(apply);
+        return;
+      }
     }
+
+    apply(runFromTrace(algorithmId, trace));
   },
 
   setMode: (mode) => {

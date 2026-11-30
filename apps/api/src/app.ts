@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -34,6 +35,13 @@ export async function buildApp(
   const oauthExchanger = options.oauthExchanger ?? defaultOAuthExchanger;
 
   const app = Fastify({
+    requestIdHeader: "x-request-id",
+    genReqId: (request) => {
+      const incoming = request.headers["x-request-id"];
+      return typeof incoming === "string" && incoming.length > 0
+        ? incoming
+        : randomUUID();
+    },
     logger:
       config.nodeEnv === "test"
         ? false
@@ -47,7 +55,22 @@ export async function buildApp(
 
   await app.register(cookie);
   await app.register(helmet, {
-    contentSecurityPolicy: false,
+    contentSecurityPolicy:
+      config.nodeEnv === "test"
+        ? false
+        : {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'"],
+              imgSrc: ["'self'", "data:"],
+              connectSrc: ["'self'", config.appOrigin],
+              fontSrc: ["'self'"],
+              objectSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'self'"],
+            },
+          },
   });
   await app.register(cors, {
     origin: [config.appOrigin],

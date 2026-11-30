@@ -30,6 +30,8 @@ async function main(): Promise<void> {
     ALLOW_TEACHER_SIGNUP: "true",
     RATE_LIMIT_MAX: "500",
     LOG_LEVEL: "warn",
+    STUDY_MODE: "true",
+    STUDY_SALT: "e2e-study-salt",
   });
 
   const app = await buildApp({ dbConn, config });

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { t } from "../i18n/en";
 import { describeEvent } from "../lib/describe";
 import { useLabStore } from "../store/useLabStore";
@@ -10,6 +11,16 @@ export function EventRail(): JSX.Element | null {
   const bugHunt = useLabStore((state) => state.bugHunt);
   const inspectedSeq = useLabStore((state) => state.inspectedSeq);
   const inspectEvent = useLabStore((state) => state.inspectEvent);
+
+  useEffect(() => {
+    if (inspectedSeq === null) {
+      return;
+    }
+    const active = document.querySelector<HTMLElement>(
+      `[data-event-seq="${String(inspectedSeq)}"]`,
+    );
+    active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [inspectedSeq]);
 
   const allEvents =
     mode === "bug-hunt" && bugHunt !== null
@@ -46,6 +57,7 @@ export function EventRail(): JSX.Element | null {
               <li key={String(event.seq)} className="shrink-0">
                 <button
                   type="button"
+                  data-event-seq={event.seq}
                   aria-pressed={active}
                   title={describeEvent(event)}
                   onClick={() => inspectEvent(event.seq)}

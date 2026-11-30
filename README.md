@@ -1,6 +1,12 @@
 # TraceViz
 
-**An interactive AI-powered educational animation system that uses deterministic execution traces as the source of truth and LLMs to generate visual explanations of Computer Science concepts in real time.**
+**An interactive algorithm-practice lab that uses deterministic, replay-verified execution traces as the source of truth and LLMs only to paraphrase already-proven facts.**
+
+> **Status (M1–M7 implemented).** The live system is the TypeScript monorepo in `packages/*` and
+> `apps/*`: nine algorithms, Watch / Predict / Simulate / Bug-Hunt, a Fastify + Postgres API with
+> auth and class reports, a guardrailed Socratic tutor, study mode, dark mode, and Docker/CI. The
+> Python/Manim sections below describe the original prototype, archived under `archive/python-vta/`.
+> See [`CLAUDE.md`](CLAUDE.md) and [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md).
 
 ---
 
@@ -108,12 +114,19 @@ Two concepts are enough to prove the architecture. More follow once the core pip
 
 ## Features
 
-- **Live drill-down** — pause at any step and ask why it happened; answered from the trace
-- **Adjustable pace** — play, pause, previous, next, speed control, step-by-step
-- **Personalized code tracing** — students supply their own keys or reference string, get their own trace
-- **Side-by-side contrast** — compare two executions
-- **Reusable animation primitives** — trace events map to a fixed primitive set (`split_node`, `evict_page`, ...) instead of generating visuals from scratch
-- **Caching** — reusable primitives and rendered outputs, to avoid regenerating work
+- **Replay-verified rendering** — every frame comes from `replayStates`; a trace that fails schema,
+  replay, final-state, or invariant checks renders nothing and shows the error
+- **Four practice modes** — Watch, Predict, Simulate (Be the Computer), and Bug-Hunt
+- **Live drill-down** — pause at any step and ask why / why not; answers are template predicates
+- **Adjustable pace** — play, pause, previous, next, speed control, timeline scrub, keyboard shortcuts
+- **Dark mode** — class-based theme with a persisted preference and system fallback, WCAG contrast
+- **Guardrailed AI hints** — the LLM may only rephrase a trace predicate; filtered replies fall back
+  to the template
+- **Classes and reports** — join codes, misconception aggregation, CSV export for teachers
+- **Study mode (flagged)** — consent, 3-arm block randomization, pre/post/delayed tests, pseudonymous
+  export, GDPR delete
+- **Exact grading** — `eventSignature` compares event type and payload, never an LLM judgment
+- **Worker validation** — large traces are validated off the main thread to keep playback responsive
 
 ---
 
@@ -121,63 +134,61 @@ Two concepts are enough to prove the architecture. More follow once the core pip
 
 | Layer | Technology |
 |---|---|
-| Simulation / backend | Python |
-| Animation | Manim |
-| AI | LLM API (trace-to-Manim translation, explanations) |
-| Cache | Reusable primitives + rendered output store |
-| Frontend | Web frontend (framework not finalized) |
+| Core contract | Pure TypeScript + zod (`packages/core`: schema, reducer, validator, grader, hints) |
+| Algorithms | TypeScript generators + invariants (`packages/algos`) |
+| Frontend | React 19 + Vite + Tailwind CSS 4 + Zustand (`apps/web`) |
+| API | Fastify 5 + Drizzle + Postgres 16 (`apps/api`) |
+| AI | Provider behind a validated rephrase-only interface (`apps/api/src/llm`) |
+| Tests | Vitest + fast-check (property/corruption), Playwright + axe (E2E/a11y) |
+| Deploy | Multi-stage Dockerfiles + `docker-compose.yml` |
 
 ---
 
 ## Project Structure
 
 ```
-traceviz/
-├── backend/
-│   ├── concepts/
-│   │   ├── btree/
-│   │   │   ├── simulator.py      # deterministic execution, owns correctness
-│   │   │   ├── trace.py          # emits standard JSON trace
-│   │   │   ├── primitives.py     # event -> animation primitive mapping
-│   │   │   └── renderer.py       # Manim scene construction
-│   │   └── lru/                  # same four-file layout
-│   ├── trace/
-│   │   ├── schema.py             # shared trace format — concept-agnostic
-│   │   └── validator.py          # trace verification layer
-│   ├── llm/
-│   │   └── trace_to_manim.py
-│   ├── cache/
-│   └── api/
-├── animations/
-│   ├── primitives/
-│   └── renderers/
-├── frontend/
-├── tests/
-├── traces/
-└── docs/
+TraceViz/
+├── packages/core/       # schema.ts contract, hash, reducer, validator, grader, hints, metrics
+├── packages/algos/      # one module per algorithm + registry
+├── apps/web/            # React/Vite UI: Watch, Predict, Simulate, Bug-Hunt, classes, study
+├── apps/api/            # Fastify API: auth, classes, attempts, reports, tutor, study
+├── e2e/                 # Playwright + axe specs
+├── scripts/             # benchmark + study-export analysis
+├── archive/python-vta/  # archived Python/VTA prototype (history, not the contract)
+└── docs/                # spec, M4–M7 plan, design and onboarding docs
 ```
 
-Each concept is self-contained. Adding a new one means adding a folder, not rewriting the system.
+Adding an algorithm is one module plus one registry entry; no algorithm logic lives in the UI.
 
 ---
 
 ## Getting Started
 
-```bash
-git clone https://github.com/<username>/traceviz.git
-cd traceviz
-
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
-```
-
-Run the tests:
+Requires Node 22 and Corepack (`pnpm` is used through Corepack).
 
 ```bash
-pytest tests/
+corepack pnpm install
+corepack pnpm test          # core, algorithms, API, web unit tests
+corepack pnpm typecheck     # strict TypeScript, no `any`
+corepack pnpm dev:web       # Vite dev server on :5173
+corepack pnpm dev:api       # Fastify API on :3001 (needs DATABASE_URL)
+corepack pnpm build:web
+corepack pnpm benchmark
 ```
+
+### Docker (web + API + Postgres)
+
+```bash
+docker compose up --build
+# web: http://localhost:8080  (nginx proxies /api to the API)
+```
+
+Migrations run automatically before the API starts. The compose file enables `STUDY_MODE`,
+`ALLOW_TEACHER_SIGNUP`, and template-only tutor hints for local exploration.
+
+### Keyboard shortcuts
+
+`Space` play/pause · `←`/`→` step · `Home`/`End` jump · `1`–`4` switch mode.
 
 ---
 

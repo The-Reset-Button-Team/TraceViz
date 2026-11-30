@@ -82,9 +82,10 @@ and tests together.
 
 ## Current state
 
-M1 (core + algorithms + tests), M2 (Watch / Predict / Bug-Hunt), and M3 (Why/Why-not + Be the
-Computer) are complete. M4–M7 are specified in [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md), including
-the three-person ownership and ordered task split. Ready-to-paste role prompts:
+M1–M7 are complete: core + algorithms, Watch / Predict / Bug-Hunt / Simulate, Why/Why-not, the
+Fastify + Postgres API (auth, classes, reports, tutor), study mode, CI/benchmark, Docker, and a
+class-based dark mode. [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md) keeps the ownership and ordered
+task split. Ready-to-paste role prompts:
 [`docs/team-onboarding-prompts.md`](docs/team-onboarding-prompts.md).
 
 ## Stop and report

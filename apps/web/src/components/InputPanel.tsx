@@ -7,6 +7,7 @@ export function InputPanel(): JSX.Element {
   const algorithmId = useLabStore((state) => state.algorithmId);
   const inputText = useLabStore((state) => state.inputText);
   const error = useLabStore((state) => state.error);
+  const validating = useLabStore((state) => state.validating);
   const setInputText = useLabStore((state) => state.setInputText);
   const run = useLabStore((state) => state.run);
   const algorithm = ALGORITHM_REGISTRY[algorithmId];
@@ -53,9 +54,11 @@ export function InputPanel(): JSX.Element {
           <button
             type="button"
             onClick={run}
-            className="border border-ink bg-ink px-3 py-1.5 font-medium text-paper hover:bg-vermilion"
+            disabled={validating}
+            aria-busy={validating}
+            className="border border-ink bg-ink px-3 py-1.5 font-medium text-paper hover:bg-vermilion disabled:opacity-60"
           >
-            {t.run}
+            {validating ? t.verifyingTrace : t.run}
           </button>
 
           {error === null ? null : (
