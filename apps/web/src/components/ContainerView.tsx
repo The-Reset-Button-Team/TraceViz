@@ -50,7 +50,7 @@ export function ContainerView({ state, event }: Props): JSX.Element | null {
                 y1={54}
                 x2={width - 12}
                 y2={54}
-                stroke="#d8d2c4"
+                stroke="var(--line)"
                 strokeWidth={1}
               />
               {values.map((value, index) => {
@@ -63,8 +63,8 @@ export function ContainerView({ state, event }: Props): JSX.Element | null {
                       y={20}
                       width={40}
                       height={34}
-                      fill="#efe9dd"
-                      stroke={active ? "#b8341f" : "#1f1c17"}
+                      fill="var(--paper-raised)"
+                      stroke={active ? "var(--vermilion)" : "var(--ink)"}
                       strokeWidth={active ? 3 : 1.5}
                     />
                     <text
@@ -103,7 +103,7 @@ export function ContainerView({ state, event }: Props): JSX.Element | null {
                 y1={height - 16}
                 x2={200}
                 y2={height - 16}
-                stroke="#d8d2c4"
+                stroke="var(--line)"
                 strokeWidth={1}
               />
               {values.map((value, index) => {
@@ -116,8 +116,8 @@ export function ContainerView({ state, event }: Props): JSX.Element | null {
                       y={y}
                       width={80}
                       height={30}
-                      fill="#efe9dd"
-                      stroke={active ? "#b8341f" : "#1f1c17"}
+                      fill="var(--paper-raised)"
+                      stroke={active ? "var(--vermilion)" : "var(--ink)"}
                       strokeWidth={active ? 3 : 1.5}
                     />
                     <text

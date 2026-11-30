@@ -179,7 +179,7 @@ export function HintPanel(): JSX.Element | null {
           </span>
         )}
         {wasFiltered && (
-          <span className="text-amber-700" data-testid="hint-filtered">
+          <span className="text-amber-700 dark:text-amber-300" data-testid="hint-filtered">
             {t.hintFallback}
           </span>
         )}
@@ -187,7 +187,7 @@ export function HintPanel(): JSX.Element | null {
 
       {/* Error */}
       {error && (
-        <p className="mt-1 text-xs text-red-700" role="alert">
+        <p className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">
           {error}
         </p>
       )}

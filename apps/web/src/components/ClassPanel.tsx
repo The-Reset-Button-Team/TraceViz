@@ -101,13 +101,13 @@ export function ClassPanel(): JSX.Element {
       {classesError ? (
         <div
           role="alert"
-          className="flex items-center justify-between border border-red-600 bg-red-50 px-3 py-2 text-xs text-red-900"
+          className="flex items-center justify-between border border-red-600 dark:border-red-400 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-900 dark:text-red-200"
         >
           <span>{classesError}</span>
           <button
             type="button"
             onClick={() => void loadClasses()}
-            className="border border-red-600 px-2 py-0.5 text-xs"
+            className="border border-red-600 dark:border-red-400 px-2 py-0.5 text-xs"
           >
             {t.retry}
           </button>
@@ -265,7 +265,7 @@ export function ClassPanel(): JSX.Element {
           ) : reportLoading ? (
             <p className="text-xs text-muted">{t.loading}</p>
           ) : reportError ? (
-            <p role="alert" className="text-xs text-red-900">
+            <p role="alert" className="text-xs text-red-900 dark:text-red-200">
               {reportError}
             </p>
           ) : !report || report.rows.length === 0 ? (

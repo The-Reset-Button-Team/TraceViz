@@ -122,8 +122,8 @@ export function ArrayView({
                   y={y}
                   width={48}
                   height={48}
-                  fill="#efe9dd"
-                  stroke={active ? "#b8341f" : "#1f1c17"}
+                  fill="var(--paper-raised)"
+                  stroke={active ? "var(--vermilion)" : "var(--ink)"}
                   strokeWidth={active ? 3 : isSelected ? 3 : 1.5}
                   strokeDasharray={
                     isSelected && !active ? "5 2" : undefined
@@ -135,7 +135,7 @@ export function ArrayView({
                   textAnchor="middle"
                   fontFamily="ui-monospace, monospace"
                   fontSize={15}
-                  fill="#1f1c17"
+                  fill="var(--ink)"
                 >
                   {String(value)}
                 </text>
@@ -145,7 +145,7 @@ export function ArrayView({
                   textAnchor="middle"
                   fontFamily="ui-monospace, monospace"
                   fontSize={11}
-                  fill="#6f6a60"
+                  fill="var(--muted)"
                 >
                   {String(index)}
                 </text>
@@ -156,7 +156,7 @@ export function ArrayView({
                     textAnchor="middle"
                     fontFamily="ui-monospace, monospace"
                     fontSize={11}
-                    fill="#b8341f"
+                    fill="var(--vermilion)"
                   >
                     {label}
                   </text>

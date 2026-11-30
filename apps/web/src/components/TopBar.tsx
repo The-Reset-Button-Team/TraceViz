@@ -6,6 +6,7 @@ import {
 import { t } from "../i18n/en";
 import { useAuthStore } from "../store/useAuthStore";
 import { useLabStore } from "../store/useLabStore";
+import { ThemeToggle } from "./ThemeToggle";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 export function TopBar(): JSX.Element {
@@ -109,6 +110,7 @@ export function TopBar(): JSX.Element {
         </div>
 
         <VerifiedBadge />
+        <ThemeToggle />
       </div>
     </header>
   );

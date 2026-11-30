@@ -140,6 +140,9 @@ export const strings = {
   hintError: "Could not fetch hint. Showing template.",
   answerLockedPrefix: "Answer unlocked after",
   answerLockedSuffix: "failed attempts",
+  // M7 — Theme
+  switchToDark: "Switch to dark mode",
+  switchToLight: "Switch to light mode",
 } as const;
 
 export type Strings = typeof strings;
