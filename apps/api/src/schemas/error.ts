@@ -10,6 +10,9 @@ export const errorCodeSchema = z.enum([
   "RATE_LIMITED",
   "BAD_REQUEST",
   "OAUTH_ERROR",
+  "STUDY_DISABLED",
+  "CONSENT_REQUIRED",
+  "STUDY_SEQUENCE",
   "INTERNAL_ERROR",
 ]);
 

@@ -93,6 +93,62 @@ export const classMembers = pgTable(
   (table) => [primaryKey({ columns: [table.classId, table.learnerId] })],
 );
 
+export const studyConsents = pgTable("study_consents", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  version: text("version").notNull(),
+  grantedAt: timestamp("granted_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+export const studyAssignments = pgTable(
+  "study_assignments",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studyId: uuid("study_id").notNull().unique().defaultRandom(),
+    arm: text("arm").notNull(),
+    assignedAt: timestamp("assigned_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    preTestAt: timestamp("pre_test_at", { withTimezone: true }),
+    postTestAt: timestamp("post_test_at", { withTimezone: true }),
+    delayedDueAt: timestamp("delayed_due_at", { withTimezone: true }).notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "study_assignments_arm_check",
+      sql`${table.arm} in ('text', 'passive', 'predict_bughunt')`,
+    ),
+  ],
+);
+
+export const studyEvents = pgTable(
+  "study_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    studyId: uuid("study_id")
+      .notNull()
+      .references(() => studyAssignments.studyId, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    payload: jsonb("payload").notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("study_events_study_created_idx").on(
+      table.studyId,
+      table.createdAt,
+    ),
+  ],
+);
+
 export const attemptEvents = pgTable(
   "attempt_events",
   {
