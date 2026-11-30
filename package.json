@@ -14,9 +14,12 @@
     "dev:web": "corepack pnpm --filter @traceviz/web dev",
     "dev:api": "corepack pnpm --filter @traceviz/api dev",
     "build:web": "corepack pnpm --filter @traceviz/web build",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "benchmark": "node --import tsx/esm scripts/benchmark.ts",
+    "analyze:study": "node --import tsx/esm scripts/analyze-study-export.ts"
   },
   "devDependencies": {
+    "tsx": "^4.19.2",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "fast-check": "^3.23.2",

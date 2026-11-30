@@ -8,5 +8,5 @@
       "@traceviz/algos": ["packages/algos/src/index.ts"]
     }
   },
-  "include": ["packages/**/*.ts"]
+  "include": ["packages/**/*.ts", "scripts/**/*.ts"]
 }
