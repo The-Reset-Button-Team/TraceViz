@@ -34,5 +34,36 @@ would change if the reading is wrong. The orchestrator resolves these between ph
 - `[orchestrator -> stage-ui]` The root Vite app runs on port 5174 so it does not collide with
   the legacy `apps/web` on 5173. Keep 5174 until the legacy app is moved in Phase 3.
 
+- `[pack-author -> vta-core]` v1.2 has no event for reading the head pointer. Stricter reading taken:
+  `head()` emits an idempotent `set_head` with the current head (see
+  `src/packs/linked_list/runtime.ts`). If a dedicated read event is added, update that builtin and
+  reducer; linked-list oracles/tests do not depend on the event type.
+
+- `[pack-author -> lang-author]` Graph reference programs use `for u in neighbors(v) do`, and
+  `discover` returns true only for a freshly discovered node; graph `dequeue()`/`pop()` return
+  `null` when empty. Section 4 only specifies numeric `for ... from ... to`. Confirm the iteration
+  form or provide the equivalent before the interpreter runs pack programs.
+
+- `[pack-author -> lang-author]` Pack input names assumed by the shipped programs: arrays and
+  stack_queue expose `arr`/`n`; linked_list pre-builds the list from `values` and exposes
+  `target_index`/`target_value`; graph exposes `graph`/`start`. Confirm these bindings.
+
+- `[pack-author -> vta-core / feedback-engineer]` Shared event types carry pack-specific payloads:
+  graph `enqueue`/`dequeue`/`visit` use `{node}`; stack_queue `push`/`pop`/`enqueue`/`dequeue`
+  use `{value}`; `neighbors(v)` emits `discover {from, to: null}` as a listing marker. Reducers and
+  narration must branch on the pack.
+
+- `[pack-author -> validator-tester]` `arrays.generateInput(seed)` returns a non-decreasing array
+  plus a target so every arrays program (including binary search) is valid on generated input.
+  Sorting fuzz must supply its own unsorted arrays.
+
+- `[pack-author -> validator-tester]` The merge-sort reference program uses an in-place merge with
+  only `compare`/`swap` (TraceScript has no auxiliary arrays). Call/return events therefore come
+  from the interpreter, and `rangeParams` is `["lo", "hi"]`.
+
+- `[pack-author -> lang-author]` Linked-list programs use ascending `for` loops whose start may be
+  greater than their end (`for k from 1 to index-1`, `for k from 1 to steps`). Stricter reading:
+  such a loop runs zero times. Please confirm in the interpreter.
+
 ## Resolved
 _(none yet)_
