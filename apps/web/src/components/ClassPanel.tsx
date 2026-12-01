@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
+import { downloadJson } from "../lib/download";
 import { useAuthStore } from "../store/useAuthStore";
 
 export function ClassPanel(): JSX.Element {
@@ -69,6 +70,10 @@ export function ClassPanel(): JSX.Element {
     }
   }
 
+  async function handleDownload(): Promise<void> {
+    downloadJson("traceviz-my-data.json", await apiClient.getMeExport());
+  }
+
   function handleCopy(id: string, code: string): void {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(code);
@@ -89,25 +94,35 @@ export function ClassPanel(): JSX.Element {
             {t.signedInAs} {user.email} ({user.role})
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setView("lab")}
-          className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
-        >
-          {t.backToLab}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="download-my-data"
+            onClick={() => void handleDownload()}
+            className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+          >
+            {t.downloadMyData}
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("lab")}
+            className="border border-line px-3 py-1.5 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+          >
+            {t.backToLab}
+          </button>
+        </div>
       </div>
 
       {classesError ? (
         <div
           role="alert"
-          className="flex items-center justify-between border border-red-600 bg-red-50 px-3 py-2 text-xs text-red-900"
+          className="flex items-center justify-between border border-red-600 dark:border-red-400 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-900 dark:text-red-200"
         >
           <span>{classesError}</span>
           <button
             type="button"
             onClick={() => void loadClasses()}
-            className="border border-red-600 px-2 py-0.5 text-xs"
+            className="border border-red-600 dark:border-red-400 px-2 py-0.5 text-xs"
           >
             {t.retry}
           </button>
@@ -265,7 +280,7 @@ export function ClassPanel(): JSX.Element {
           ) : reportLoading ? (
             <p className="text-xs text-muted">{t.loading}</p>
           ) : reportError ? (
-            <p role="alert" className="text-xs text-red-900">
+            <p role="alert" className="text-xs text-red-900 dark:text-red-200">
               {reportError}
             </p>
           ) : !report || report.rows.length === 0 ? (

@@ -48,7 +48,7 @@ export function AuthPanel(): JSX.Element {
           <div
             role="alert"
             data-testid="auth-error"
-            className="mb-4 border border-red-600 bg-red-50 px-3 py-2 text-xs text-red-900"
+            className="mb-4 border border-red-600 dark:border-red-400 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-900 dark:text-red-200"
           >
             {authError}
           </div>

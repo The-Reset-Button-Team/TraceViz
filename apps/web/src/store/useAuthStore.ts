@@ -9,7 +9,7 @@ import type {
   UserDto,
 } from "../types/api";
 
-export type AppView = "lab" | "classes" | "auth";
+export type AppView = "lab" | "classes" | "auth" | "study";
 
 export interface AuthState {
   view: AppView;
@@ -28,6 +28,7 @@ export interface AuthState {
 
   setView: (view: AppView) => void;
   setActiveClassId: (classId: string | null) => void;
+  resetSession: () => void;
   bootstrap: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, role?: Role) => Promise<boolean>;
@@ -69,6 +70,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setView: (view) => set({ view, authError: null }),
   setActiveClassId: (activeClassId) => set({ activeClassId }),
+
+  resetSession: () =>
+    set({
+      user: null,
+      classes: [],
+      attempts: [],
+      activeClassId: null,
+      selectedClassId: null,
+      report: null,
+      view: "lab",
+    }),
 
   bootstrap: async () => {
     set({ authLoading: true });
@@ -112,16 +124,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       await apiClient.logout();
+    } catch {
+      // the local session is cleared even if the network call fails
     } finally {
-      set({
-        user: null,
-        classes: [],
-        attempts: [],
-        activeClassId: null,
-        selectedClassId: null,
-        report: null,
-        view: "lab",
-      });
+      get().resetSession();
     }
   },
 

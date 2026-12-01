@@ -72,7 +72,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
             markerHeight="6"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f1c17" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink)" />
           </marker>
         </defs>
 
@@ -90,7 +90,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
                 cy={source.y - 28}
                 r={9}
                 fill="none"
-                stroke="#1f1c17"
+                stroke="var(--ink)"
                 strokeWidth={1.5}
               />
             );
@@ -104,7 +104,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
               y1={start.y}
               x2={end.x}
               y2={end.y}
-              stroke="#1f1c17"
+              stroke="var(--ink)"
               strokeWidth={1.5}
               markerEnd="url(#graph-arrow)"
             />
@@ -126,7 +126,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
                   cy={point.y}
                   r={24}
                   fill="none"
-                  stroke="#1f1c17"
+                  stroke="var(--ink)"
                   strokeWidth={1}
                 />
               ) : null}
@@ -134,8 +134,8 @@ export function GraphView({ state, event }: Props): JSX.Element {
                 cx={point.x}
                 cy={point.y}
                 r={20}
-                fill={isVisited ? "#1f1c17" : "#f7f4ed"}
-                stroke={isCurrent ? "#b8341f" : "#1f1c17"}
+                fill={isVisited ? "var(--ink)" : "var(--paper)"}
+                stroke={isCurrent ? "var(--vermilion)" : "var(--ink)"}
                 strokeWidth={isCurrent ? 3 : 1.5}
               />
               <text
@@ -144,7 +144,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
                 textAnchor="middle"
                 fontFamily="ui-monospace, monospace"
                 fontSize={11}
-                fill={isVisited ? "#f7f4ed" : "#1f1c17"}
+                fill={isVisited ? "var(--paper)" : "var(--ink)"}
               >
                 {node.length > 6 ? `${node.slice(0, 5)}.` : node}
               </text>

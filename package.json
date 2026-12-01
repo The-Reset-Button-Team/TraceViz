@@ -16,7 +16,9 @@
     "build:web": "corepack pnpm --filter @traceviz/web build",
     "test:e2e": "playwright test",
     "benchmark": "node --import tsx/esm scripts/benchmark.ts",
-    "analyze:study": "node --import tsx/esm scripts/analyze-study-export.ts"
+    "analyze:study": "node --import tsx/esm scripts/analyze-study-export.ts",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down -v"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

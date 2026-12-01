@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   ALGORITHM_IDS,
   ALGORITHM_REGISTRY,
@@ -6,6 +7,8 @@ import {
 import { t } from "../i18n/en";
 import { useAuthStore } from "../store/useAuthStore";
 import { useLabStore } from "../store/useLabStore";
+import { useStudyStore } from "../store/useStudyStore";
+import { ThemeToggle } from "./ThemeToggle";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 export function TopBar(): JSX.Element {
@@ -16,6 +19,18 @@ export function TopBar(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   const setView = useAuthStore((s) => s.setView);
   const logout = useAuthStore((s) => s.logout);
+
+  const studyEnabled = useStudyStore((s) => s.enabled);
+  const loadStudyStatus = useStudyStore((s) => s.loadStatus);
+  const resetStudy = useStudyStore((s) => s.reset);
+
+  useEffect(() => {
+    if (user) {
+      void loadStudyStatus();
+    } else {
+      resetStudy();
+    }
+  }, [user, loadStudyStatus, resetStudy]);
 
   return (
     <header className="border-b border-line">
@@ -52,6 +67,20 @@ export function TopBar(): JSX.Element {
           >
             {t.classesView}
           </button>
+          {studyEnabled ? (
+            <button
+              type="button"
+              data-testid="nav-study"
+              onClick={() => setView("study")}
+              className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+                view === "study"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-paper hover:bg-tint"
+              }`}
+            >
+              {t.studyView}
+            </button>
+          ) : null}
           {user ? (
             <div className="flex items-center gap-2">
               <span
@@ -109,6 +138,7 @@ export function TopBar(): JSX.Element {
         </div>
 
         <VerifiedBadge />
+        <ThemeToggle />
       </div>
     </header>
   );

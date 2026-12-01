@@ -5,13 +5,23 @@ import type {
   ClassListResponse,
   ClassReportResponse,
   ClassResponse,
+  ConsentRequest,
+  ConsentResponse,
   CreateClassRequest,
   CsrfResponse,
   ErrorEnvelope,
   JoinClassRequest,
   ListAttemptsResponse,
   LoginRequest,
+  MeExportResponse,
   RegisterRequest,
+  StudyAssignmentResponse,
+  StudyEventRequest,
+  StudyEventResponse,
+  StudyExportResponse,
+  StudyPhase,
+  StudyStatusResponse,
+  StudyTestResponse,
   TutorHintRequest,
   TutorHintResponse,
 } from "../types/api";
@@ -187,4 +197,46 @@ export const apiClient = {
 
   requestTutorHint: (body: TutorHintRequest): Promise<TutorHintResponse> =>
     requestJson<TutorHintResponse>("/tutor/hint", { method: "POST", body }),
+
+  // M6 - Study mode
+
+  getStudyStatus: (): Promise<StudyStatusResponse> =>
+    requestJson<StudyStatusResponse>("/study/status", { method: "GET" }),
+
+  setStudyConsent: (body: ConsentRequest): Promise<ConsentResponse> =>
+    requestJson<ConsentResponse>("/study/consent", { method: "POST", body }),
+
+  getStudyAssignment: (): Promise<StudyAssignmentResponse> =>
+    requestJson<StudyAssignmentResponse>("/study/assignment", {
+      method: "GET",
+    }),
+
+  submitStudyTest: (
+    phase: StudyPhase,
+    answers: unknown,
+  ): Promise<StudyTestResponse> =>
+    requestJson<StudyTestResponse>("/study/test", {
+      method: "POST",
+      body: { phase, answers },
+    }),
+
+  recordStudyEvent: (
+    body: StudyEventRequest,
+  ): Promise<StudyEventResponse> =>
+    requestJson<StudyEventResponse>("/study/events", {
+      method: "POST",
+      body,
+    }),
+
+  getStudyExport: (): Promise<StudyExportResponse> =>
+    requestJson<StudyExportResponse>("/study/export", { method: "GET" }),
+
+  getStudyExportCsvUrl: (): string => `${API_BASE}/study/export.csv`,
+
+  getMeExport: (): Promise<MeExportResponse> =>
+    requestJson<MeExportResponse>("/me/export", { method: "GET" }),
+
+  deleteMe: async (): Promise<void> => {
+    await requestJson<{ deleted: true }>("/me", { method: "DELETE" });
+  },
 };

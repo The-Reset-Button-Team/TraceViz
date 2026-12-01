@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+archive
+.pytest_cache
+*.log
+.env
+.env.*
+benchmark-results.*
+playwright-report
+test-results

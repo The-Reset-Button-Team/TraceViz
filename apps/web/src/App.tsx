@@ -8,6 +8,7 @@ import { ModePanel } from "./components/ModePanel";
 import { PlaybackControls } from "./components/PlaybackControls";
 import { PseudocodePanel } from "./components/PseudocodePanel";
 import { StateInspector } from "./components/StateInspector";
+import { StudyPanel } from "./components/StudyPanel";
 import { Timeline } from "./components/Timeline";
 import { TopBar } from "./components/TopBar";
 import { TraceCanvas } from "./components/TraceCanvas";
@@ -33,6 +34,8 @@ export function App(): JSX.Element {
         <AuthPanel />
       ) : view === "classes" ? (
         <ClassPanel />
+      ) : view === "study" ? (
+        <StudyPanel />
       ) : (
         <>
           <InputPanel />

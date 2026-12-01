@@ -47,6 +47,7 @@ export const strings = {
   line: "Line",
   frame: "Frame",
   inputError: "Input error",
+  verifyingTrace: "Verifying trace…",
   replayUnavailable: "State after this point cannot be replayed.",
   verifiedSummary: "Replay verified",
   invariantsPassed: "invariants passed",
@@ -140,6 +141,41 @@ export const strings = {
   hintError: "Could not fetch hint. Showing template.",
   answerLockedPrefix: "Answer unlocked after",
   answerLockedSuffix: "failed attempts",
+  // M7 — Theme
+  switchToDark: "Switch to dark mode",
+  switchToLight: "Switch to light mode",
+  // M6 — Study mode
+  studyView: "Study",
+  studyTitle: "Study mode",
+  studyIntro:
+    "This study compares three ways to learn algorithms. Participation is optional and you can revoke consent at any time.",
+  studyConsentTitle: "Consent",
+  studyConsentBody:
+    "I agree to the study data being stored pseudonymously and used to compare learning outcomes.",
+  studyConsentGrant: "Join the study",
+  studyConsentRevoke: "Leave the study",
+  studyContinue: "Continue to my study experience",
+  studyAssigned: "Your study experience is ready.",
+  studyArmText: "You will read written explanations of each step.",
+  studyArmPassive: "You will watch verified replay animations.",
+  studyArmPredict: "You will predict events and hunt seeded bugs.",
+  studyPreTest: "Before you begin, answer the pre-test.",
+  studyPostTest: "Answer the post-test now that you have practised.",
+  studyDelayedTest: "Answer the delayed test when it is due.",
+  studyDelayedDue: "Delayed test due",
+  studyTestRecorded: "Recorded",
+  studySubmitAnswer: "Record answer",
+  studyAnswer: "Your answer",
+  studyAnswerPlaceholder: "Type your answer here",
+  studyProgress: "Study progress",
+  studyDone: "Complete",
+  studyPending: "Pending",
+  studyDisabled: "Study mode is not enabled for this deployment.",
+  studySignIn: "Sign in to take part in the study.",
+  downloadMyData: "Download my data",
+  deleteAccount: "Delete my account",
+  deleteAccountConfirm:
+    "Delete your account and all study data? This cannot be undone.",
 } as const;
 
 export type Strings = typeof strings;

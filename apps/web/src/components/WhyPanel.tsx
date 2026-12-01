@@ -141,11 +141,11 @@ export function WhyPanel(): JSX.Element | null {
               {displaySource}
             </span>
             {rephrased?.filterReason && (
-              <span className="text-amber-700">{t.hintFallback}</span>
+              <span className="text-amber-700 dark:text-amber-300">{t.hintFallback}</span>
             )}
           </div>
           {error && (
-            <p className="mt-1 text-xs text-red-700" role="alert">
+            <p className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">
               {error}
             </p>
           )}

@@ -224,3 +224,7 @@ __marimo__/
 node_modules/
 .pnpm-store/
 .pnpm-debug.log*
+test-results/
+playwright-report/
+benchmark-results.json
+benchmark-results.md

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
@@ -16,6 +17,7 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerClassRoutes } from "./routes/classes.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerReportRoutes } from "./routes/reports.js";
+import { registerStudyRoutes } from "./routes/study.js";
 import { registerTutorRoutes } from "./routes/tutor.js";
 import { loadConfig, type AppConfig } from "./schemas/env.js";
 import { defaultOAuthExchanger, type OAuthExchanger } from "./services/oauth.js";
@@ -33,6 +35,13 @@ export async function buildApp(
   const oauthExchanger = options.oauthExchanger ?? defaultOAuthExchanger;
 
   const app = Fastify({
+    requestIdHeader: "x-request-id",
+    genReqId: (request) => {
+      const incoming = request.headers["x-request-id"];
+      return typeof incoming === "string" && incoming.length > 0
+        ? incoming
+        : randomUUID();
+    },
     logger:
       config.nodeEnv === "test"
         ? false
@@ -46,7 +55,22 @@ export async function buildApp(
 
   await app.register(cookie);
   await app.register(helmet, {
-    contentSecurityPolicy: false,
+    contentSecurityPolicy:
+      config.nodeEnv === "test"
+        ? false
+        : {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'"],
+              imgSrc: ["'self'", "data:"],
+              connectSrc: ["'self'", config.appOrigin],
+              fontSrc: ["'self'"],
+              objectSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'self'"],
+            },
+          },
   });
   await app.register(cors, {
     origin: [config.appOrigin],
@@ -137,6 +161,7 @@ export async function buildApp(
   registerClassRoutes(app, { db: options.dbConn.db, config });
   registerAttemptRoutes(app, { db: options.dbConn.db });
   registerReportRoutes(app, { db: options.dbConn.db, config });
+  registerStudyRoutes(app, { db: options.dbConn.db, config });
   registerTutorRoutes(app, { config });
 
   return app;
