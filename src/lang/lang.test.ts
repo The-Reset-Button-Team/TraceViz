@@ -242,11 +242,15 @@ describe("interpreter: functions", () => {
     expect(calls).toHaveLength(4);
     expect(returns).toHaveLength(4);
     expect(calls[0]?.payload["fn"]).toBe("fact");
-    expect(calls[0]?.payload["depth"]).toBe(1);
-    expect(calls[3]?.payload["depth"]).toBe(4);
+    // Contract convention: the first user call is depth 0, i.e. `depth` equals
+    // the call-stack length before the push (red-team E13/E14).
+    expect(calls[0]?.payload["depth"]).toBe(0);
+    expect(calls[3]?.payload["depth"]).toBe(3);
     for (const event of [...calls, ...returns]) {
       expect(typeof event.source_ref?.line).toBe("number");
     }
+    // Returns unwind deepest-first, each naming the frame it closes.
+    expect(returns.map((event) => event.payload["depth"])).toEqual([3, 2, 1, 0]);
   });
 
   it("ends with status limit when call depth is exceeded", () => {
@@ -263,6 +267,61 @@ describe("interpreter: functions", () => {
     const result = run(source, { rangeParams: ["lo", "hi"] });
     const call = result.events.find((event) => event.type === "call");
     expect(call?.payload["range"]).toEqual({ lo: 1, hi: 5 });
+  });
+});
+
+describe("interpreter: prototype-shaped identifiers", () => {
+  it("binds and reads a variable named __proto__", () => {
+    const result = run(
+      "let __proto__ = 5\nif __proto__ == 5 then\n  swap(0, 1)\nend",
+      { input: { arr: [2, 1] } },
+    );
+    expect(result.status).toBe("completed");
+    expect(result.events.some((event) => event.type === "swap")).toBe(true);
+    expect(Object.hasOwn(Object.prototype, "__proto__")).toBe(true);
+  });
+
+  it("defines and calls functions named __proto__ and constructor", () => {
+    for (const name of ["__proto__", "constructor"]) {
+      const source = [
+        `def ${name}(x)`,
+        "  return x + 1",
+        "end",
+        `let answer = ${name}(1)`,
+        "arr[0] = answer",
+      ].join("\n");
+      const result = run(source, { input: { arr: [0] } });
+      expect(result.status, name).toBe("completed");
+      expect(result.final_state["arr"], name).toEqual([2]);
+    }
+  });
+
+  it("keeps __proto__ bindings across a serialize and resume", () => {
+    const source =
+      "let __proto__ = 5\nif __proto__ == 5 then\n  swap(0, 1)\nend";
+    const parsed = parse(source);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    const direct = createInterpreter(parsed.program, {
+      input: { arr: [2, 1] },
+    }).run();
+    const interpreter = createInterpreter(parsed.program, {
+      input: { arr: [2, 1] },
+    });
+    for (let tick = 0; tick < 2; tick += 1) {
+      interpreter.tick();
+    }
+    const serialized = JSON.parse(
+      JSON.stringify(interpreter.getState()),
+    ) as InterpreterState;
+    const resumed = resumeInterpreter(parsed.program, serialized, {
+      input: { arr: [2, 1] },
+    }).run();
+    expect(resumed.status).toBe("completed");
+    expect(resumed.events.some((event) => event.type === "swap")).toBe(true);
+    expect(resumed.events).toEqual(direct.events);
   });
 });
 
