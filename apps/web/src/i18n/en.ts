@@ -173,6 +173,9 @@ export const strings = {
   studyDisabled: "Study mode is not enabled for this deployment.",
   studySignIn: "Sign in to take part in the study.",
   downloadMyData: "Download my data",
+  practiceWatch: "Practise in Watch mode",
+  practicePredict: "Practise in Predict mode",
+  practiceBugHunt: "Practise in Bug-Hunt mode",
   deleteAccount: "Delete my account",
   deleteAccountConfirm:
     "Delete your account and all study data? This cannot be undone.",
