@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { Pack, ProgramEntry } from "../../src/packs/types";
 import type { Run } from "../../src/vta/types";
+import { findNumberArrayField } from "../support/introspection";
 import { runProgram } from "../support/lang";
 import { PACKS } from "../support/packs";
 import { oracleOk } from "../support/resolve";
@@ -17,8 +18,8 @@ import { canonicalJson } from "../support/vta";
 const SEEDS = 200;
 const MUTANTS_PER_PROGRAM = 30;
 
-function optionFor(pack: Pack, program: ProgramEntry): { algo: string; packId: string } {
-  return { algo: program.id, packId: pack.id };
+function optionFor(pack: Pack, program: ProgramEntry): { algo: string; pack: Pack } {
+  return { algo: program.id, pack };
 }
 
 function runOrUndefined(
@@ -159,6 +160,21 @@ function describeMutant(source: string): string {
   return JSON.stringify(source.length > 400 ? `${source.slice(0, 400)}...` : source);
 }
 
+/**
+ * The semantic result a mutant must reproduce. For arrays that is the array
+ * itself (bookkeeping such as low/high/sorted is not part of correctness); for
+ * structural packs the whole world is the result.
+ */
+function semanticResult(pack: Pack, run: Run): string {
+  if (pack.template === "ArrayRow") {
+    const field = findNumberArrayField(run.final_state);
+    if (field !== undefined) {
+      return canonicalJson(field.value);
+    }
+  }
+  return canonicalJson(run.final_state);
+}
+
 type SweepResult = {
   detected: number;
   survivors: string[];
@@ -177,7 +193,7 @@ function sweepProgram(pack: Pack, program: ProgramEntry): SweepResult {
       "completed",
     );
     references.push(run);
-    referenceCanonical.push(canonicalJson(run.final_state));
+    referenceCanonical.push(semanticResult(pack, run));
   }
 
   const mutants = mutationsOf(program.source);
@@ -204,7 +220,7 @@ function sweepProgram(pack: Pack, program: ProgramEntry): SweepResult {
         rejected = true;
         break;
       }
-      if (canonicalJson(run.final_state) !== referenceCanonical[seed]) {
+      if (semanticResult(pack, run) !== referenceCanonical[seed]) {
         differs = true;
       }
     }

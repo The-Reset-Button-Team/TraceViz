@@ -50,7 +50,7 @@ describe("arrays: edge cases", () => {
         }
         const run = runProgram(SPEC_BUBBLE_SOURCE, input, {
           algo: "bubble_sort",
-          packId: pack.id,
+          pack,
         });
         expect(run.status, JSON.stringify(values)).toBe("completed");
         const result = findNumberArrayField(run.final_state)?.value;
@@ -86,7 +86,7 @@ describe("arrays: edge cases", () => {
           input["target"] = testCase.target;
           const run = runProgram(searchProgram.source, input, {
             algo: searchProgram.id,
-            packId: pack.id,
+            pack,
           });
           expect(run.status).toBe("completed");
           expect(oracleOk(pack.oracle(input, run))).toBe(true);
@@ -130,7 +130,7 @@ describe("graph: disconnected input", () => {
       }
       const run = runProgram(bfsProgram.source, input, {
         algo: bfsProgram.id,
-        packId: pack.id,
+        pack,
       });
       expect(run.status).toBe("completed");
       expect(oracleOk(pack.oracle(input, run))).toBe(true);
@@ -152,7 +152,7 @@ describe("graph: disconnected input", () => {
       }
       const run = runProgram(bfsProgram.source, input, {
         algo: bfsProgram.id,
-        packId: pack.id,
+        pack,
       });
       expect(run.status).toBe("completed");
       expect(oracleOk(pack.oracle(input, run))).toBe(true);

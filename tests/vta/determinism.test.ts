@@ -7,7 +7,7 @@ import type { Pack } from "../../src/packs/types";
 import { makeArrayInput } from "../support/input-shaping";
 import { runProgram } from "../support/lang";
 import { PACKS, getPack } from "../support/packs";
-import { canonicalJson, hashOf } from "../support/vta";
+import { canonicalJson, hashOf, runIdOf } from "../support/vta";
 
 const BUBBLE_SOURCE = [
   "for end from n-1 down to 1 do",
@@ -55,22 +55,25 @@ describe("determinism", () => {
     }
     const first = runProgram(BUBBLE_SOURCE, input, {
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     const second = runProgram(BUBBLE_SOURCE, input, {
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     expect(second.events).toEqual(first.events);
     expect(second.final_state).toEqual(first.final_state);
     expect(canonicalJson(second.events)).toBe(canonicalJson(first.events));
     expect(await hashOf(second.events)).toBe(await hashOf(first.events));
+    expect(await runIdOf(BUBBLE_SOURCE, input, [])).toBe(
+      await runIdOf(BUBBLE_SOURCE, input, []),
+    );
     if (first.id.length > 0) {
       expect(second.id).toBe(first.id);
     }
   });
 
-  it("produces identical events for the same decision override", () => {
+  it("produces identical events for the same decision override", async () => {
     if (pack === undefined) {
       return;
     }
@@ -85,15 +88,18 @@ describe("determinism", () => {
     const first = runProgram(BUBBLE_SOURCE, input, {
       ...options,
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     const second = runProgram(BUBBLE_SOURCE, input, {
       ...options,
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     expect(second.events).toEqual(first.events);
     expect(canonicalJson(second.events)).toBe(canonicalJson(first.events));
+    expect(await runIdOf(BUBBLE_SOURCE, input, options.overrides)).toBe(
+      await runIdOf(BUBBLE_SOURCE, input, options.overrides),
+    );
   });
 
   it("different inputs produce different event hashes", async () => {
@@ -109,13 +115,16 @@ describe("determinism", () => {
     }
     const first = runProgram(BUBBLE_SOURCE, firstInput, {
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     const second = runProgram(BUBBLE_SOURCE, secondInput, {
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     expect(await hashOf(second.events)).not.toBe(await hashOf(first.events));
+    expect(await runIdOf(BUBBLE_SOURCE, secondInput, [])).not.toBe(
+      await runIdOf(BUBBLE_SOURCE, firstInput, []),
+    );
     if (first.id.length > 0 && second.id.length > 0) {
       expect(second.id).not.toBe(first.id);
     }

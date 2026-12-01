@@ -87,7 +87,7 @@ for (const pack of PACKS) {
           const input = pack.generateInput(seed);
           const run = runProgram(program.source, input, {
             algo: program.id,
-            packId: pack.id,
+            pack,
           });
           const context = `${program.id} seed=${String(seed)} input=${JSON.stringify(input)}`;
           expect(run.status, context).toBe("completed");
@@ -105,14 +105,14 @@ for (const pack of PACKS) {
         const input = pack.generateInput(0);
         const run = runProgram(program.source, input, {
           algo: program.id,
-          packId: pack.id,
+          pack,
         });
         expect(run.status, `${program.id} seed 0`).toBe("completed");
         // The pack oracle is independent of state; canonical stability across
         // two identical runs guards determinism of the shipped program.
         const again = runProgram(program.source, input, {
           algo: program.id,
-          packId: pack.id,
+          pack,
         });
         expect(canonicalJson(again.final_state)).toBe(
           canonicalJson(run.final_state),

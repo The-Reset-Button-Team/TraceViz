@@ -41,7 +41,7 @@ describe("recursion: merge sort", () => {
           }
           const run = runProgram(mergeProgram.source, input, {
             algo: mergeProgram.id,
-            packId: pack.id,
+            pack,
           });
           expect(run.status, `merge sort on ${JSON.stringify(values)}`).toBe(
             "completed",
@@ -66,7 +66,7 @@ describe("recursion: merge sort", () => {
       }
       const run = runProgram(mergeProgram.source, input, {
         algo: mergeProgram.id,
-        packId: pack.id,
+        pack,
       });
       const calls = run.events.filter((event) => event.type === "call");
       const returns = run.events.filter((event) => event.type === "return");

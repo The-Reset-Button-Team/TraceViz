@@ -9,7 +9,7 @@ import { makeArrayInput } from "../support/input-shaping";
 import { clone } from "../support/introspection";
 import { runProgram } from "../support/lang";
 import { PACKS, getPack } from "../support/packs";
-import { validateRun } from "../support/vta";
+import { validateWithPack } from "../support/vta";
 
 const BUBBLE_SOURCE = [
   "for end from n-1 down to 1 do",
@@ -46,7 +46,7 @@ function makeRun(
   if (input === undefined) {
     throw new Error("arrays pack must expose a numeric array field");
   }
-  return runProgram(source, input, { algo, packId: pack.id });
+  return runProgram(source, input, { algo, pack });
 }
 
 const pack = arraysPack();
@@ -57,7 +57,7 @@ describe("validator", () => {
       throw new Error("arrays pack is not registered");
     }
     const run = makeRun(pack, BUBBLE_SOURCE, [4, 2, 3, 1], "bubble_sort");
-    const result = validateRun(run, pack);
+    const result = validateWithPack(run, pack);
     expect(result.ok, JSON.stringify(result)).toBe(true);
   });
 
@@ -67,7 +67,7 @@ describe("validator", () => {
     }
     const run = makeRun(pack, INSERTION_SOURCE, [4, 2, 3, 1], "insertion_sort");
     expect(run.status).toBe("completed");
-    const result = validateRun(run, pack);
+    const result = validateWithPack(run, pack);
     expect(result.ok, JSON.stringify(result)).toBe(true);
   });
 
@@ -83,7 +83,7 @@ describe("validator", () => {
       return;
     }
     swap.payload["before"] = [99, 99];
-    const result = validateRun(corrupted, pack);
+    const result = validateWithPack(corrupted, pack);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.stage).toBe("replay");
@@ -96,7 +96,7 @@ describe("validator", () => {
     if (pack === undefined) {
       throw new Error("arrays pack is not registered");
     }
-    const run = makeRun(pack, BUBBLE_SOURCE, [2, 1], "bubble_sort");
+    const run = makeRun(pack, BUBBLE_SOURCE, [3, 2, 1], "bubble_sort");
     expect(run.events.length).toBeGreaterThan(2);
     const corrupted = clone(run);
     const third = corrupted.events[2];
@@ -105,7 +105,7 @@ describe("validator", () => {
       return;
     }
     third.seq = 99;
-    const result = validateRun(corrupted, pack);
+    const result = validateWithPack(corrupted, pack);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.stage).toBe("sequence");
@@ -124,7 +124,7 @@ describe("validator", () => {
       return;
     }
     first.type = "bogus" as EventType;
-    const result = validateRun(corrupted, pack);
+    const result = validateWithPack(corrupted, pack);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(["schema", "sequence"]).toContain(result.stage);
@@ -138,7 +138,7 @@ describe("validator", () => {
     const run = makeRun(pack, BUBBLE_SOURCE, [2, 1], "bubble_sort");
     const corrupted = clone(run);
     corrupted.final_state = { ...corrupted.final_state, replay_check: "corrupt" };
-    const result = validateRun(corrupted, pack);
+    const result = validateWithPack(corrupted, pack);
     expect(result.ok).toBe(false);
   });
 });

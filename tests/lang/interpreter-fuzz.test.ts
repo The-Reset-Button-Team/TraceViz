@@ -62,7 +62,7 @@ describe("interpreter fuzz: sorting", () => {
           }
           const run = runProgram(SPEC_BUBBLE_SOURCE, input, {
             algo: "bubble_sort",
-            packId: pack.id,
+            pack,
           });
           expect(run.status, `status for input ${JSON.stringify(input)}`).toBe("completed");
           const result = finalNumberArray(run);
@@ -94,7 +94,7 @@ describe("interpreter fuzz: sorting", () => {
             }
             const run = runProgram(program.source, input, {
               algo: program.id,
-              packId: pack.id,
+              pack,
             });
             expect(
               run.status,
@@ -144,7 +144,7 @@ describe("interpreter fuzz: binary search", () => {
             input["target"] = target;
             const run = runProgram(program.source, input, {
               algo: program.id,
-              packId: pack.id,
+              pack,
             });
             expect(run.status, `${program.id} target=${String(target)}`).toBe("completed");
             expect(oracleOk(pack.oracle(input, run))).toBe(true);
@@ -189,7 +189,7 @@ describe("interpreter fuzz: BFS", () => {
             }
             const run = runProgram(program.source, input, {
               algo: program.id,
-              packId: pack.id,
+              pack,
             });
             expect(run.status, `${program.id} on ${JSON.stringify(graph)}`).toBe(
               "completed",

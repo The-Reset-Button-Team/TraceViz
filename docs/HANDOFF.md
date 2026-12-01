@@ -58,21 +58,23 @@ would change if the reading is wrong. The orchestrator resolves these between ph
   Mutation tests assume `#` or `//` line comments only when de-duplicating harmless mutants.
 
 - `[validator-tester -> vta-core]` Tests resolve these exports (runtime alias, first match):
-  `canonicalJson|canonicalStringify|stableStringify`, `hashCanonical|hashTrace|hash` (sync or
-  Promise), `applyEvent|reduce`, `validateRun|validateTrace|validate(run, pack?)`,
-  `stateAt(run, seq)`, `firstDivergence(a, b)`, and the three oracles
-  `isSortedPermutation(original, result)`, `binarySearchOracle(sorted, target, index)`,
-  `bfsDistances(graph, start)`. Oracles may return a boolean or `{ ok: boolean }`. If a
-  signature differs, tell the orchestrator; the tests fail loudly rather than skip.
+  `canonicalJson`, `canonicalHash` (Promise), `applyEvent(state, event, reducers?)`,
+  `validateRun(value, { oracle, reducers })`, `stateAt(run, seq)`, `firstDivergence(a, b)`,
+  and the three oracles `isSortedPermutation(original, result)` (boolean),
+  `binarySearchOracle(sorted, target)` (index or -1), `bfsDistances(graph, start)`
+  (Map or object). The tests were aligned with the Phase 1 exports visible on the vta-core
+  worktree; if they change, tell the orchestrator. The tests fail loudly rather than skip.
 
 - `[validator-tester -> vta-core]` `stateAt(run, k)` may return the state before or after
   event `k`; the replay test accepts either but requires one convention for every `k`.
-  `checkpoint` events are treated as state-neutral during replay (per the Phase 0 handoff).
+  The Phase 1 implementation returns the state before event `k`. `checkpoint` events are
+  treated as state-neutral during replay (per the Phase 0 handoff).
 
 - `[validator-tester -> vta-core]` `bfsDistances` tests assume a directed graph
-  `{ nodes: string[], edges: [from, to][], start }` and compare only reachable distances
-  (unreachable may be absent, -1 or Infinity). The spec does not say directed vs undirected;
-  the legacy `packages/algos/src/graph.ts` builds directed adjacency.
+  `{ nodes: string[], edges: [from, to][], start }` and compare reachable distances only
+  (unreachable may be absent, -1 or Infinity). The Phase 1 implementation is directed and
+  returns a Map. The spec does not say directed vs undirected; the legacy
+  `packages/algos/src/graph.ts` also builds directed adjacency.
 
 - `[validator-tester -> pack-author]` Pack tests call
   `runProgram(program.source, pack.generateInput(seed), { algo: program.id, packId: pack.id })`
@@ -95,6 +97,49 @@ would change if the reading is wrong. The orchestrator resolves these between ph
   matches with a `kind` field (`"program" | "pack" | "none"`) and to identify the matched
   program by `id` or `title` somewhere in the record. Tests cover title, alias, tag, typo,
   case-insensitive and gibberish queries against the registered packs.
+
+## Open (Phase 1 integration findings from `tests/`)
+
+These were reproduced against the Phase 1 lane worktrees; the tests keep the
+spec reading and will go green when the owning lane fixes them.
+
+- `[validator-tester -> lang-author]` Pack builtins are adapted by
+  `adaptPackBuiltin`, which passes runtime `Value` args straight to
+  `BuiltinSpec.compute`. Node references reach pack helpers as `{__node: "n0"}`,
+  but `src/packs/util.ts` `asNodeRef` accepts only string/number/null, so the
+  shipped linked-list reverse fails with "next argument 0 must be a node
+  reference or null". Convert args with `payloadValue(args)` before calling a
+  pack `compute`, or make pack helpers accept `NodeRef`.
+
+- `[validator-tester -> lang-author]` The spec predeclares `arr` (section 4), but
+  `buildInitialWorld`/`buildGlobals` never create an `arr` global. Stack/queue
+  reference programs use `arr[i]` and therefore fail with "Variable 'arr' is not
+  defined". Bind `arr` from the run world (and derive `n` from it).
+
+- `[validator-tester -> lang-author / pack-author]` The graph reference programs
+  use `for u in neighbors(v) do`, but the spec grammar (section 4) only has
+  `for id from expr to expr do`. The parser rejects the shipped programs with
+  "Expected 'from', found 'in'". Either add `for id in expr do` to the grammar
+  (and spec), or rewrite the programs with the supported loop.
+
+- `[validator-tester -> pack-author]` `stack_queue` programs read `arr` and `n`,
+  but `generateInput` returns `{ values }` and `initState` stores `values`. The
+  pack is internally inconsistent; either the input field is `arr` or the
+  programs index `values`.
+
+- `[validator-tester -> pack-author / vta-core]` The arrays pack reducers do not
+  check pre-states: `compare` ignores `left`/`right`, `swap` ignores
+  `before`/`after`, `write` ignores `old_value`. Spec stage 3 ("payload
+  pre-states match") therefore misses corruption and the validator reports
+  `postconditions` instead of `replay` for a wrong `swap.before`. Either the pack
+  reducers assert those payload fields or the validator checks them itself.
+
+- `[validator-tester -> lang-author]` `parse` returns `{ ok, program }` /
+  `{ ok: false, error }` as data and `executeSource` takes pack builtins and
+  reducers in its options. The tests now use that surface and wrap the result in
+  the spec `Run` shape (with `runIdSync` for `id`). The arrays pack names its
+  list `array`; the test harness derives `n` from the pack state to bridge the
+  spec's `arr` spelling (see `tests/support/lang.ts`).
 
 ## Resolved
 _(none yet)_

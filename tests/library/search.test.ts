@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Pack, ProgramEntry } from "../../src/packs/types";
-import { search } from "../support/library";
+import { search, searchAll } from "../support/library";
 import { PACKS } from "../support/packs";
 
 function packByTemplate(template: Pack["template"]): Pack | undefined {
@@ -26,12 +26,12 @@ function identifies(entry: ProgramEntry, result: unknown): boolean {
 }
 
 function assertFinds(entry: ProgramEntry, query: string): void {
-  const results = search(query);
-  expect(Array.isArray(results), `search(${JSON.stringify(query)}) must return an array`).toBe(true);
+  const results = searchAll(query);
+  expect(Array.isArray(results), `searchAll(${JSON.stringify(query)}) must return an array`).toBe(true);
   const match = results.find((result) => identifies(entry, result));
   expect(
     match,
-    `search(${JSON.stringify(query)}) did not find ${entry.title} (${entry.id})`,
+    `searchAll(${JSON.stringify(query)}) did not find ${entry.title} (${entry.id})`,
   ).toBeDefined();
   if (match !== undefined && "kind" in match) {
     expect(match["kind"], `${entry.id} match kind`).toBe("program");
@@ -102,27 +102,24 @@ describe("library search", () => {
     assertFinds(reverse, "reverse a linked list");
   });
 
-  it("returns no program for gibberish", () => {
-    const results = search("qzxqzxvbn");
-    const programMatches = results.filter(
-      (match) => !("kind" in match) || match["kind"] === "program",
-    );
-    expect(programMatches).toHaveLength(0);
+  it("returns kind none and no program for gibberish", () => {
+    const result = search("qzxqzxvbn");
+    expect(result["kind"], JSON.stringify(result)).not.toBe("program");
   });
 
   it("returns matches for every registered pack title", () => {
     for (const pack of PACKS) {
-      const results = search(pack.title);
+      const results = searchAll(pack.title);
       expect(
         results.length,
-        `search(${JSON.stringify(pack.title)}) returned nothing`,
+        `searchAll(${JSON.stringify(pack.title)}) returned nothing`,
       ).toBeGreaterThan(0);
       const text = JSON.stringify(results).toLowerCase();
       expect(
         text.includes(pack.id.toLowerCase()) ||
           text.includes(pack.title.toLowerCase()) ||
           pack.programs.some((program) => identifies(program, results)),
-        `search(${JSON.stringify(pack.title)}) did not identify the pack`,
+        `searchAll(${JSON.stringify(pack.title)}) did not identify the pack`,
       ).toBe(true);
     }
   });

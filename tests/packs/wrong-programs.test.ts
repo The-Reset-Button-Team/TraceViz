@@ -39,7 +39,7 @@ function packByTemplate(template: Pack["template"]): Pack | undefined {
 }
 
 function runWith(pack: Pack, source: string, input: Input, algo: string): Run {
-  return runProgram(source, input, { algo, packId: pack.id });
+  return runProgram(source, input, { algo, pack });
 }
 
 function isDetected(pack: Pack, input: Input, run: Run): boolean {

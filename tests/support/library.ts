@@ -3,6 +3,14 @@ import * as libraryNamespace from "../../src/library/search";
 import { pickFunction } from "./resolve";
 
 export type MatchRecord = Record<string, unknown>;
-export type Search = (query: string) => readonly MatchRecord[];
+export type SearchSingle = (query: string) => MatchRecord;
+export type SearchAll = (query: string) => readonly MatchRecord[];
 
-export const search = pickFunction<Search>(libraryNamespace, ["search"]);
+/** Best result: one of `program`, `pack` or `none`. */
+export const search = pickFunction<SearchSingle>(libraryNamespace, ["search"]);
+
+/** All ranked matches; useful for "does the library find X" assertions. */
+export const searchAll = pickFunction<SearchAll>(libraryNamespace, [
+  "searchAll",
+  "matches",
+]);

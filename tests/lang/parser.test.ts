@@ -6,7 +6,26 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { Pack } from "../../src/packs/types";
+import { makeArrayInput } from "../support/input-shaping";
 import { parseProgram, runProgram } from "../support/lang";
+import { PACKS } from "../support/packs";
+
+function arraysPack(): Pack {
+  const pack = PACKS.find((candidate) => candidate.template === "ArrayRow");
+  if (pack === undefined) {
+    throw new Error("arrays pack is not registered");
+  }
+  return pack;
+}
+
+function sortInput(values: readonly number[]) {
+  const input = makeArrayInput(arraysPack(), values);
+  if (input === undefined) {
+    throw new Error("arrays pack must expose a numeric array field");
+  }
+  return input;
+}
 
 const BUBBLE_SOURCE = [
   "for end from n-1 down to 1 do",
@@ -30,59 +49,29 @@ const RECURSIVE_SOURCE = [
   "f(0, n)",
 ].join("\n");
 
-type ErrorShape = {
-  line: number | undefined;
-  column: number | undefined;
-  message: string;
-};
-
-function errorShape(error: unknown): ErrorShape {
-  if (error === null || typeof error !== "object") {
-    return { line: undefined, column: undefined, message: String(error) };
+function expectParseError(source: string): void {
+  const outcome = parseProgram(source);
+  expect(outcome.ok, `expected a parse error for:\n${source}`).toBe(false);
+  if (outcome.ok) {
+    return;
   }
-  const record = error as Record<string, unknown>;
-  const line = typeof record["line"] === "number" ? record["line"] : undefined;
-  const column =
-    typeof record["column"] === "number" ? record["column"] : undefined;
-  const message =
-    typeof record["message"] === "string" ? record["message"] : String(error);
-  return { line, column, message };
-}
-
-function parseError(source: string): ErrorShape {
-  try {
-    parseProgram(source);
-  } catch (error) {
-    return errorShape(error);
-  }
-  throw new Error(`Expected a parse error for:\n${source}`);
-}
-
-function expectLineAndColumn(source: string): void {
-  const shape = parseError(source);
-  const fromMessage = /line\s*(\d+)[^]*?column\s*(\d+)/i.exec(shape.message);
-  const line = shape.line ?? (fromMessage ? Number(fromMessage[1]) : undefined);
-  const column =
-    shape.column ?? (fromMessage ? Number(fromMessage[2]) : undefined);
+  const { error } = outcome;
   const lineCount = source.split("\n").length;
-  expect(line, `line missing from parse error: ${shape.message}`).toBeTypeOf(
-    "number",
-  );
-  expect(column, `column missing from parse error: ${shape.message}`).toBeTypeOf(
-    "number",
-  );
-  expect(line ?? 0).toBeGreaterThan(0);
-  expect(line ?? 0).toBeLessThanOrEqual(lineCount);
-  expect(column ?? 0).toBeGreaterThan(0);
+  expect(error.line, `line missing for:\n${source}`).toBeTypeOf("number");
+  expect(error.column, `column missing for:\n${source}`).toBeTypeOf("number");
+  expect(error.line).toBeGreaterThan(0);
+  expect(error.line).toBeLessThanOrEqual(lineCount);
+  expect(error.column).toBeGreaterThan(0);
+  expect(error.message.length).toBeGreaterThan(0);
 }
 
 describe("parser: valid programs", () => {
   it("parses the reference bubble-sort program from the spec", () => {
-    expect(() => parseProgram(BUBBLE_SOURCE)).not.toThrow();
+    expect(parseProgram(BUBBLE_SOURCE).ok).toBe(true);
   });
 
   it("parses functions, recursion, if/else, while and comparisons", () => {
-    expect(() => parseProgram(RECURSIVE_SOURCE)).not.toThrow();
+    expect(parseProgram(RECURSIVE_SOURCE).ok).toBe(true);
   });
 
   it("parses null, booleans, and a linked-list reverse body", () => {
@@ -97,7 +86,7 @@ describe("parser: valid programs", () => {
       "end",
       "setHead(prev)",
     ].join("\n");
-    expect(() => parseProgram(source)).not.toThrow();
+    expect(parseProgram(source).ok).toBe(true);
   });
 });
 
@@ -119,7 +108,7 @@ describe("parser: errors report line and column", () => {
 
   for (const source of invalidSources) {
     it(`reports line + column for: ${JSON.stringify(source.split("\n")[0])}`, () => {
-      expectLineAndColumn(source);
+      expectParseError(source);
     });
   }
 });
@@ -133,7 +122,10 @@ describe("parser: learner code is data (no eval escapes)", () => {
       return originalEval(source);
     }) as typeof eval;
     try {
-      const run = runProgram(BUBBLE_SOURCE, { arr: [2, 1], n: 2 });
+      const run = runProgram(BUBBLE_SOURCE, sortInput([2, 1]), {
+        algo: "bubble_sort",
+        pack: arraysPack(),
+      });
       expect(run.status).toBe("completed");
     } finally {
       globalThis.eval = originalEval;
@@ -142,12 +134,14 @@ describe("parser: learner code is data (no eval escapes)", () => {
   });
 
   it("rejects strings: values are integers, booleans, null and node references", () => {
-    expect(() => parseProgram('let x = "alert(1)"')).toThrow();
-    expect(() => parseProgram('let x = { a: 1 }')).toThrow();
+    expect(parseProgram('let x = "alert(1)"').ok).toBe(false);
+    expect(parseProgram("let x = { a: 1 }").ok).toBe(false);
   });
 
   it("does not fall back to JavaScript arithmetic (division by zero is an error)", () => {
-    const run = runProgram("let x = 1 / 0\nwrite(0, x)", { arr: [0], n: 1 });
+    const run = runProgram("let x = 1 / 0\nwrite(0, x)", sortInput([0]), {
+      pack: arraysPack(),
+    });
     expect(run.status).toBe("error");
   });
 

@@ -54,7 +54,7 @@ describe("replay", () => {
       }
       const run = runProgram(BUBBLE_SOURCE, input, {
         algo: "bubble_sort",
-        packId: pack.id,
+        pack,
       });
       expect(run.status, JSON.stringify(values)).toBe("completed");
       expect(replayRun(pack, run), JSON.stringify(values)).toEqual(
@@ -92,7 +92,10 @@ describe("replay", () => {
     if (input === undefined) {
       return;
     }
-    const run = runProgram(BUBBLE_SOURCE, input);
+    const run = runProgram(BUBBLE_SOURCE, input, {
+      algo: "bubble_sort",
+      pack,
+    });
     expect(run.events.length).toBeGreaterThan(0);
     let state: State = run.initial_state;
     for (const event of run.events) {
@@ -123,7 +126,7 @@ describe("replay", () => {
     }
     const run = runProgram(BUBBLE_SOURCE, input, {
       algo: "bubble_sort",
-      packId: pack.id,
+      pack,
     });
     const probes = [0, 1, Math.floor(run.events.length / 2), run.events.length - 1];
     // The spec does not fix whether stateAt(k) is the state before or after

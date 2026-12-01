@@ -56,38 +56,38 @@ describe("isSortedPermutation", () => {
 });
 
 describe("binarySearchOracle", () => {
-  it("agrees with a plain binary search when the target is present", () => {
+  it("returns an index holding the target when it is present", () => {
     fc.assert(
       fc.property(sortedArrayArb(), fc.integer({ min: -999, max: 999 }), (sorted, target) => {
-        const reference = binarySearchIndex(sorted, target);
-        if (reference < 0) {
+        const expected = binarySearchIndex(sorted, target);
+        const actual = Number(binarySearchOracle(sorted, target));
+        if (expected < 0) {
+          expect(actual, `absent target ${String(target)}`).toBe(-1);
           return;
         }
-        expect(sorted[reference]).toBe(target);
-        expect(oracleOk(binarySearchOracle(sorted, target, reference))).toBe(true);
+        expect(actual, `present target ${String(target)}`).toBeGreaterThanOrEqual(0);
+        expect(sorted[actual], `returned index for ${String(target)}`).toBe(target);
       }),
       { numRuns: FUZZ_RUNS },
     );
   });
 
-  it("accepts -1 exactly when the target is absent", () => {
+  it("returns -1 exactly when the target is absent", () => {
     fc.assert(
       fc.property(sortedArrayArb(), fc.integer({ min: -999, max: 999 }), (sorted, target) => {
         const absent = !containsValue(sorted, target);
         // The reference lower bound and the "not found" result must agree.
         expect(binarySearchIndex(sorted, target) < 0).toBe(absent);
-        expect(oracleOk(binarySearchOracle(sorted, target, -1))).toBe(absent);
+        expect(Number(binarySearchOracle(sorted, target)) === -1).toBe(absent);
       }),
       { numRuns: FUZZ_RUNS },
     );
   });
 
-  it("rejects an index holding a different value", () => {
-    const sorted = [1, 3, 5, 7];
-    expect(oracleOk(binarySearchOracle(sorted, 5, 0))).toBe(false);
-    expect(oracleOk(binarySearchOracle(sorted, 5, 3))).toBe(false);
-    expect(oracleOk(binarySearchOracle(sorted, 2, 1))).toBe(false);
-    expect(oracleOk(binarySearchOracle(sorted, 2, 0))).toBe(false);
+  it("handles empty and single-element arrays", () => {
+    expect(Number(binarySearchOracle([], 5))).toBe(-1);
+    expect(Number(binarySearchOracle([7], 7))).toBe(0);
+    expect(Number(binarySearchOracle([7], 6))).toBe(-1);
   });
 });
 
