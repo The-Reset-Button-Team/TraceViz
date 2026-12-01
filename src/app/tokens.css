@@ -1,0 +1,97 @@
+/*
+ * TraceViz design tokens. This is the only place raw colour, type, spacing,
+ * radius and motion values live. Light and dark are designed separately;
+ * semantic names are shared. docs/DESIGN.md is the contract.
+ */
+
+:root {
+  --surface: #ffffff;
+  --surface-subtle: #f6f7f9;
+  --surface-pressed: #eef0f4;
+  --border: #e4e6eb;
+  --border-strong: #cfd3db;
+  --text: #0f1419;
+  --text-muted: #5b6573;
+  --accent: #2d6bff;
+  --accent-strong: #1c4fd6;
+  --accent-weak: #ebf1ff;
+  --on-accent: #ffffff;
+  --danger: #d8432b;
+  --danger-strong: #a92f1d;
+  --danger-weak: #fceeec;
+  --success: #1f9d6b;
+  --success-strong: #13734d;
+  --success-weak: #e9f7f1;
+  --overlay: rgba(15, 20, 25, 0.34);
+  --code-keyword: #1c4fd6;
+  --code-number: #13734d;
+  --code-comment: #5b6573;
+  --code-operator: #5b6573;
+  --code-function: #0f1419;
+
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 24px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius: 8px;
+  --radius-small: 4px;
+
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --motion-slow: 450ms;
+  --motion-split: 600ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --topbar-height: 56px;
+  --editor-width: 380px;
+  --inspector-width: 320px;
+  --hairline: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] {
+  --surface: #0b0d10;
+  --surface-subtle: #12151a;
+  --surface-pressed: #1a1f26;
+  --border: #232830;
+  --border-strong: #333a45;
+  --text: #f2f4f7;
+  --text-muted: #9aa4b2;
+  --accent: #2d6bff;
+  --accent-strong: #8db0ff;
+  --accent-weak: #12203f;
+  --on-accent: #ffffff;
+  --danger: #d8432b;
+  --danger-strong: #ff9a86;
+  --danger-weak: #2a1714;
+  --success: #1f9d6b;
+  --success-strong: #5fd6a6;
+  --success-weak: #10251d;
+  --overlay: rgba(0, 0, 0, 0.58);
+  --code-keyword: #8db0ff;
+  --code-number: #5fd6a6;
+  --code-comment: #9aa4b2;
+  --code-operator: #9aa4b2;
+  --code-function: #f2f4f7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
