@@ -4,17 +4,27 @@
  */
 import { describe, expect, it } from "vitest";
 import { arraysPack } from "../packs/arrays";
-import type { Run } from "../vta/types";
+import { linkedListPack } from "../packs/linked_list";
+import { stackQueuePack } from "../packs/stack_queue";
+import type { Run, ValidationResult } from "../vta/types";
 import type { Input } from "../vta/types";
 import { canonicalJson, firstDivergence } from "../vta";
 import {
+  baselineLanes,
   baselineRun,
   compareToBaseline,
   effectiveInput,
+  preEditBaseline,
 } from "./baseline";
 import { runChecks } from "./checks";
 import { explainFailure } from "./explain";
-import { checksLabel, combineLabels, labelRun } from "./labels";
+import {
+  checksLabel,
+  combineLabels,
+  failureLabel,
+  labelFor,
+  labelRun,
+} from "./labels";
 import {
   createRoot,
   executeRun,
@@ -171,6 +181,62 @@ describe("src/fork tree", () => {
     expect(tree.runs[newest.id]).toBeDefined();
   });
 
+  it("never drops the new branch when every live branch is pinned", () => {
+    let tree = createRoot(bubble.source, INPUT, ROOT_OPTIONS);
+    const rootId = tree.rootId;
+    const pinned: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      const next = fork(tree, rootId, 0, {
+        kind: "data",
+        index,
+        value: 50 + index,
+      });
+      const branch = newRun(tree, next);
+      pinned.push(branch.id);
+      tree = pinRun(next, branch.id);
+    }
+
+    const after = fork(tree, rootId, 0, {
+      kind: "data",
+      index: 0,
+      value: 77,
+    });
+    const added = newRun(tree, after);
+
+    expect(after.runs[added.id]).toBeDefined();
+    for (const id of pinned) {
+      expect(after.runs[id]).toBeDefined();
+    }
+    expect(after.pinned).toEqual(expect.arrayContaining(pinned));
+  });
+
+  it("exposes both the contract and pre-edit baselines", () => {
+    const tree = createRoot(bubble.source, INPUT, ROOT_OPTIONS);
+    const root = tree.runs[tree.rootId];
+    if (root === undefined) throw new Error("no root");
+
+    const forked = fork(tree, root.id, 2, {
+      kind: "data",
+      index: 0,
+      value: 9,
+    });
+    const branch = newRun(tree, forked);
+
+    expect(preEditBaseline(branch, root)).toBe(root);
+    expect(preEditBaseline(root, undefined)).toBeNull();
+
+    const lanes = baselineLanes(branch, bubble, ROOT_OPTIONS, root);
+    expect(lanes.previous).toBe(root);
+    expect(canonicalJson(lanes.reference.input)).toBe(
+      canonicalJson(effectiveInput(branch)),
+    );
+    expect(compareToBaseline(branch, lanes.previous as Run)).not.toBeNull();
+
+    const codeFork = rerun(tree, root.id, insertion.source);
+    const codeBranch = newRun(tree, codeFork);
+    expect(preEditBaseline(codeBranch, root)).toBeNull();
+  });
+
   it("labels never upgrade a weaker run", () => {
     const tree = createRoot(bubble.source, INPUT, ROOT_OPTIONS);
     const root = tree.runs[tree.rootId];
@@ -190,6 +256,54 @@ describe("src/fork tree", () => {
     const errored = executeRun("let x = 1 / 0", {});
     expect(errored.status).toBe("error");
     expect(labelRun(errored)).toMatch(/^Error: /);
+  });
+
+  it("makes no success claim without evidence", () => {
+    const tree = createRoot(bubble.source, INPUT, ROOT_OPTIONS);
+    const root = tree.runs[tree.rootId];
+    if (root === undefined) throw new Error("no root");
+
+    const neutral = labelRun(root);
+    expect(neutral).toBe("Not checked");
+    expect(checksLabel({ ok: true, passes: 0, total: 0 })).toBe("Not checked");
+
+    // Neutral is an identity: it never upgrades or downgrades another label.
+    expect(combineLabels(neutral, "Reference")).toBe("Reference");
+    expect(combineLabels("Reference", neutral)).toBe("Reference");
+    expect(combineLabels(neutral, "Fails: bad @ step 1")).toBe(
+      "Fails: bad @ step 1",
+    );
+    expect(combineLabels("Passes checks (50 inputs)", neutral)).toBe(
+      "Passes checks (50 inputs)",
+    );
+  });
+
+  it("folds validation evidence into the label", () => {
+    const tree = createRoot(bubble.source, INPUT, ROOT_OPTIONS);
+    const root = tree.runs[tree.rootId];
+    if (root === undefined) throw new Error("no root");
+    const passing = { ok: true, passes: 50, total: 50 } as const;
+    const invalid: ValidationResult = {
+      ok: false,
+      stage: "replay",
+      code: "compare_pre_state",
+      seq: 0,
+      message: "compare pre-state mismatch",
+    };
+
+    expect(labelRun(root, { reference: true, validation: invalid })).toMatch(
+      /^Fails: .+ @ step 1$/,
+    );
+    expect(labelRun(root, { checks: passing, validation: invalid })).toMatch(
+      /^Fails: /,
+    );
+    expect(labelRun(root, { validation: { ok: true } })).toBe("Not checked");
+    expect(labelRun(root, { reference: true, validation: { ok: true } })).toBe(
+      "Reference",
+    );
+    expect(labelFor({ kind: "validation", result: invalid })).toMatch(
+      /^Fails: /,
+    );
   });
 });
 
@@ -219,6 +333,59 @@ describe("src/fork checks and explanations", () => {
     }
   });
 
+  it("passes the pack's builtins and reducers into checks", () => {
+    const pushPop = stackQueuePack.programs.find(
+      (program) => program.id === "stack_push_pop",
+    );
+    if (pushPop === undefined) throw new Error("missing stack_push_pop");
+    expect(
+      runChecks(pushPop.source, stackQueuePack, {
+        algo: pushPop.id,
+        shrink: false,
+      }).ok,
+    ).toBe(true);
+
+    const reverse = linkedListPack.programs.find(
+      (program) => program.id === "linked_list_reverse",
+    );
+    if (reverse === undefined) throw new Error("missing linked_list_reverse");
+    expect(
+      runChecks(reverse.source, linkedListPack, {
+        algo: reverse.id,
+        shrink: false,
+      }).ok,
+    ).toBe(true);
+
+    const search = arraysPack.programs.find(
+      (program) => program.id === "binary_search",
+    );
+    if (search === undefined) throw new Error("missing binary_search");
+    expect(
+      runChecks(search.source, arraysPack, {
+        algo: search.id,
+        shrink: false,
+      }).ok,
+    ).toBe(true);
+  });
+
+  it("shuffles sorting inputs so a compare-only sort cannot pass", () => {
+    const compareOnly = [
+      "for end from n-1 down to 1 do",
+      "  for i from 0 to end-1 do",
+      "    compare(i, i + 1)",
+      "  end",
+      "end",
+    ].join("\n");
+    const result = runChecks(compareOnly, arraysPack, {
+      algo: "bubble_sort",
+      shrink: false,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("not_sorted");
+    }
+  });
+
   it("explains a validator failure with a template naming the step", () => {
     const explained = explainFailure({
       code: "not_sorted",
@@ -226,10 +393,25 @@ describe("src/fork checks and explanations", () => {
       expected: [1, 2, 3],
       actual: [2, 1, 3],
     });
-    expect(explained.step).toBe(31);
-    expect(explained.sentence.startsWith("Step 31: ")).toBe(true);
+    expect(explained.step).toBe(32);
+    expect(explained.sentence.startsWith("Step 32: ")).toBe(true);
     expect(explained.sentence).toContain("non-decreasing order");
     expect(explained.sentence).not.toContain("undefined");
     expect(explained.reason).not.toContain("Step");
+  });
+
+  it("names the check input and a 1-based human step", () => {
+    const explained = explainFailure({
+      code: "not_sorted",
+      seq: 2,
+      input: { arr: [-5, -3, -9] },
+    });
+    expect(explained.step).toBe(3);
+    expect(explained.sentence.startsWith("On check input -5, -3, -9, step 3: ")).toBe(
+      true,
+    );
+    expect(failureLabel({ code: "not_sorted", seq: 2 })).toMatch(
+      /@ step 3$/,
+    );
   });
 });

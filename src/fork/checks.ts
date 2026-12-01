@@ -11,13 +11,25 @@
  */
 
 import type { Limits } from "../lang";
-import type { Pack } from "../packs/types";
-import type { Input, Run, ValidationError } from "../vta/types";
+import type { BuiltinSpec, Pack, Reducer } from "../packs/types";
+import type { EventType, Input, Run, ValidationError } from "../vta/types";
 import { validateRun } from "../vta";
 import { executeRun, type ForkRunOptions } from "./tree";
 
 /** Contract count: "learner code is run on N=50 seeded random inputs". */
 export const CHECK_INPUT_COUNT = 50;
+
+/**
+ * Sorting programs need unsorted seed arrays. `arrays.generateInput` is
+ * non-decreasing so binary search gets valid input; without a shuffle a no-op
+ * (compare-only) sort would pass every check.
+ */
+const SORTING_PROGRAMS: ReadonlySet<string> = new Set([
+  "bubble_sort",
+  "insertion_sort",
+  "merge_sort",
+  "quick_sort",
+]);
 
 /** How a failing input failed. */
 export type CheckFailureKind = "validation" | "error" | "limit";
@@ -114,6 +126,7 @@ function checkOne(
   const validation = validateRun(run, {
     oracle: pack.oracle,
     reducers: pack.reducers,
+    ...(runOptions.limits === undefined ? {} : { limits: runOptions.limits }),
   });
   if (!validation.ok) {
     return { run, error: validation, kind: "validation" };
@@ -194,13 +207,79 @@ function shrinkFailure(
   }
 }
 
+/** Program id used for oracle/shuffle decisions, mirroring `executeRun`. */
+function resolveCheckAlgo(
+  pack: Pack,
+  source: string,
+  algo: string | undefined,
+): string {
+  if (algo !== undefined && algo !== "") {
+    return algo;
+  }
+  const bySource = pack.programs.find((entry) => entry.source === source);
+  if (bySource !== undefined) {
+    return bySource.id;
+  }
+  return pack.programs[0]?.id ?? pack.id;
+}
+
+/** Deterministic Fisher-Yates over a generated check input's numeric array. */
+function shuffledInput(input: Input, seed: number): Input {
+  const raw = input["arr"] ?? input["array"];
+  if (!Array.isArray(raw)) {
+    return input;
+  }
+  const values = raw.filter(
+    (value): value is number =>
+      typeof value === "number" && Number.isFinite(value),
+  );
+  let state = (seed + 1) * 2654435761;
+  const next = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  for (let index = values.length - 1; index > 0; index -= 1) {
+    const swapAt = Math.floor(next() * (index + 1));
+    const value = values[index];
+    const other = values[swapAt];
+    if (value !== undefined && other !== undefined) {
+      values[index] = other;
+      values[swapAt] = value;
+    }
+  }
+  return { ...input, arr: values };
+}
+
+/**
+ * A seeded check input. Sorting programs get a deterministic shuffle so a
+ * program that never sorts cannot pass on already-sorted generator output.
+ */
+function checkInput(
+  pack: Pack,
+  source: string,
+  algo: string | undefined,
+  seed: number,
+): Input {
+  const generated = pack.generateInput(seed);
+  const resolved = resolveCheckAlgo(pack, source, algo);
+  return SORTING_PROGRAMS.has(resolved)
+    ? shuffledInput(generated, seed)
+    : generated;
+}
+
 function runOptionsFor(pack: Pack, options: CheckOptions): ForkRunOptions {
   const runOptions: {
     pack: Pack;
+    builtins: readonly BuiltinSpec[];
+    reducers: Partial<Record<EventType, Reducer>>;
     algo?: string;
     rangeParams?: readonly [string, string] | null;
     limits?: Partial<Limits>;
-  } = { pack };
+  } = {
+    pack,
+    builtins: pack.builtins,
+    reducers: pack.reducers,
+  };
   if (options.algo !== undefined) {
     runOptions.algo = options.algo;
   }
@@ -230,7 +309,9 @@ export function runChecks(
 
   for (let offset = 0; offset < total; offset += 1) {
     const seed = seedOffset + offset;
-    const input = pack.inputSchema.parse(pack.generateInput(seed));
+    const input = pack.inputSchema.parse(
+      checkInput(pack, source, options.algo, seed),
+    );
     const checked = checkOne(source, pack, input, runOptions);
     if (checked.error === null) {
       passes += 1;

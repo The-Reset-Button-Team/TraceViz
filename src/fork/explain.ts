@@ -11,16 +11,24 @@ export type FailureLike = {
   readonly expected?: unknown;
   readonly actual?: unknown;
   readonly message?: string | undefined;
+  /**
+   * Check input the failure came from (`runChecks`). Human-facing output may
+   * name it; the validator `seq` contract is untouched.
+   */
+  readonly input?: Record<string, unknown> | undefined;
 };
 
 export type ExplainedFailure = {
   /** Validator/oracle failure code. */
   readonly code: string;
-  /** State/event index the failure points at (0 when absent). */
+  /**
+   * 1-based human step (`validator seq + 1`). The underlying validator `seq`
+   * stays 0-based; only this display value is shifted.
+   */
   readonly step: number;
   /** One short clause, without the step prefix, usable in a trust label. */
   readonly reason: string;
-  /** Full sentence: `Step k: <reason><detail>.` */
+  /** Full sentence: `Step k: <reason><detail>.` or the check-input form. */
   readonly sentence: string;
   readonly expected?: unknown;
   readonly actual?: unknown;
@@ -129,6 +137,40 @@ export function formatValue(value: unknown): string {
   return String(value);
 }
 
+/**
+ * 1-based human step for a validator/oracle `seq` (which stays 0-based).
+ * A missing seq anchors at the first human step.
+ */
+export function humanStep(seq: number | undefined): number {
+  return (seq ?? 0) + 1;
+}
+
+function numericCheckArray(input: Record<string, unknown>): number[] | null {
+  for (const key of ["arr", "array", "values"]) {
+    const value = input[key];
+    if (
+      Array.isArray(value) &&
+      value.every((item) => typeof item === "number")
+    ) {
+      return value;
+    }
+  }
+  return null;
+}
+
+/**
+ * Deterministic, locale-free rendering of a check input. Numeric arrays (the
+ * common array-pack case) read as `-5, -3, -9`; other inputs fall back to
+ * `formatValue`.
+ */
+export function formatCheckInput(input: Record<string, unknown>): string {
+  const array = numericCheckArray(input);
+  if (array !== null) {
+    return array.length === 0 ? "[]" : array.join(", ");
+  }
+  return formatValue(input);
+}
+
 /** Short reason clause for a failure code. Never throws. */
 export function reasonFor(failure: FailureLike): string {
   return (
@@ -161,9 +203,13 @@ function detailFor(failure: FailureLike): string {
 
 /** Turn a validator Failure into one plain sentence plus a label reason. */
 export function explainFailure(failure: FailureLike): ExplainedFailure {
-  const step = failure.seq !== undefined ? failure.seq : 0;
+  const step = humanStep(failure.seq);
   const reason = reasonFor(failure);
-  const sentence = `Step ${String(step)}: ${reason}${detailFor(failure)}.`;
+  const prefix =
+    failure.input === undefined
+      ? `Step ${String(step)}`
+      : `On check input ${formatCheckInput(failure.input)}, step ${String(step)}`;
+  const sentence = `${prefix}: ${reason}${detailFor(failure)}.`;
   const explained: ExplainedFailure = { code: failure.code, step, reason, sentence };
   if (failure.expected !== undefined) {
     return {
@@ -181,4 +227,15 @@ export function explainFailure(failure: FailureLike): ExplainedFailure {
 /** Convenience: the full template sentence only. */
 export function explainSentence(failure: FailureLike): string {
   return explainFailure(failure).sentence;
+}
+
+/**
+ * Explain a `runChecks` failure, naming the failing check input. Callers with a
+ * `CheckFailure` (which already carries `input`) can pass it directly.
+ */
+export function explainCheckFailure(check: {
+  readonly error: FailureLike;
+  readonly input: Record<string, unknown>;
+}): ExplainedFailure {
+  return explainFailure({ ...check.error, input: check.input });
 }
