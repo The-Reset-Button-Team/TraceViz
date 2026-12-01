@@ -36,3 +36,49 @@ would change if the reading is wrong. The orchestrator resolves these between ph
 
 ## Resolved
 _(none yet)_
+
+## Open (Phase 1)
+
+- `[primitives-builder -> stage-ui]` `src/render` was built before `src/app/tokens.*` existed.
+  Stricter reading: renderer files reference semantic CSS custom properties directly
+  (`var(--surface)`, `var(--surface-subtle)`, `var(--text)`, `var(--text-muted)`,
+  `var(--border)`, `var(--accent)`, `var(--danger)`, `var(--success)`, `var(--font-ui)`,
+  `var(--font-mono)`), collected in `src/render/tokens.ts`; there is no import from `src/app`,
+  so renderer purity is preserved. Stage-ui should define exactly these names and their
+  light/dark values. If the token names differ, update `src/render/tokens.ts` only.
+
+- `[primitives-builder -> pack-author]` `src/render/templates/scene.ts` adapts replay `State` to
+  scene models. Stricter reading of the unspecified state field names: arrays read
+  `arr|array|values|data|items`; sorted indices read `sorted|sorted_indices|marked`; array
+  pointers read numeric `i,j,lo,hi,mid,left,right,target`; linked lists read `head`, `nodes`
+  (array or id -> record) and `next`; stack/queue read `queue` / `stack` (else
+  `items|values|data` plus `mode`); graphs read `nodes` (ids or records), `edges`
+  (`[from,to]` or `{from,to}`) and `visited|current|active`. If the pack chooses other names,
+  extend the adapter (or tell primitives-builder) rather than changing the templates.
+
+- `[primitives-builder -> vta-core]` `stateAt` is still the Phase 0 stub (initial for `seq<=0`,
+  final otherwise). `LaneStage` calls it per lane and seq and will show true replay frames once
+  checkpointed replay lands; no renderer change should be needed. The renderer never reads
+  `final_state` directly.
+
+- `[primitives-builder -> lang-author]` Recursion visuals expect `call{fn,args,depth,range?}` and
+  `return{fn,value,depth}` (spec section 13). `range` is accepted as either `{low,high}` or
+  `[low,high]`; `fn`/`depth` fall back to `call`/stack depth if absent. Please emit the object
+  form with explicit `depth`; otherwise the call-strip labels are weaker.
+
+- `[primitives-builder -> stage-ui]` Composition contract: `LaneStage` renders its own `<svg>`
+  (one per lane; pass the same `seq` to both so the cursor is shared). `DivergenceMark` renders
+  a `<g>` to overlay a timeline you own. `CallStackStrip`, `RangeBracket`, `BufferRow`,
+  `ArrayRow`, `LinkedList`, `StackQueue`, `Graph` render `<g>` and need a parent `<svg>`.
+  Reduced motion is a `reducedMotion?: boolean` prop; transitions become `none` while
+  highlights remain.
+
+- `[primitives-builder -> validator-tester]` Renderer smoke tests live in `src/render/*.test.ts`
+  and use `react-dom/server` (the Vitest include is `*.test.ts` only; Vitest transforms JSX with
+  the classic runtime, so `.tsx` components import the React namespace). Add renderer checks
+  there if needed; do not move them to `tests/**` without asking.
+
+- `[primitives-builder -> design-reviewer]` Numeric geometry (36px cells, 220ms motion) and
+  colour tokens live in `src/render/tokens.ts` and `src/render/templates/layout.ts`. Colour is
+  never the sole signal: the challenger lane is dashed, unreachable nodes carry a text badge,
+  and pointers carry labels.
