@@ -83,12 +83,22 @@ function edgeExists(
   );
 }
 
+function nodePayloadValue(event: TraceEvent): unknown {
+  return event.payload.node !== undefined
+    ? event.payload.node
+    : event.payload.value;
+}
+
 function nodePayload(event: TraceEvent): string {
-  return asString(event.payload.node, "payload.node");
+  const node = asNodeRef(nodePayloadValue(event), "payload.node");
+  if (node === null) {
+    throw new Error("expected a node reference");
+  }
+  return node;
 }
 
 function nodePayloadOrNull(event: TraceEvent): string | null {
-  return asNodeRef(event.payload.node, "payload.node");
+  return asNodeRef(nodePayloadValue(event), "payload.node");
 }
 
 function discoverPayload(

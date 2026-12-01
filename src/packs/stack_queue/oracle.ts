@@ -39,7 +39,7 @@ function consumeStack(
   for (const event of events) {
     if (event.type === "push") {
       const value = eventNumber(event);
-      const expected = input.values[pushes.length];
+      const expected = input.arr[pushes.length];
       if (value !== expected) {
         return failAt(
           "push_order",
@@ -79,7 +79,7 @@ function consumeStack(
       );
     }
   }
-  if (pushes.length !== input.values.length) {
+  if (pushes.length !== input.arr.length) {
     return fail(
       "push_count",
       "the program did not push every input value",
@@ -88,7 +88,7 @@ function consumeStack(
   if (model.length !== 0) {
     return fail("stack_not_empty", "the stack was not empty at the end");
   }
-  const expectedPops = [...input.values].reverse();
+  const expectedPops = [...input.arr].reverse();
   if (!sameNumbers(pops, expectedPops)) {
     return {
       ok: false,
@@ -111,7 +111,7 @@ function consumeQueue(
   for (const event of events) {
     if (event.type === "enqueue") {
       const value = eventNumber(event);
-      const expected = input.values[enqueues.length];
+      const expected = input.arr[enqueues.length];
       if (value !== expected) {
         return failAt(
           "enqueue_order",
@@ -151,7 +151,7 @@ function consumeQueue(
       );
     }
   }
-  if (enqueues.length !== input.values.length) {
+  if (enqueues.length !== input.arr.length) {
     return fail(
       "enqueue_count",
       "the program did not enqueue every input value",
@@ -160,12 +160,12 @@ function consumeQueue(
   if (model.length !== 0) {
     return fail("queue_not_empty", "the queue was not empty at the end");
   }
-  if (!sameNumbers(dequeues, input.values)) {
+  if (!sameNumbers(dequeues, input.arr)) {
     return {
       ok: false,
       code: "fifo_model",
       message: "the queue output does not equal the FIFO model",
-      expected: input.values,
+      expected: input.arr,
       actual: dequeues,
     };
   }
@@ -189,15 +189,19 @@ export function stackQueueOracle(input: unknown, run: Run): OracleResult {
     if (!result.ok) {
       return result;
     }
-    const finalContainer = run.final_state.container;
-    if (Array.isArray(finalContainer)) {
-      const values = asNumberArray(finalContainer, "final_state.container");
-      if (values.length !== 0) {
-        return fail(
-          "state_divergence",
-          "the final container is not empty",
-        );
-      }
+    const field = kind === "stack" ? "stack" : "queue";
+    const finalContainer = run.final_state[field];
+    if (!Array.isArray(finalContainer)) {
+      return fail(
+        "missing_state",
+        `final_state.${field} must be an array`,
+      );
+    }
+    if (asNumberArray(finalContainer, `final_state.${field}`).length !== 0) {
+      return fail(
+        "state_divergence",
+        `the final ${field} is not empty`,
+      );
     }
     return ok();
   } catch (error) {

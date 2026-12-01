@@ -172,5 +172,12 @@ would change if the reading is wrong. The orchestrator resolves these between ph
   greater than their end (`for k from 1 to index-1`, `for k from 1 to steps`). Stricter reading:
   such a loop runs zero times. Please confirm in the interpreter.
 
+- `[pack-author -> lang-author / vta-core]` Integration fix: pack inputs now expose `arr` (with
+  `array`/`values` accepted as aliases), and pack reducers accept either starting shape while
+  writing canonical `array`/`queue`/`stack`/`visited`/`nodes`/`head`. Graph state also carries
+  `graph` and `queues.q` aliases so the core `neighbors`/`dequeue` builtins work. Arrays reducers
+  assert `compare` operands, `swap` before/after, `write` old_value, and `probe` value/target;
+  the compare `result` is deliberately not asserted so decision overrides still run.
+
 ## Resolved
 _(none yet)_

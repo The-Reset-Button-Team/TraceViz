@@ -72,7 +72,7 @@ function replayArray(
   input: ArraysInput,
   events: readonly TraceEvent[],
 ): Replay {
-  const array = [...input.array];
+  const array = [...input.arr];
   for (const event of events) {
     switch (event.type) {
       case "compare": {
@@ -268,7 +268,7 @@ function checkSorting(input: ArraysInput, run: Run): OracleResult {
       "final state does not match the replayed events",
     );
   }
-  const expected = [...input.array].sort((left, right) => left - right);
+  const expected = [...input.arr].sort((left, right) => left - right);
   for (let index = 0; index < expected.length; index += 1) {
     const wanted = valueAt(expected, index, "expected");
     const got = actual[index];
@@ -313,7 +313,7 @@ function lastFoundIndex(events: readonly TraceEvent[]): number | null | undefine
 }
 
 function checkSearch(input: ArraysInput, run: Run): OracleResult {
-  if (!isNonDecreasing(input.array)) {
+  if (!isNonDecreasing(input.arr)) {
     return fail(
       "input_not_sorted",
       "binary search requires a non-decreasing input array",
@@ -323,22 +323,22 @@ function checkSearch(input: ArraysInput, run: Run): OracleResult {
   if (!replay.ok) {
     return replay.result;
   }
-  if (replay.array.some((value, index) => value !== input.array[index])) {
+  if (replay.array.some((value, index) => value !== input.arr[index])) {
     return fail("search_mutated_array", "the search changed the array");
   }
 
   let windowLow = 0;
-  let windowHigh = input.array.length - 1;
+  let windowHigh = input.arr.length - 1;
   for (const event of run.events) {
     if (event.type === "set_range") {
       const low = asInteger(event.payload.low, "payload.low");
       const high = asInteger(event.payload.high, "payload.high");
-      if (low > high || low < 0 || high >= input.array.length) {
+      if (low > high || low < 0 || high >= input.arr.length) {
         return failAt(
           "range_invalid",
           "set_range described an invalid search window",
           event.seq,
-          [0, input.array.length - 1],
+          [0, input.arr.length - 1],
           [low, high],
         );
       }
@@ -374,7 +374,7 @@ function checkSearch(input: ArraysInput, run: Run): OracleResult {
         );
       }
       const expected = signOf(
-        valueAt(input.array, mid, "array"),
+        valueAt(input.arr, mid, "array"),
         input.target ?? 0,
       );
       if (event.payload.result !== expected) {
@@ -398,7 +398,7 @@ function checkSearch(input: ArraysInput, run: Run): OracleResult {
         : lastFoundIndex(run.events);
 
   if (found === null || found === undefined) {
-    if (input.target !== undefined && input.array.includes(input.target)) {
+    if (input.target !== undefined && input.arr.includes(input.target)) {
       return fail(
         "search_missed",
         "the target is in the array but the search said it was absent",
@@ -406,10 +406,10 @@ function checkSearch(input: ArraysInput, run: Run): OracleResult {
     }
     return ok();
   }
-  if (found < 0 || found >= input.array.length) {
+  if (found < 0 || found >= input.arr.length) {
     return fail("search_index", "the reported index is outside the array");
   }
-  const value = valueAt(input.array, found, "array");
+  const value = valueAt(input.arr, found, "array");
   if (input.target === undefined || value !== input.target) {
     return failAt(
       "search_wrong_index",

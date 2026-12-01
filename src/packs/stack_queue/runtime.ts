@@ -1,6 +1,10 @@
 /**
- * Stack/queue pack runtime. `container` is the single list-backed structure;
- * push/pop act at the back, enqueue/dequeue act at the front.
+ * Stack/queue pack runtime.
+ *
+ * Replay fields are the canonical `stack` and `queue`. `arr`/`array` mirror the
+ * input values because the interpreter binds `arr` and computes `n` from it.
+ * push/pop act at the back of `stack`; enqueue/dequeue act at the front of
+ * `queue`.
  */
 
 import type { BuiltinSpec, Reducer } from "../types";
@@ -9,22 +13,39 @@ import { asNumber, numberArgument, valueAt } from "../util";
 import { stackQueueInput } from "./input";
 
 export type StackQueueState = {
-  container: number[];
+  arr: number[];
+  array: number[];
+  stack: number[];
+  queue: number[];
 };
-
-function asStackQueueState(state: State): StackQueueState {
-  return state as unknown as StackQueueState;
-}
 
 export function initStackQueueState(input: Input): State {
   const parsed = stackQueueInput(input);
-  // Programs start with an empty container and consume the input values.
-  void parsed;
-  return { container: [] };
+  return {
+    arr: [...parsed.arr],
+    array: [...parsed.arr],
+    stack: [],
+    queue: [],
+  };
 }
 
 function payloadValue(event: TraceEvent): number {
   return asNumber(event.payload.value, "payload.value");
+}
+
+function numberList(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item) => asNumber(item, "container value"));
+}
+
+function stackOf(state: State): number[] {
+  return numberList(state["stack"]);
+}
+
+function queueOf(state: State): number[] {
+  return numberList(state["queue"]);
 }
 
 export const stackQueueBuiltins: readonly BuiltinSpec[] = [
@@ -42,15 +63,9 @@ export const stackQueueBuiltins: readonly BuiltinSpec[] = [
     arity: 0,
     eventType: "pop",
     compute(state) {
-      const current = asStackQueueState(state);
+      const stack = stackOf(state);
       const value =
-        current.container.length > 0
-          ? valueAt(
-              current.container,
-              current.container.length - 1,
-              "container",
-            )
-          : null;
+        stack.length > 0 ? valueAt(stack, stack.length - 1, "stack") : null;
       return { payload: { value }, returnValue: value };
     },
   },
@@ -71,11 +86,8 @@ export const stackQueueBuiltins: readonly BuiltinSpec[] = [
     arity: 0,
     eventType: "dequeue",
     compute(state) {
-      const current = asStackQueueState(state);
-      const value =
-        current.container.length > 0
-          ? valueAt(current.container, 0, "container")
-          : null;
+      const queue = queueOf(state);
+      const value = queue.length > 0 ? valueAt(queue, 0, "queue") : null;
       return { payload: { value }, returnValue: value };
     },
   },
@@ -83,35 +95,23 @@ export const stackQueueBuiltins: readonly BuiltinSpec[] = [
 
 export const stackQueueReducers: Partial<Record<EventType, Reducer>> = {
   push(state, event) {
-    const current = asStackQueueState(state);
-    return { ...state, container: [...current.container, payloadValue(event)] };
+    return { ...state, stack: [...stackOf(state), payloadValue(event)] };
   },
   pop(state) {
-    const current = asStackQueueState(state);
-    if (current.container.length === 0) {
+    const stack = stackOf(state);
+    if (stack.length === 0) {
       return { ...state };
     }
-    return {
-      ...state,
-      container: current.container.slice(0, -1),
-    };
+    return { ...state, stack: stack.slice(0, -1) };
   },
   enqueue(state, event) {
-    const current = asStackQueueState(state);
-    return { ...state, container: [...current.container, payloadValue(event)] };
+    return { ...state, queue: [...queueOf(state), payloadValue(event)] };
   },
   dequeue(state) {
-    const current = asStackQueueState(state);
-    if (current.container.length === 0) {
+    const queue = queueOf(state);
+    if (queue.length === 0) {
       return { ...state };
     }
-    return {
-      ...state,
-      container: current.container.slice(1),
-    };
+    return { ...state, queue: queue.slice(1) };
   },
 };
-
-export function containerOf(state: State): number[] {
-  return [...asStackQueueState(state).container];
-}

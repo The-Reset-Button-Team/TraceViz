@@ -86,7 +86,11 @@ export function asBoolean(value: unknown, label: string): boolean {
   return value;
 }
 
-/** Node references are opaque; JSON keeps them as strings or numbers. */
+/**
+ * Node references are opaque. Events normally carry ids as strings/numbers,
+ * but a pack builtin invoked by the interpreter may still receive its runtime
+ * `{ __node }` wrapper; accept that shape too.
+ */
 export function asNodeRef(value: unknown, label: string): string | null {
   if (value === null) {
     return null;
@@ -96,6 +100,15 @@ export function asNodeRef(value: unknown, label: string): string | null {
   }
   if (typeof value === "number" && Number.isFinite(value)) {
     return String(value);
+  }
+  if (typeof value === "object" && "__node" in value) {
+    const id = (value as { __node?: unknown }).__node;
+    if (typeof id === "string") {
+      return id;
+    }
+    if (typeof id === "number" && Number.isFinite(id)) {
+      return String(id);
+    }
   }
   throw new Error(`${label} must be a node reference or null`);
 }
