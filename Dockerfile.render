@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1
+#
+# TraceViz Cinema render service (FastAPI + ffmpeg + Pillow).
+#
+#   docker build -f Dockerfile.render -t traceviz-render .
+#   docker run -p 8000:8000 traceviz-render
+#
+# Optional primary Manim renderer:
+#   docker build -f Dockerfile.render --build-arg INSTALL_MANIM=1 -t traceviz-render:manim .
+#
+# GPU note: ManimCE `--renderer=opengl` under headless EGL plus h264_nvenc.
+# Pass `--gpus all` (or the compose deploy.resources block) and set
+# CINEMA_GPU=1. Manim is not a CUDA renderer: vector/text work may stay CPU
+# bound; NVENC only accelerates encoding. CPU Cairo + libx264 is the fallback.
+
+ARG PYTHON_VERSION=3.11.9
+FROM python:${PYTHON_VERSION}-slim-bookworm
+
+ARG INSTALL_MANIM=0
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    CINEMA_CACHE_DIR=/var/lib/traceviz-render \
+    CINEMA_HOST=0.0.0.0 \
+    CINEMA_PORT=8000 \
+    CINEMA_GPU=0 \
+    CINEMA_ENCODER=auto \
+    CINEMA_RENDERER=auto
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ffmpeg \
+        curl \
+        ca-certificates \
+        fonts-inter \
+        fonts-jetbrains-mono \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+# Manim's pycairo/pango bindings need development headers; EGL/GL libs serve
+# the OpenGL renderer. Everything is skipped for the default Pillow image.
+RUN if [ "$INSTALL_MANIM" = "1" ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends \
+            build-essential pkg-config \
+            libcairo2-dev libpango1.0-dev \
+            libgl1 libegl1 libgles2 libglib2.0-0 \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
+
+WORKDIR /app
+COPY renderer/requirements.txt renderer/requirements.txt
+COPY renderer/requirements-manim.txt renderer/requirements-manim.txt
+RUN pip install --upgrade pip \
+    && pip install -r renderer/requirements.txt \
+    && if [ "$INSTALL_MANIM" = "1" ]; then \
+        pip install -r renderer/requirements-manim.txt; \
+    fi
+
+COPY renderer renderer
+
+RUN mkdir -p "$CINEMA_CACHE_DIR" \
+    && useradd --create-home --uid 10001 traceviz \
+    && chown -R traceviz:traceviz /app "$CINEMA_CACHE_DIR"
+USER traceviz
+
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=5s --retries=12 \
+    CMD curl -fsS http://localhost:8000/healthz >/dev/null || exit 1
+
+CMD ["python", "-m", "renderer"]
