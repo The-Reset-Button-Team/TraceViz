@@ -19,7 +19,7 @@ import type {
   ValidationError,
   ValidationResult,
 } from "./types";
-import { canonicalJson } from "./canonical";
+import { canonicalJson, runIdSync } from "./canonical";
 import { replayEvents, VtaError, type ReducerMap } from "./reducer";
 
 export const EVENT_TYPES: readonly EventType[] = [
@@ -343,9 +343,12 @@ type PayloadFieldKind =
   | "nonneg_int"
   | "int"
   | "number"
+  | "nullable_number"
   | "nonempty_string"
   | "node"
+  | "nullable_node"
   | "nullable_string"
+  | "boolean"
   | "scalar"
   | "scalar_array"
   | "result"
@@ -394,12 +397,23 @@ const PAYLOAD_FIELDS: Readonly<Record<EventType, readonly PayloadField[]>> = {
   ],
   found: [{ key: "index", kind: "nonneg_int" }],
   not_found: [],
-  enqueue: [{ key: "node", kind: "node" }],
-  dequeue: [{ key: "node", kind: "node" }],
+  // Shared event types: graph packs use `node`, stack/queue packs use `value`
+  // (red-team escapes E15-E17). Exactly one key is required (see ONE_OF below).
+  enqueue: [
+    { key: "node", kind: "node", optional: true },
+    { key: "value", kind: "number", optional: true },
+  ],
+  dequeue: [
+    { key: "node", kind: "nullable_node", optional: true },
+    { key: "value", kind: "nullable_number", optional: true },
+  ],
   visit: [{ key: "node", kind: "node" }],
   discover: [
     { key: "from", kind: "node" },
-    { key: "to", kind: "node" },
+    // `neighbors(v)` emits {from, to: null}; a real edge emits a node plus
+    // `result` (whether the target was newly discovered).
+    { key: "to", kind: "nullable_node" },
+    { key: "result", kind: "boolean", optional: true },
   ],
   checkpoint: [{ key: "snapshot_id", kind: "nonempty_string" }],
   call: [
@@ -430,8 +444,29 @@ const PAYLOAD_FIELDS: Readonly<Record<EventType, readonly PayloadField[]>> = {
     { key: "node", kind: "nonempty_string" },
     { key: "value", kind: "number" },
   ],
-  push: [{ key: "value", kind: "number" }],
-  pop: [{ key: "value", kind: "number" }],
+  // Graph DFS emits push/pop {node} (pop may be null on an empty stack);
+  // stack packs emit push/pop {value}.
+  push: [
+    { key: "value", kind: "number", optional: true },
+    { key: "node", kind: "node", optional: true },
+  ],
+  pop: [
+    { key: "value", kind: "nullable_number", optional: true },
+    { key: "node", kind: "nullable_node", optional: true },
+  ],
+};
+
+/**
+ * Shared event types whose payload is a discriminated pair: exactly one of the
+ * listed keys must be present. Unknown keys are still rejected above.
+ */
+const PAYLOAD_ONE_OF: Readonly<
+  Partial<Record<EventType, readonly (readonly string[])[]>>
+> = {
+  enqueue: [["node", "value"]],
+  dequeue: [["node", "value"]],
+  push: [["value", "node"]],
+  pop: [["value", "node"]],
 };
 
 function checkPayloadField(
@@ -450,11 +485,26 @@ function checkPayloadField(
     case "number":
       requireFiniteNumber(value, path, seq);
       return;
+    case "nullable_number":
+      if (value !== null) {
+        requireFiniteNumber(value, path, seq);
+      }
+      return;
     case "nonempty_string":
       requireNonEmptyString(value, path, seq);
       return;
     case "node":
       requireNodeRefValue(value, path, seq);
+      return;
+    case "nullable_node":
+      if (value !== null) {
+        requireNodeRefValue(value, path, seq);
+      }
+      return;
+    case "boolean":
+      if (typeof value !== "boolean") {
+        schemaFail(`${path} must be a boolean`, seq);
+      }
       return;
     case "nullable_string":
       requireNullableStringValue(value, path, seq);
@@ -506,6 +556,15 @@ function checkPayload(
       `${type}.payload.${field.key}`,
       seq,
     );
+  }
+  for (const group of PAYLOAD_ONE_OF[type] ?? []) {
+    const present = group.filter((key) => Object.hasOwn(payload, key));
+    if (present.length !== 1) {
+      schemaFail(
+        `${type}.payload must carry exactly one of ${group.join(", ")}`,
+        seq,
+      );
+    }
   }
 }
 
@@ -706,6 +765,8 @@ function parseRun(value: unknown): Run {
 // ---------------------------------------------------------------------------
 // Sequence stage
 
+const CANONICAL_RUN_ID = /^[0-9a-f]{64}$/;
+
 function checkSequence(run: Run): ValidationError | null {
   for (let index = 0; index < run.events.length; index += 1) {
     const event = run.events[index];
@@ -734,6 +795,31 @@ function checkSequence(run: Run): ValidationError | null {
       { expected: run.events.length, actual: run.summary.event_count },
     );
   }
+  // `steps` counts interpreter ticks; every event is emitted during a tick, so
+  // a trace cannot have more events than steps (red-team escape E4). This is
+  // the only monotone bound derivable from the trace itself.
+  if (run.summary.steps < run.events.length) {
+    return failure(
+      "sequence",
+      "steps",
+      `summary.steps is ${String(run.summary.steps)}, less than event_count ${String(run.events.length)}`,
+      { expected: run.events.length, actual: run.summary.steps },
+    );
+  }
+  // `run.id` is the canonical hash of {program, input, overrides} (spec
+  // section 8). Only enforce it when the id is a 64-hex digest, so ids that
+  // are not canonical hashes stay accepted (red-team escape E5).
+  if (CANONICAL_RUN_ID.test(run.id)) {
+    const expectedId = runIdSync(run.program, run.input, run.overrides);
+    if (run.id !== expectedId) {
+      return failure(
+        "sequence",
+        "run_id",
+        `run.id does not match the canonical hash of {program, input, overrides}`,
+        { expected: expectedId, actual: run.id },
+      );
+    }
+  }
   if (
     run.failure?.seq !== undefined &&
     (run.failure.seq < 0 || run.failure.seq > run.events.length)
@@ -755,7 +841,42 @@ type ReplayOutcome =
   | { frames: State[] }
   | { error: ValidationError };
 
+/**
+ * The emitter's stable id is `ev_` + seq zero-padded to at least 4 digits, and
+ * ids must be unique (red-team escape E6). This is checked at the replay stage
+ * so a stateful mutation whose replay already fails reports the more specific
+ * replay error first.
+ */
+function checkEventIds(run: Run): ValidationError | null {
+  const seen = new Set<string>();
+  for (const event of run.events) {
+    const expected = `ev_${String(event.seq).padStart(4, "0")}`;
+    if (event.event_id !== expected) {
+      return failure(
+        "replay",
+        "event_id",
+        `event_id ${JSON.stringify(event.event_id)} at seq ${String(event.seq)} does not match ${JSON.stringify(expected)}`,
+        { seq: event.seq, expected, actual: event.event_id },
+      );
+    }
+    if (seen.has(event.event_id)) {
+      return failure(
+        "replay",
+        "duplicate_event_id",
+        `event_id ${JSON.stringify(event.event_id)} is not unique`,
+        { seq: event.seq, actual: event.event_id },
+      );
+    }
+    seen.add(event.event_id);
+  }
+  return null;
+}
+
 function checkReplay(run: Run, options: ValidateRunOptions): ReplayOutcome {
+  const idError = checkEventIds(run);
+  if (idError !== null) {
+    return { error: idError };
+  }
   let frames: State[];
   try {
     frames = replayEvents(
