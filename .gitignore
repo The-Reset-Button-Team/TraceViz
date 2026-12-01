@@ -228,3 +228,6 @@ test-results/
 playwright-report/
 benchmark-results.json
 benchmark-results.md
+.artifacts/
+.claude/worktrees/
+TraceViz-claude-pack.zip
