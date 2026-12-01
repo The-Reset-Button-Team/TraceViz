@@ -268,9 +268,9 @@ describe("forks: branch cap", () => {
     expect(tree.runs[ids[0] as string]).toBeUndefined();
   });
 
-  it.fails("keeps the new branch when every live branch is pinned", () => {
-    // ESCAPE: the cap is enforced by pruning the only unpinned (new) leaf, so
-    // `fork` silently returns a tree without the run it just made.
+  it("keeps the new branch when every live branch is pinned", () => {
+    // Fixed in src/fork/tree.ts: the new run is never pruned; when every other
+    // live branch is pinned the cap is exceeded instead (E12).
     let tree = createRoot(bubble.source, INPUT, OPTIONS);
     const rootId = tree.rootId;
     for (let index = 0; index < MAX_LIVE_BRANCHES; index += 1) {

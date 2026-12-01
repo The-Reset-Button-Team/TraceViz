@@ -17,7 +17,11 @@ import {
   limitLabel,
   referenceLabel,
 } from "../../src/fork/labels";
-import { labelForRun } from "../../src/app/run-session";
+import {
+  createSession,
+  forkSession,
+  labelForRun,
+} from "../../src/app/run-session";
 import {
   appOptions,
   cloneRun,
@@ -59,9 +63,25 @@ describe("trust labels: clean evidence", () => {
     );
   });
 
-  it("a clean run with no evidence makes only the weakest claim", () => {
+  it("a clean run with no evidence makes no success claim (Not checked)", () => {
     const run = cloneRun(referenceRun(arrays, bubble, INPUT));
-    expect(labelRun(run)).toBe("Passes checks (0 inputs)");
+    expect(labelRun(run)).toBe("Not checked");
+    expect(checksLabel({ ok: true, passes: 0, total: 0 })).toBe("Not checked");
+  });
+
+  it("a data fork of unchanged reference source is labelled as edited input", () => {
+    const session = createSession({
+      packId: "arrays",
+      programId: bubble.id,
+      input: INPUT,
+    });
+    expect(session.label).toBe("Reference");
+    const forked = forkSession(session, 0, {
+      kind: "data",
+      index: 0,
+      value: 9,
+    });
+    expect(forked.label).toBe("Reference code, edited input");
   });
 });
 
@@ -93,7 +113,8 @@ describe("trust labels: failed runs never overclaim", () => {
       message: "the final array is not sorted",
     };
     const label = labelRun(run, { reference: true, checks: PASSING });
-    expect(label).toMatch(/^Fails: .+ @ step 7$/);
+    // seq is 0-based in the contract; the badge renders the 1-based human step.
+    expect(label).toMatch(/^Fails: .+ @ step 8$/);
     expect(isReferenceOrPasses(label)).toBe(false);
   });
 
@@ -120,7 +141,7 @@ describe("trust labels: badge text matches status", () => {
     expect(limitLabel()).toBe("Stopped: step limit");
     expect(errorLabel("boom")).toBe("Error: boom");
     expect(failureLabel({ code: "not_sorted", seq: 3 })).toMatch(
-      /^Fails: .+ @ step 3$/,
+      /^Fails: .+ @ step 4$/,
     );
     expect(
       checksLabel({
@@ -134,7 +155,7 @@ describe("trust labels: badge text matches status", () => {
         error: { ok: false, stage: "postconditions", code: "not_sorted", seq: 2, message: "x" },
         shrunk: null,
       }),
-    ).toMatch(/^Fails: .+ @ step 2$/);
+    ).toMatch(/^Fails: .+ @ step 3$/);
   });
 });
 
@@ -143,18 +164,22 @@ describe("trust labels: tampered traces", () => {
     expect(validateWithPack(tampered(), arrays).ok).toBe(false);
   });
 
-  it.fails("never labels a tampered trace Reference", () => {
-    // ESCAPE: labelRun only folds run.status/run.failure; it does not consider
-    // validation. A corrupted event stream with status "completed" stays
-    // "Reference" (and the Workbench's labelOf does the same).
-    const label = labelRun(tampered(), { reference: true });
+  it("never labels a tampered trace Reference", () => {
+    // Fixed: labelRun accepts the run's validation and folds a failure in
+    // (E24). The Workbench's labelOf passes it too.
+    const run = tampered();
+    const validation = validateWithPack(run, arrays);
+    expect(validation.ok).toBe(false);
+    const label = labelRun(run, { reference: true, validation });
     expect(label).not.toBe("Reference");
   });
 
-  it.fails("never labels a tampered trace Passes checks", () => {
-    // ESCAPE: passing checks are source-level evidence; the displayed run can
-    // still be corrupt without the label noticing.
-    const label = labelRun(tampered(), { checks: PASSING });
+  it("never labels a tampered trace Passes checks", () => {
+    // Fixed: validation evidence outranks source-level check evidence (E25).
+    const run = tampered();
+    const validation = validateWithPack(run, arrays);
+    expect(validation.ok).toBe(false);
+    const label = labelRun(run, { checks: PASSING, validation });
     expect(label.startsWith("Passes checks")).toBe(false);
   });
 

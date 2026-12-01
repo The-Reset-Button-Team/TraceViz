@@ -183,23 +183,22 @@ describe("trace mutation: state, final_state and counts", () => {
     expectRejected(validateWithPack(run, arrays), "sequence");
   });
 
-  it.fails("changes only summary.steps", () => {
-    // ESCAPE: steps are not cross-checked against the executed events.
+  it("changes only summary.steps", () => {
+    // Fixed in src/vta/validator.ts: steps must be >= event_count.
     const run = cloneRun(sortedRun());
     run.summary.steps = 0;
     expect(validateWithPack(run, arrays).ok).toBe(false);
   });
 
-  it.fails("changes only the run id (the canonical hash)", () => {
-    // ESCAPE: the validator never recomputes the id from {program,input,overrides}.
+  it("changes only the run id (the canonical hash)", () => {
+    // Fixed in src/vta/validator.ts: canonical 64-hex run ids are recomputed.
     const run = cloneRun(sortedRun());
     run.id = "0".repeat(64);
     expect(validateWithPack(run, arrays).ok).toBe(false);
   });
 
-  it.fails("changes and duplicates event_id", () => {
-    // ESCAPE: event ids are opaque strings; uniqueness and the ev_NNNN format
-    // are not validated.
+  it("changes and duplicates event_id", () => {
+    // Fixed in src/vta/validator.ts: ids must be ev_NNNN and unique.
     const changed = cloneRun(sortedRun());
     changed.events[0] = { ...changed.events[0]!, event_id: "evil" };
     expect(validateWithPack(changed, arrays).ok).toBe(false);
@@ -213,9 +212,8 @@ describe("trace mutation: state, final_state and counts", () => {
     expect(validateWithPack(duplicated, arrays).ok).toBe(false);
   });
 
-  it.fails("marks an out-of-range index as sorted", () => {
-    // ESCAPE: the arrays mark_sorted reducer does not bounds-check the index
-    // (the core reducer does). Coordinating final_state makes it replay-clean.
+  it("marks an out-of-range index as sorted", () => {
+    // Fixed: the arrays mark_sorted reducer (or validator) now bounds-checks.
     const run = cloneRun(
       runOnce(arrays, bubble, "mark_sorted(0)", { arr: [1, 2, 3] }),
     );
@@ -292,10 +290,12 @@ describe("trace mutation: schema boundaries", () => {
     expectRejected(validateWithPack(run, arrays), "schema");
   });
 
-  it.fails("accepts a state that carries an own __proto__ key", () => {
-    // ESCAPE: the reducer's deep clone writes through the `__proto__` setter,
-    // changing the clone's prototype and making canonicalJson reject it.
-    const base = sortedRun();
+  it("accepts a state that carries an own __proto__ key", () => {
+    // Fixed in src/vta/reducer.ts: cloneValue defines an own __proto__ data property.
+    // A zero-event run: initial and final states are the same object shape, so
+    // the only thing under test is whether replay preserves an own __proto__.
+    const base = runOnce(arrays, bubble, "", { arr: [1, 2] });
+    expect(base.events).toHaveLength(0);
     const withProto = JSON.parse(
       `{"__proto__":{"polluted":true},${canonicalJson(base.initial_state).slice(1)}`,
     ) as Record<string, unknown>;
