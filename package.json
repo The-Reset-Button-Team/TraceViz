@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "benchmark": "node --import tsx/esm scripts/benchmark.ts",
     "analyze:study": "node --import tsx/esm scripts/analyze-study-export.ts",
+    "purge:study": "corepack pnpm --filter @traceviz/api db:purge",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down -v"
   },

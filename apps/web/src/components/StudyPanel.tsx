@@ -3,6 +3,7 @@ import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
 import { downloadJson } from "../lib/download";
 import { useAuthStore } from "../store/useAuthStore";
+import { useLabStore } from "../store/useLabStore";
 import { useStudyStore } from "../store/useStudyStore";
 import type { StudyArm, StudyPhase } from "../types/api";
 
@@ -21,6 +22,7 @@ export function StudyPanel(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   const setView = useAuthStore((s) => s.setView);
   const resetSession = useAuthStore((s) => s.resetSession);
+  const setLabMode = useLabStore((s) => s.setMode);
 
   const statusLoaded = useStudyStore((s) => s.statusLoaded);
   const enabled = useStudyStore((s) => s.enabled);
@@ -241,6 +243,45 @@ export function StudyPanel(): JSX.Element {
             <p className="text-xs text-muted">
               {t.studyAssigned} {formatDate(assignment.assignedAt)}
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="study-practice-watch"
+                onClick={() => {
+                  setLabMode("watch");
+                  setView("lab");
+                }}
+                className="border border-ink bg-ink px-3 py-1 text-xs font-medium text-paper"
+              >
+                {t.practiceWatch}
+              </button>
+              {assignment.arm === "predict_bughunt" ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="study-practice-predict"
+                    onClick={() => {
+                      setLabMode("predict");
+                      setView("lab");
+                    }}
+                    className="border border-line bg-paper px-3 py-1 text-xs hover:bg-tint"
+                  >
+                    {t.practicePredict}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="study-practice-bughunt"
+                    onClick={() => {
+                      setLabMode("bug-hunt");
+                      setView("lab");
+                    }}
+                    className="border border-line bg-paper px-3 py-1 text-xs hover:bg-tint"
+                  >
+                    {t.practiceBugHunt}
+                  </button>
+                </>
+              ) : null}
+            </div>
           </section>
 
           <ol className="space-y-3">{["pre", "post", "delayed"].map((phase) => testCard(phase as StudyPhase))}</ol>
