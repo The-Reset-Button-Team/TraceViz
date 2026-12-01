@@ -10,6 +10,8 @@ export type StackQueueProps = {
   scene: StackQueueScene;
   layout: Layout;
   reducedMotion?: boolean | undefined;
+  /** Lane centre, used to centre the empty-container label. */
+  center?: Point | undefined;
 };
 
 /**
@@ -17,9 +19,14 @@ export type StackQueueProps = {
  * from the scene so entries keep identity across push/pop where possible.
  */
 function StackQueueImpl(props: StackQueueProps): React.ReactElement {
-  const { scene, layout, reducedMotion } = props;
+  const { scene, layout, reducedMotion, center } = props;
   const isStack = scene.mode === "stack";
   const count = scene.items.length;
+  const emptyLabel: Point =
+    center ?? {
+      x: layout.origin.x + layout.item.width / 2,
+      y: layout.origin.y + layout.item.height / 2,
+    };
 
   return (
     <g data-template="StackQueue" data-mode={scene.mode}>
@@ -59,8 +66,8 @@ function StackQueueImpl(props: StackQueueProps): React.ReactElement {
       {scene.items.length === 0 ? (
         <Label
           id="stackqueue:empty"
-          x={0}
-          y={0}
+          x={emptyLabel.x}
+          y={emptyLabel.y}
           text={isStack ? "empty stack" : "empty queue"}
         />
       ) : null}

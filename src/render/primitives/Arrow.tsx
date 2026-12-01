@@ -1,5 +1,5 @@
 import * as React from "react";
-import { motionTransition } from "../tokens";
+import { COLORS, motionTransition } from "../tokens";
 import { arrowHeadPoints, curveBetween, resolvePoint } from "./geometry";
 import { stateOpacity, stateTone, toneStroke } from "./styles";
 import type { EntityId, Positions, PrimitiveState } from "./types";
@@ -41,7 +41,7 @@ export function Arrow(props: ArrowProps): React.ReactElement | null {
   }
   const tone = stateTone(state);
   const curve = curveBetween(start, end, curvature, trimFrom, trimTo);
-  const stroke = toneStroke(tone);
+  const stroke = state === "idle" ? COLORS.edge : toneStroke(tone);
 
   return (
     <g
@@ -53,6 +53,7 @@ export function Arrow(props: ArrowProps): React.ReactElement | null {
       data-state={state}
       opacity={stateOpacity(state)}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={`arrow from ${from} to ${to}`}
     >
       <path

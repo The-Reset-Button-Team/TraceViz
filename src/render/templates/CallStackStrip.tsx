@@ -14,6 +14,9 @@ export type CallStackStripProps = {
 const FRAME_WIDTH = 96;
 const FRAME_HEIGHT = 28;
 const FRAME_PITCH = 108;
+/** Range labels sit above each frame; the heading sits above that row. */
+const RANGE_OFFSET = FRAME_HEIGHT / 2 + 10;
+const HEADING_OFFSET = RANGE_OFFSET + 16;
 const ORIGIN: Point = { x: 0, y: 0 };
 
 /**
@@ -28,7 +31,7 @@ function CallStackStripImpl(props: CallStackStripProps): React.ReactElement {
       <Label
         id="callstack:label"
         x={origin.x}
-        y={origin.y - 18}
+        y={origin.y - HEADING_OFFSET}
         text="call stack"
         anchor="start"
       />
@@ -69,7 +72,7 @@ function CallStackStripImpl(props: CallStackStripProps): React.ReactElement {
                 <Label
                   id={makeEntityId("frame-range", frame.id)}
                   x={x}
-                  y={y - FRAME_HEIGHT / 2 - 10}
+                  y={y - RANGE_OFFSET}
                   text={`${frame.range.low}..${frame.range.high}`}
                   mono
                   fontSize={10}

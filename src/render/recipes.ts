@@ -1,4 +1,5 @@
 import type { EventType } from "../vta/types";
+import type { PrimitiveState } from "./primitives/types";
 
 /**
  * Event -> animation recipe. This is the single data table; no scene
@@ -99,4 +100,38 @@ export function recipeFor(type: EventType): Recipe {
 /** True when the recipe animates at least one property. */
 export function hasMotion(recipe: Recipe): boolean {
   return recipe.properties.length > 0 && recipe.kind !== "none";
+}
+
+/**
+ * Presentation state for the entities an event operates on. This is the
+ * event -> highlight half of the same data table as `RECIPES`: a scene maps
+ * `state.active` (or the event payload's operands) to one of these states and
+ * never re-derives algorithm state.
+ */
+export type EventHighlight = {
+  readonly state: PrimitiveState;
+  readonly label: string;
+};
+
+const HIGHLIGHTS: Readonly<Partial<Record<EventType, EventHighlight>>> = {
+  compare: { state: "compare", label: "compare" },
+  swap: { state: "swap", label: "swap" },
+  read: { state: "active", label: "read" },
+  write: { state: "active", label: "write" },
+  probe: { state: "active", label: "probe" },
+  found: { state: "found", label: "found" },
+  visit: { state: "visit", label: "visit" },
+  enqueue: { state: "active", label: "enqueue" },
+  dequeue: { state: "active", label: "dequeue" },
+  push: { state: "active", label: "push" },
+  pop: { state: "active", label: "pop" },
+};
+
+const DEFAULT_HIGHLIGHT: EventHighlight = {
+  state: "active",
+  label: "operand",
+};
+
+export function highlightFor(type: EventType | undefined): EventHighlight {
+  return type === undefined ? DEFAULT_HIGHLIGHT : (HIGHLIGHTS[type] ?? DEFAULT_HIGHLIGHT);
 }

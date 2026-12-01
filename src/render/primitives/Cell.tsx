@@ -54,6 +54,7 @@ export function Cell(props: CellProps): React.ReactElement {
       transform={`translate(${x} ${y})`}
       opacity={stateOpacity(state)}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={label}
     >
       <rect

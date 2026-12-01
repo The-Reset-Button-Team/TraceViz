@@ -1,5 +1,6 @@
-import type { State } from "../../vta/types";
+import type { State, TraceEvent } from "../../vta/types";
 import type { PrimitiveState } from "../primitives/types";
+import { highlightFor } from "../recipes";
 import type {
   ArrayItemView,
   ArrayPointerView,
@@ -83,24 +84,98 @@ function stringArray(value: unknown): string[] {
   });
 }
 
-export function arraySceneFromState(state: State): ArrayScene {
+function indicesOf(value: unknown): number[] {
+  const index = readNumber(value);
+  return index === undefined ? [] : [index];
+}
+
+/**
+ * Operand indices carried by the current event. This reads trace payload only:
+ * it is a fallback until packs populate `state.active`, never a simulation.
+ */
+function eventOperandIndices(event: TraceEvent | undefined): number[] {
+  if (event === undefined) {
+    return [];
+  }
+  const payload = event.payload;
+  switch (event.type) {
+    case "compare":
+    case "swap":
+      return [...indicesOf(payload["i"]), ...indicesOf(payload["j"])];
+    case "read":
+    case "write":
+    case "probe":
+      return indicesOf(payload["index"] ?? payload["mid"]);
+    case "found":
+      return indicesOf(payload["index"]);
+    default:
+      return [];
+  }
+}
+
+/**
+ * The indices the current compare/swap/write touches. Packs publish these as
+ * `active` (and optionally `operands`); the event payload is a read-only
+ * fallback so operands stay visible before every pack adopts the field.
+ */
+function activeIndices(state: State, event: TraceEvent | undefined): number[] {
+  const declared = numberArray(state["active"] ?? state["operands"]);
+  const indices = declared.length > 0 ? declared : eventOperandIndices(event);
+  return [...new Set(indices)];
+}
+
+export function arraySceneFromState(
+  state: State,
+  event?: TraceEvent | undefined,
+): ArrayScene {
   const raw = firstArray(state, ["arr", "array", "values", "data", "items"]);
   const sorted = new Set(
     numberArray(state["sorted"] ?? state["sorted_indices"] ?? state["marked"]),
   );
+  const active = new Set(activeIndices(state, event));
+  const highlight = highlightFor(event?.type);
+
   const items: ArrayItemView[] = raw.map((value, index) => ({
     index,
     value: toCell(value),
-    state: sorted.has(index) ? "sorted" : "idle",
+    state: active.has(index)
+      ? highlight.state
+      : sorted.has(index)
+        ? "sorted"
+        : "idle",
   }));
 
   const pointers: ArrayPointerView[] = [];
+  const named = new Set<number>();
   for (const key of ["i", "j", "lo", "hi", "mid", "left", "right", "target"]) {
     const index = readNumber(state[key]);
     if (index !== undefined && index >= 0 && index < items.length) {
       pointers.push({ id: `ptr:${key}`, label: key, index, state: "active" });
+      named.add(index);
     }
   }
+  const activeList = [...active];
+  // Compare/swap operands are `compare(i, j)` in the contract; short i/j
+  // labels stay readable when the two cells are adjacent. Single operands keep
+  // the event's word, and an unknown multi-operand event degrades to "op".
+  const operandLabels =
+    event !== undefined && (event.type === "compare" || event.type === "swap")
+      ? ["i", "j"]
+      : [];
+  activeList.forEach((index, position) => {
+    if (index < 0 || index >= items.length || named.has(index)) {
+      return;
+    }
+    const label =
+      operandLabels[position] ??
+      (activeList.length > 1 ? "op" : highlight.label);
+    pointers.push({
+      id: `ptr:active:${index}`,
+      label,
+      index,
+      state: highlight.state,
+    });
+  });
 
   return { kind: "ArrayRow", items, pointers };
 }
@@ -219,16 +294,30 @@ function queueItems(raw: readonly unknown[]): StackQueueItemView[] {
 
 export function stackQueueSceneFromState(state: State): StackQueueScene {
   const queueRaw = state["queue"];
-  if (Array.isArray(queueRaw)) {
-    return { kind: "StackQueue", mode: "queue", items: queueItems(queueRaw) };
-  }
   const stackRaw = state["stack"];
-  if (Array.isArray(stackRaw)) {
-    return { kind: "StackQueue", mode: "stack", items: queueItems(stackRaw) };
+  const queue = Array.isArray(queueRaw) ? queueRaw : undefined;
+  const stack = Array.isArray(stackRaw) ? stackRaw : undefined;
+  const declaredMode = readString(state["mode"]) === "queue" ? "queue" : "stack";
+
+  // Prefer whichever container actually holds items. A declared-but-empty
+  // `queue` must not mask a populated `stack` (and vice versa).
+  if (queue !== undefined && queue.length > 0) {
+    return { kind: "StackQueue", mode: "queue", items: queueItems(queue) };
   }
-  const mode = readString(state["mode"]) === "queue" ? "queue" : "stack";
+  if (stack !== undefined && stack.length > 0) {
+    return { kind: "StackQueue", mode: "stack", items: queueItems(stack) };
+  }
   const fallback = firstArray(state, ["items", "values", "data"]);
-  return { kind: "StackQueue", mode, items: queueItems(fallback) };
+  if (fallback.length > 0) {
+    return { kind: "StackQueue", mode: declaredMode, items: queueItems(fallback) };
+  }
+  const mode =
+    queue !== undefined && stack === undefined
+      ? "queue"
+      : stack !== undefined && queue === undefined
+        ? "stack"
+        : declaredMode;
+  return { kind: "StackQueue", mode, items: [] };
 }
 
 function graphNodeIds(raw: unknown): string[] {
@@ -285,10 +374,11 @@ export function graphSceneFromState(state: State): GraphScene {
 export function sceneFromState(
   template: TemplateKind,
   state: State,
+  event?: TraceEvent | undefined,
 ): SceneView {
   switch (template) {
     case "ArrayRow":
-      return arraySceneFromState(state);
+      return arraySceneFromState(state, event);
     case "LinkedList":
       return linkedListSceneFromState(state);
     case "StackQueue":

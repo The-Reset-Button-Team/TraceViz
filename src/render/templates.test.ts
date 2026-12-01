@@ -46,6 +46,19 @@ describe("layouts", () => {
     expect(stack.slots[0]?.y).not.toBe(stack.slots[1]?.y);
     expect(queue.slots[0]?.y).toBe(queue.slots[1]?.y);
   });
+
+  it("uses the 8px grid for stack gaps", () => {
+    const stack = layoutFor("StackQueue", 3, { mode: "stack" });
+    expect(stack.slots[1]!.y - stack.slots[0]!.y).toBe(36);
+  });
+
+  it("includes the inter-node gap in linked-list bounds", () => {
+    const layout = layoutFor("LinkedList", 3);
+    expect(layout.width).toBe(3 * 56 + 2 * 40);
+    const last = layout.slots[2];
+    expect(last).toBeDefined();
+    expect(last!.x + layout.item.width / 2).toBeLessThanOrEqual(layout.width);
+  });
 });
 
 describe("ArrayRow", () => {
@@ -124,6 +137,65 @@ describe("scene adapter", () => {
       expect(view.items[2]?.state).toBe("sorted");
     }
   });
+
+  it("maps active operand indices to highlighted cells and pointers", () => {
+    const event: TraceEvent = {
+      seq: 3,
+      event_id: "e3",
+      type: "compare",
+      payload: { i: 0, j: 2 },
+    };
+    const view = sceneFromState(
+      "ArrayRow",
+      { arr: [3, 1, 2], active: [0, 2] },
+      event,
+    );
+    expect(view.kind).toBe("ArrayRow");
+    if (view.kind === "ArrayRow") {
+      expect(view.items[0]?.state).toBe("compare");
+      expect(view.items[1]?.state).toBe("idle");
+      expect(view.items[2]?.state).toBe("compare");
+      expect(view.pointers.map((pointer) => pointer.id)).toEqual([
+        "ptr:active:0",
+        "ptr:active:2",
+      ]);
+      expect(view.pointers.map((pointer) => pointer.label)).toEqual(["i", "j"]);
+    }
+  });
+
+  it("falls back to the event payload operands when state.active is absent", () => {
+    const event: TraceEvent = {
+      seq: 1,
+      event_id: "e1",
+      type: "swap",
+      payload: { i: 0, j: 1 },
+    };
+    const view = sceneFromState("ArrayRow", { arr: [2, 1] }, event);
+    expect(view.kind).toBe("ArrayRow");
+    if (view.kind === "ArrayRow") {
+      expect(view.items[0]?.state).toBe("swap");
+      expect(view.items[1]?.state).toBe("swap");
+      expect(view.pointers.map((pointer) => pointer.label)).toEqual(["i", "j"]);
+    }
+  });
+
+  it("prefers a non-empty stack over a declared empty queue", () => {
+    const view = sceneFromState("StackQueue", { queue: [], stack: [1, 2] });
+    expect(view.kind).toBe("StackQueue");
+    if (view.kind === "StackQueue") {
+      expect(view.mode).toBe("stack");
+      expect(view.items.map((item) => item.value)).toEqual([1, 2]);
+    }
+  });
+
+  it("prefers a non-empty queue over a declared empty stack", () => {
+    const view = sceneFromState("StackQueue", { queue: [7], stack: [] });
+    expect(view.kind).toBe("StackQueue");
+    if (view.kind === "StackQueue") {
+      expect(view.mode).toBe("queue");
+      expect(view.items.map((item) => item.value)).toEqual([7]);
+    }
+  });
 });
 
 describe("StackQueue and Graph", () => {
@@ -144,6 +216,48 @@ describe("StackQueue and Graph", () => {
     );
     expect(html).toContain('data-mode="stack"');
     expect(html).toContain(">top<");
+  });
+
+  it("renders one centred empty-container label instead of a (0,0) label", () => {
+    const view = sceneFromState("StackQueue", { queue: [], stack: [] });
+    expect(view.kind).toBe("StackQueue");
+    if (view.kind !== "StackQueue") {
+      return;
+    }
+    expect(view.items).toHaveLength(0);
+    const html = renderToStaticMarkup(
+      createElement(StackQueue, {
+        scene: view,
+        layout: layoutFor("StackQueue", 0, { mode: view.mode }),
+        center: { x: 120, y: 48 },
+      }),
+    );
+    expect(html).toContain("empty stack");
+    expect(html).toContain("translate(120 48)");
+    expect(html).not.toContain("translate(0 0)");
+  });
+
+  it("omits index labels for compact array rows", () => {
+    const scene: ArrayScene = {
+      kind: "ArrayRow",
+      items: [{ index: 0, value: 99, state: "idle" }],
+      pointers: [],
+    };
+    const withIndices = renderToStaticMarkup(
+      createElement(ArrayRow, {
+        scene,
+        layout: layoutFor("ArrayRow", 1),
+      }),
+    );
+    const withoutIndices = renderToStaticMarkup(
+      createElement(ArrayRow, {
+        scene,
+        layout: layoutFor("ArrayRow", 1),
+        showIndices: false,
+      }),
+    );
+    expect(withIndices.match(/<text/g)?.length).toBe(2);
+    expect(withoutIndices.match(/<text/g)?.length).toBe(1);
   });
 
   it("draws graph edges from node ids", () => {

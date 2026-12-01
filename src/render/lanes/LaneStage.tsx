@@ -1,8 +1,9 @@
 import * as React from "react";
-import type { Run } from "../../vta/types";
+import type { Run, TraceEvent } from "../../vta/types";
 import { stateAt } from "../../vta/snapshot";
 import { Label } from "../primitives/Label";
 import type { Point } from "../primitives/types";
+import { recipeFor } from "../recipes";
 import { COLORS, RADIUS } from "../tokens";
 import { ArrayRow } from "../templates/ArrayRow";
 import { Graph } from "../templates/Graph";
@@ -25,15 +26,22 @@ export type LaneStageProps = {
   reducedMotion?: boolean | undefined;
   /** Optional pre-built scene; otherwise derived from `stateAt(run, seq)`. */
   scene?: SceneView | undefined;
+  /** Optional current event; otherwise derived from `run.events[seq - 1]`. */
+  event?: TraceEvent | undefined;
   origin?: Point | undefined;
 };
 
-const DEFAULT_ORIGIN: Point = { x: 8, y: 32 };
+/**
+ * Scene origin sits below the lane title (and below the cell index row) so the
+ * two never collide.
+ */
+const DEFAULT_ORIGIN: Point = { x: 8, y: 40 };
 
 function renderScene(
   view: SceneView,
   layout: ReturnType<typeof layoutFor>,
   reducedMotion: boolean | undefined,
+  center: Point,
 ): React.ReactElement {
   switch (view.kind) {
     case "ArrayRow":
@@ -46,7 +54,12 @@ function renderScene(
       );
     case "StackQueue":
       return (
-        <StackQueue scene={view} layout={layout} reducedMotion={reducedMotion} />
+        <StackQueue
+          scene={view}
+          layout={layout}
+          reducedMotion={reducedMotion}
+          center={center}
+        />
       );
     case "Graph":
       return <Graph scene={view} layout={layout} reducedMotion={reducedMotion} />;
@@ -68,17 +81,28 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
     title,
     reducedMotion,
     scene,
+    event,
     origin,
   } = props;
 
-  const view = scene ?? sceneFromState(template, stateAt(run, seq));
+  // The cursor is a state index: `stateAt(run, seq)` is the state after the
+  // first `seq` events, so the event that produced it is `events[seq - 1]`.
+  const currentEvent =
+    event ?? (seq > 0 ? run.events[seq - 1] : undefined);
+  const view =
+    scene ?? sceneFromState(template, stateAt(run, seq), currentEvent);
+  const recipe =
+    currentEvent === undefined ? undefined : recipeFor(currentEvent.type);
   const stageOrigin = origin ?? DEFAULT_ORIGIN;
   const options: LayoutOptions = { origin: stageOrigin };
   if (view.kind === "StackQueue") {
     options.mode = view.mode;
   }
   const layout = layoutFor(view.kind, sceneCount(view), options);
-  const width = Math.max(layout.width + 16, 240);
+  // Linked lists draw a trailing "null" terminator after the last node; keep
+  // room for it so the label is not clipped by the lane edge.
+  const horizontalPadding = view.kind === "LinkedList" ? 48 : 16;
+  const width = Math.max(layout.width + horizontalPadding, 240);
   const height = Math.max(layout.height + 48, 96);
   const laneTitle = title ?? (lane === "baseline" ? "Baseline" : "Challenger");
   const railStroke = lane === "challenger" ? COLORS.accent : COLORS.border;
@@ -98,6 +122,8 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
         id={`tv-lane-${lane}`}
         data-entity-id={`lane:${lane}`}
         data-primitive="LaneStage"
+        data-recipe={recipe?.kind}
+        data-recipe-duration={recipe?.durationMs}
       >
         <rect
           x={0.5}
@@ -118,7 +144,10 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
           anchor="start"
           mono
         />
-        {renderScene(view, layout, reducedMotion)}
+        {renderScene(view, layout, reducedMotion, {
+          x: width / 2,
+          y: height / 2,
+        })}
       </g>
     </svg>
   );

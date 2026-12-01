@@ -33,14 +33,18 @@ export function toneStroke(tone: Tone): string {
   }
 }
 
+/**
+ * Text tones use the `*-strong` variants: base accent/danger/success are tuned
+ * for strokes and fall below AA contrast as small SVG text.
+ */
 export function toneText(tone: Tone): string {
   switch (tone) {
     case "accent":
-      return COLORS.accent;
+      return COLORS.accentStrong;
     case "danger":
-      return COLORS.danger;
+      return COLORS.dangerStrong;
     case "success":
-      return COLORS.success;
+      return COLORS.successStrong;
     case "neutral":
       return COLORS.text;
   }

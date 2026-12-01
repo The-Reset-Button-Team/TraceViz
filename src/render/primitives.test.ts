@@ -67,6 +67,9 @@ describe("primitives", () => {
     expect(html).toContain('data-from="node:a"');
     expect(html).toContain('data-to="node:b"');
     expect(html).toContain("<path");
+    // Idle edges use the readable edge token, not the 1.25:1 border hairline.
+    expect(html).toContain("var(--text-muted)");
+    expect(html).toContain('role="img"');
   });
 
   it("Edge renders nothing when an endpoint is missing", () => {
@@ -107,6 +110,7 @@ describe("primitives", () => {
     );
     expect(html).toContain('data-target="cell:1"');
     expect(html).toContain('data-entity-id="ptr:i"');
+    expect(html).toContain('role="img"');
   });
 
   it("Label and Badge render text without decoration", () => {
@@ -128,6 +132,33 @@ describe("primitives", () => {
     expect(badge).toContain('data-primitive="Badge"');
     expect(badge).toContain('data-tone="danger"');
     expect(badge).toContain(">unreachable<");
+    expect(badge).toContain('role="img"');
     expect(badge).not.toMatch(HEX);
+  });
+
+  it("uses strong text tokens and 4/8 radii on highlighted primitives", () => {
+    const cell = renderToStaticMarkup(
+      createElement(Cell, {
+        id: "cell:0",
+        x: 0,
+        y: 0,
+        value: 4,
+        state: "active",
+      }),
+    );
+    expect(cell).toContain("var(--accent-strong)");
+    expect(cell).toContain('role="img"');
+
+    const node = renderToStaticMarkup(
+      createElement(Node, {
+        id: "node:a",
+        x: 0,
+        y: 0,
+        value: 1,
+        shape: "box",
+      }),
+    );
+    expect(node).toContain('rx="4"');
+    expect(node).not.toContain('rx="6"');
   });
 });

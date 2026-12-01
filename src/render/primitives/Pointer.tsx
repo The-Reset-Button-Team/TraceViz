@@ -47,6 +47,7 @@ export function Pointer(props: PointerProps): React.ReactElement | null {
       transform={`translate(${anchor.x} ${anchor.y - offset})`}
       opacity={stateOpacity(state)}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={`pointer ${label} at ${target}`}
     >
       <path d="M -6 -8 L 6 -8 L 0 0 Z" fill={color} />

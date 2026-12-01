@@ -83,6 +83,22 @@ describe("LaneStage", () => {
     expect(html).toContain('data-seq="1"');
     expect(html).toContain(">3<");
   });
+
+  it("uses the event recipe and highlights its operands", () => {
+    const html = renderToStaticMarkup(
+      createElement(LaneStage, {
+        lane: "baseline",
+        run,
+        seq: 1,
+        template: "ArrayRow",
+        event: event(0, "compare", { i: 0, j: 1 }),
+      }),
+    );
+    expect(html).toContain('data-recipe="lift"');
+    expect(html).toContain('data-state="compare"');
+    expect(html).toContain('data-target="cell:0"');
+    expect(html).toContain('data-target="cell:1"');
+  });
 });
 
 describe("DivergenceMark", () => {

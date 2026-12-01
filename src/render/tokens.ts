@@ -12,9 +12,14 @@ export const COLORS = {
   text: "var(--text)",
   textMuted: "var(--text-muted)",
   border: "var(--border)",
+  /** Idle structural edges: `--border` is too faint for a 1.25:1 line. */
+  edge: "var(--text-muted)",
   accent: "var(--accent)",
+  accentStrong: "var(--accent-strong)",
   danger: "var(--danger)",
+  dangerStrong: "var(--danger-strong)",
   success: "var(--success)",
+  successStrong: "var(--success-strong)",
 } as const;
 
 export const FONT = {

@@ -42,6 +42,9 @@ export function Edge(props: EdgeProps): React.ReactElement | null {
   }
   const tone = stateTone(state);
   const curve = curveBetween(start, end, curvature, trimFrom, trimTo);
+  // Idle graph edges use the edge token: `--border` is a hairline surface
+  // divider (1.25:1), too faint to read as a connection. Node strokes keep it.
+  const stroke = state === "idle" ? COLORS.edge : toneStroke(tone);
 
   return (
     <g
@@ -53,19 +56,20 @@ export function Edge(props: EdgeProps): React.ReactElement | null {
       data-state={state}
       opacity={stateOpacity(state)}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={`edge from ${from} to ${to}`}
     >
       <path
         d={curve.d}
         fill="none"
-        stroke={toneStroke(tone)}
+        stroke={stroke}
         strokeWidth={state === "idle" ? 1 : 2}
         strokeLinecap="round"
       />
       {directed ? (
         <polygon
           points={arrowHeadPoints(curve.end, curve.control)}
-          fill={toneStroke(tone) === COLORS.border ? COLORS.textMuted : toneStroke(tone)}
+          fill={stroke}
         />
       ) : null}
     </g>
