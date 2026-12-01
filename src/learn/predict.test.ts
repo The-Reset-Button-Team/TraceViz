@@ -6,11 +6,16 @@ import {
   divergenceQuestion,
   eventsDivergeAt,
   firstDivergenceSeq,
+  goalForPack,
+  goalPrompt,
   gradePrediction,
+  isPredictionGoal,
   outcomeQuestion,
   questionForEdit,
+  questionForFork,
   runPassed,
 } from "./predict";
+import type { PredictionGoal } from "./predict";
 
 function event(
   seq: number,
@@ -54,7 +59,7 @@ describe("prediction questions", () => {
     const question = questionForEdit("data");
     expect(question.kind).toBe("outcome");
     expect(question.answerKind).toBe("yes_no");
-    expect(question.prompt).toBe("Will it still pass the checks?");
+    expect(question.prompt).toBe("Will it still finish cleanly?");
   });
 
   it("accepts a pack-specific outcome goal", () => {
@@ -62,6 +67,13 @@ describe("prediction questions", () => {
       "Will it still sort?",
     );
     expect(outcomeQuestion("it still sort?").prompt).toBe("Will it still sort?");
+  });
+
+  it("accepts a goal token as the outcome goal", () => {
+    expect(questionForEdit("data", "sort").prompt).toBe("Will it still sort?");
+    expect(outcomeQuestion("search").prompt).toBe(
+      "Will it still find the right result?",
+    );
   });
 
   it("asks for the first divergent step after a decision edit", () => {
@@ -74,6 +86,62 @@ describe("prediction questions", () => {
   it("asks for the first divergent step after a code edit", () => {
     expect(questionForEdit("code").kind).toBe("divergence");
     expect(divergenceQuestion().prompt).toBe("Which step diverges first?");
+  });
+});
+
+describe("prediction goals", () => {
+  it("maps every shipped pack id to a goal", () => {
+    expect(goalForPack("arrays")).toBe("sort");
+    expect(goalForPack("graph")).toBe("traverse");
+    expect(goalForPack("linked_list")).toBe("list");
+    expect(goalForPack("stack_queue")).toBe("container");
+  });
+
+  it("maps shipped program ids to the same goals as their packs", () => {
+    expect(goalForPack("binary_search")).toBe("search");
+    expect(goalForPack("merge_sort")).toBe("sort");
+    expect(goalForPack("graph_dfs")).toBe("traverse");
+    expect(goalForPack("linked_list_reverse")).toBe("list");
+    expect(goalForPack("queue_enqueue_dequeue")).toBe("container");
+  });
+
+  it("falls back to generic for unknown, empty or malformed ids", () => {
+    expect(goalForPack("trees")).toBe("generic");
+    expect(goalForPack("")).toBe("generic");
+    expect(goalForPack("   ")).toBe("generic");
+  });
+
+  it("matches ids case-insensitively and ignores whitespace", () => {
+    expect(goalForPack(" Arrays ")).toBe("sort");
+    expect(goalForPack("STACK_QUEUE")).toBe("container");
+  });
+
+  it("returns the exact question text for every goal", () => {
+    const expected: Readonly<Record<PredictionGoal, string>> = {
+      sort: "Will it still sort?",
+      search: "Will it still find the right result?",
+      traverse: "Will it still reach the same nodes?",
+      list: "Will the list still be intact?",
+      container: "Will the stack/queue order still hold?",
+      generic: "Will it still finish cleanly?",
+    };
+    for (const goal of Object.keys(expected) as PredictionGoal[]) {
+      expect(goalPrompt(goal)).toBe(expected[goal]);
+      expect(questionForEdit("data", goal).prompt).toBe(expected[goal]);
+      expect(questionForFork("data", goal).prompt).toBe(expected[goal]);
+    }
+  });
+
+  it("recognises only the six goal tokens", () => {
+    expect(isPredictionGoal("sort")).toBe(true);
+    expect(isPredictionGoal("generic")).toBe(true);
+    expect(isPredictionGoal("it still sort")).toBe(false);
+    expect(isPredictionGoal("SORT")).toBe(false);
+  });
+
+  it("keeps questionForFork aligned with questionForEdit", () => {
+    expect(questionForFork).toBe(questionForEdit);
+    expect(questionForFork("decision", "sort").kind).toBe("divergence");
   });
 });
 
@@ -163,6 +231,25 @@ describe("grading", () => {
     const grade = gradePrediction(outcomeQuestion(), false, cleanRun, cleanRun);
     expect(grade.actual).toBe(true);
     expect(grade.correct).toBe(false);
+  });
+
+  it("grades from the run, not the goal wording", () => {
+    const goals: PredictionGoal[] = [
+      "sort",
+      "search",
+      "traverse",
+      "list",
+      "container",
+      "generic",
+    ];
+    for (const goal of goals) {
+      expect(gradePrediction(outcomeQuestion(goal), true, cleanRun, cleanRun).correct).toBe(
+        true,
+      );
+      expect(gradePrediction(outcomeQuestion(goal), true, cleanRun, failedRun).correct).toBe(
+        false,
+      );
+    }
   });
 
   it("grades an outcome against a failed challenger", () => {
