@@ -205,6 +205,12 @@ would change if the reading is wrong. The orchestrator resolves these between ph
   (`array`/`arr`/`values`, which covers stack/queue's `values`); `for <id> in <expr> do ... end`
   iterates an array value. `src/lang/lang.test.ts` now has pack-integration tests for arrays,
   graph, linked list and stack/queue.
+- `[pack-author -> lang-author / vta-core]` Integration fix: pack inputs now expose `arr` (with
+  `array`/`values` accepted as aliases), and pack reducers accept either starting shape while
+  writing canonical `array`/`queue`/`stack`/`visited`/`nodes`/`head`. Graph state also carries
+  `graph` and `queues.q` aliases so the core `neighbors`/`dequeue` builtins work. Arrays reducers
+  assert `compare` operands, `swap` before/after, `write` old_value, and `probe` value/target;
+  the compare `result` is deliberately not asserted so decision overrides still run.
 
 ## Resolved
 _(none yet)_

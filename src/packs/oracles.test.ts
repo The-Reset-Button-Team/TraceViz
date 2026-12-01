@@ -18,6 +18,7 @@ function runFor(
   algo: string,
   input: unknown,
   drafts: readonly DraftEvent[],
+  applyReducers = true,
 ): Run {
   const parsed = pack.inputSchema.parse(input);
   const initial = pack.initState(parsed);
@@ -28,10 +29,12 @@ function runFor(
     type: draft.type,
     payload: draft.payload,
   }));
-  for (const event of events) {
-    const reducer = pack.reducers[event.type];
-    if (reducer !== undefined) {
-      state = reducer(state, event);
+  if (applyReducers) {
+    for (const event of events) {
+      const reducer = pack.reducers[event.type];
+      if (reducer !== undefined) {
+        state = reducer(state, event);
+      }
     }
   }
   return {
@@ -56,9 +59,15 @@ function packOrThrow(id: string): Pack {
   return pack;
 }
 
-function oracle(packId: string, algo: string, input: Input, events: DraftEvent[]) {
+function oracle(
+  packId: string,
+  algo: string,
+  input: Input,
+  events: DraftEvent[],
+  applyReducers = true,
+) {
   const pack = packOrThrow(packId);
-  return pack.oracle(input, runFor(pack, algo, input, events));
+  return pack.oracle(input, runFor(pack, algo, input, events, applyReducers));
 }
 
 describe("arrays oracle", () => {
@@ -92,10 +101,52 @@ describe("arrays oracle", () => {
           payload: { i: 0, j: 1, before: [3, 2], after: [2, 3] },
         },
       ],
+      false,
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe("swap_pre_state");
+    }
+  });
+
+  it("throws from reducers on mismatched pre-state", () => {
+    const pack = packOrThrow("arrays");
+    const state = pack.initState(pack.inputSchema.parse({ arr: [3, 1, 2] }));
+    const compare = pack.reducers.compare;
+    const swap = pack.reducers.swap;
+    const write = pack.reducers.write;
+    expect(compare).toBeDefined();
+    expect(swap).toBeDefined();
+    expect(write).toBeDefined();
+    if (compare !== undefined) {
+      expect(() =>
+        compare(state, {
+          seq: 0,
+          event_id: "e0",
+          type: "compare",
+          payload: { i: 0, j: 1, left: 3, right: 2, result: 1 },
+        }),
+      ).toThrow(/pre-state mismatch/);
+    }
+    if (swap !== undefined) {
+      expect(() =>
+        swap(state, {
+          seq: 0,
+          event_id: "e0",
+          type: "swap",
+          payload: { i: 0, j: 1, before: [3, 2], after: [2, 3] },
+        }),
+      ).toThrow(/pre-state mismatch/);
+    }
+    if (write !== undefined) {
+      expect(() =>
+        write(state, {
+          seq: 0,
+          event_id: "e0",
+          type: "write",
+          payload: { index: 0, old_value: 2, new_value: 9 },
+        }),
+      ).toThrow(/pre-state mismatch/);
     }
   });
 
