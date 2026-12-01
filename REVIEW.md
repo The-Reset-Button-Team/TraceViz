@@ -1,0 +1,152 @@
+# REVIEW — TraceViz Fork Reality rebuild
+
+Branch: `feat/fork-and-break` (never pushed; `main` untouched by this work).
+Base: `main` at `da5853b`.
+Contract: `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/vta-spec.md` (v1.2), `docs/DESIGN.md`,
+`docs/ORCHESTRATION.md`, `docs/research/README.md`.
+
+## What was built per phase
+
+### Phase 0 — adoption, audit, scaffold
+- Installed the v1.2 contract pack: `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/vta-spec.md`,
+  `docs/DESIGN.md`, `docs/ORCHESTRATION.md`, `docs/research/**`, 11 agents, 4 skills, 4 Node hooks,
+  `.claude/settings.json`.
+- Moved old contract files to `docs/legacy/` and colliding agents/skills/settings to
+  `.claude/legacy/` with `git mv` (nothing deleted).
+- Wrote `docs/REPO_STATE.md` (audit) and `docs/HANDOFF.md` (ambiguities + phase handoffs).
+- Added a root Vite app, `src/vta/types.ts`, `src/packs/types.ts`, `tsconfig.web.json`,
+  `scripts/lint.mjs`, `scripts/shoot.mjs`, and the `dev/build/test/typecheck/lint/shoot` scripts.
+- Gate: typecheck green; old suite 273 tests green.
+
+### Phase 1 — engine lanes (parallel worktrees)
+- **vta-core**: `src/vta` — canonical JSON/SHA-256, immutable reducer with pack plug-ins,
+  independent oracles, staged validator, checkpointed `stateAt`, `firstDivergence`, trust types.
+- **lang-author**: `src/lang` — TraceScript lexer/parser, explicit-stack resumable interpreter,
+  builtins, call/return events, limits, `for … in` extension, null-prototype environments.
+- **pack-author**: `src/packs` — arrays, linked list, stack/queue, graph packs with read-only
+  builtins, reducers, independent oracles, TraceScript programs/notes; `soon` pack summaries;
+  offline `src/library` search; `src/draft` stub.
+- **validator-tester**: `tests/**` — fuzz, determinism, replay, oracle, parser, limits, packs,
+  library, narration, mutation sweep, edge cases, fork tests.
+- **primitives-builder**: `src/render` — primitives, event→recipe table, memoized templates,
+  recursion visuals, scene diff, two-lane stage, divergence mark.
+- **feedback-engineer**: `src/narration`, `src/learn` — one-line narration templates, prediction,
+  attempt log, weak-concept summary.
+- **research-librarian**: verified the paper list (25 resolved, ALGOGEN added as #26; preprints and
+  remaining gaps marked honestly).
+- Merge order followed; cross-lane integration fixes landed (reducer opt-in, `arr`/`array`
+  aliases, call-depth convention, payload schema, `runChecks` pack options).
+- Gate: typecheck, 639 tests, lint green.
+
+### Phase 2 — fork engine
+- `src/fork`: immutable run tree, data/decision/code forks, baseline lanes, pruning (cap 4),
+  deterministic N=50 checks with shrink, failure explanations, never-upgrade trust labels.
+- Fork contract suite activated: 12 tests; no todos.
+- Gate: 634 tests, typecheck green.
+
+### Phase 3 — Welcome + Workbench
+- `src/app`: semantic light/dark tokens, Claude-style Welcome (search, chips, disabled `soon`,
+  honest none-state), Workbench (CodeMirror TraceScript editor, two-lane stage, split timeline,
+  fork popover + prediction, Break-the-Code, narration bar, recursion strip, inspector, theme,
+  keyboard, ARIA live, compact sheets).
+- Gate: Welcome→Workbench verified for arrays, linked list, stack/queue and graph, each with a
+  non-empty step narration and rendered SVG; unsupported query shows the honest none-state.
+
+### Phase 4 — red-team + design review
+- Red-team: 134 tests, ~831 attack invocations, 650 mutants × 200 inputs (130,000 executions).
+  Fixed every escape except the accepted replay-equivalence limitation.
+- Design review: 17 concrete failures reported (stack/queue lane, linked-list clipping, narration
+  operands, highlight, edge contrast, SVG text contrast, aria-prohibited-attr, badge truncation,
+  zero-evidence label, failure step context, recursion/lane overlap, focus ring, off-grid gaps,
+  radius, inspector noise, generic prediction).
+
+### Phase 5 — fixes + rerun
+- All 17 design fails fixed across owner lanes.
+- Red-team escapes fixed (trace ids/hash/steps, schema payloads, call depth, array mark bounds,
+  `__proto__` clone, sandbox identifiers, fork pin-all, `runChecks` options/shuffle, validation-aware
+  labels). The remaining 3 are documented replay-vs-program-equivalence limits.
+- Red-team promoted the fixed `it.fails` cases; final suite green.
+
+## Pre-existing files touched or moved
+
+Moved with `git mv` in Phase 0:
+- `CLAUDE.md` → `docs/legacy/CLAUDE.v1.md`
+- `docs/DESIGN.md` → `docs/legacy/DESIGN.v1.md`
+- `docs/vta-spec.md` → `docs/legacy/vta-spec.v1.0.md`
+- `.claude/agents/{validator-tester,red-team,design-reviewer}.md` → `.claude/legacy/agents/*.v1.md`
+- `.claude/settings.json` → `.claude/legacy/settings.v1.json`
+- `.claude/skills/design-check/SKILL.md` → `.claude/legacy/skills/design-check/SKILL.v1.md`
+
+Modified:
+- `package.json`, `vitest.config.ts`, `.gitignore`, `pnpm-lock.yaml` (scripts/deps/includes).
+- `.claude/agents/*.md` (removed the unusable `model: sonnet` pin so pack agents inherit the
+  session model).
+- `Dockerfile.web` (now builds the root app; `build:web` also points at the root app).
+- `tests/fork/fork.test.ts` (fork-engineer updated 4 step expectations to 1-based; reported).
+- `tests/red-team/{sandbox,ui-trust}.test.ts` (stage-ui promoted E9-E11/E26; reported).
+
+Not moved: `apps/web`, `packages/**`, `apps/api`, old `e2e/`, `archive/` remain in place
+(the user stopped the planned `apps/web` → `src/legacy/apps-web` move). `apps/web` is therefore
+listed as legacy in `docs/REPO_STATE.md` and is no longer what `build:web` builds.
+
+## Test and typecheck results (final, main workspace)
+
+```text
+corepack pnpm typecheck   pass (root, tsconfig.web, apps/web, apps/api)
+corepack pnpm test        pass — 62 files, 803 tests
+npm run lint              pass — design/architecture scan + tsc
+corepack pnpm build:web   pass (Vite chunk-size warning only)
+corepack pnpm benchmark   PASS — fidelity 9/9, corruption 135/135 cells, latency 9/9
+docker compose config -q  pass (images not built: Docker daemon was not running)
+```
+
+Welcome/Workbench gate: arrays, linked list, stack/queue and graph open from the Welcome page with
+narration; unsupported query shows the honest none-state; no console errors.
+
+## Red-team output
+
+`tests/red-team/ESCAPES.md`:
+- 134 red-team tests: 131 safe assertions + 3 accepted escapes.
+- ~831 distinct attacks; 650 mutants on 200 inputs each = 130,000 mutant executions.
+- **Remaining escapes (accepted limitation): E1 delete a state-neutral `compare`, E2 duplicate a
+  state-neutral `compare`, E3 duplicate `not_found`.** Replay validates state transitions, not
+  program equivalence; a neutral event can be removed/duplicated and still replay to the declared
+  final state. Documented for vta-core; no integrity escape remains (seq, ids, counts, hashes,
+  pre-states, limits all checked).
+
+## Design-review output
+
+First pass: 17 fails (listed in Phase 4 above), all fixed. The second-pass reviewer was stopped by
+the user mid-run, so the orchestrator re-verified the fixes directly:
+- stack/queue lane populated and filtered inspector — screenshots;
+- linked-list all nodes visible, no clipping — screenshot;
+- narration uses operand values (`Compare a[2]=5 with a[3]=2`) and cells/pointers highlight — screenshot;
+- graph edges visible; graph/light+dark axe **0 serious/critical** — verified script;
+- CodeMirror focus ring computed `solid 2px` — verified script;
+- fork prediction renders “Will it still sort?” after Continue — verified script;
+- badge step-first/wrap, zero-evidence neutral label, 1-based failure context — stage-ui DOM + code;
+- recursion/lane overlap, grid gaps, radius — primitives report + code.
+Axe: 0 serious/critical on welcome/workbench light+dark (graph re-checked after the role fix).
+
+## Known limitations
+
+- E1–E3 above: replay verification is not program equivalence.
+- The second design-review pass was interrupted; verification is the orchestrator's evidence list,
+  not a fresh independent reviewer.
+- Spec array limit is 32 while DESIGN mentions 48-element runs; the UI uses the stricter 32.
+- `apps/web` (old practice lab) remains in place as legacy; the new app is the root `src/` app.
+- `npm run lint` is the pack's design/architecture scan plus `tsc`; no ESLint dependency.
+- Docker images were not built (daemon off); `docker compose config` validates.
+- LLM drafting is the documented `{ status: "unavailable" }` stub; everything is offline.
+- Research: PVLS identity and SJR quartiles remain unverified; preprints are marked.
+- Build emits a Vite chunk-size warning (CodeMirror); no runtime error.
+
+## Review commands
+
+```bash
+git log --oneline main..HEAD
+git diff --stat main..HEAD
+git diff main..HEAD -- docs/REPO_STATE.md docs/HANDOFF.md REVIEW.md
+npm run test && npm run typecheck && npm run lint
+npm run shoot   # screenshots in .artifacts/screens/
+```

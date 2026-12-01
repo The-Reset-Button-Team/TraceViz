@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p apps/api/tsconfig.json",
     "dev:web": "corepack pnpm --filter @traceviz/web dev",
     "dev:api": "corepack pnpm --filter @traceviz/api dev",
-    "build:web": "corepack pnpm --filter @traceviz/web build",
+    "build:web": "vite build",
     "test:e2e": "playwright test",
     "benchmark": "node --import tsx/esm scripts/benchmark.ts",
     "analyze:study": "node --import tsx/esm scripts/analyze-study-export.ts",

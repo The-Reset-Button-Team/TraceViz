@@ -89,3 +89,16 @@ In particular, moving `apps/web` is a Phase 3 decision and needs a fresh approva
   shadows, glass, emoji, hardcoded hex, `eval`, renderer/oracle purity. `src/legacy/` is exempt.
 - **Research network:** the app must run offline. Paper verification in Phase 1 may use
   WebSearch; interpret “no network” as runtime, not build-time research (noted in HANDOFF.md).
+
+## Phase 5 note — legacy web app remains in place
+
+The planned `git mv apps/web → src/legacy/apps-web` was stopped by the user, so `apps/web`
+remains untouched as the legacy M1–M7 practice lab. It is no longer the product UI and is not
+what `build:web` builds:
+- `build:web` now runs the root Vite app (`vite build`); `dev` also serves the root app on 5174.
+- `Dockerfile.web` now builds the root `src/` app and serves its `dist/`.
+- `apps/web` and its `@traceviz/web` workspace package are kept for history/reference; its
+  Tailwind/paper design is the old palette and is exempt from the new design contract.
+- `src/legacy/` exists for future moves but is currently empty of the old app.
+- Pre-existing `e2e/` and `playwright.config.ts` still target the legacy app; the new product's
+  visual harness is `npm run shoot` (screenshots in `.artifacts/screens/`).

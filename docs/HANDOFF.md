@@ -682,3 +682,15 @@ _(none yet)_
   `to: null` and an optional boolean `result`; `push`/`pop` accept `value` or `node` (nullable on
   `pop`/`dequeue` for an empty container). Exactly one of the alternative keys is required and
   unknown fields are still rejected.
+
+## Final status (Phase 5)
+
+- All Phase 1/2 design questions are resolved by the merged implementations; see the per-lane
+  sections above.
+- Red-team E1–E3 remain accepted limitations: replay verifies state transitions, not program
+  equivalence of state-neutral events (`compare`, duplicate `not_found`). No integrity escape
+  remains; see `tests/red-team/ESCAPES.md`.
+- The legacy `apps/web` was not moved (user stopped the move); it is recorded as legacy in
+  `docs/REPO_STATE.md`, and `build:web`/`Dockerfile.web` build the new root app.
+- The second design-review pass was stopped by the user; orchestrator verification is recorded in
+  `REVIEW.md`.
