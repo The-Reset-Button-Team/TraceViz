@@ -1,0 +1,2 @@
+# Optional primary renderer. Build Dockerfile.render with INSTALL_MANIM=1.
+manim==0.18.1
