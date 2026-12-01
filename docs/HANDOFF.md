@@ -504,3 +504,56 @@ _(none yet)_
 - `[feedback-engineer -> stage-ui]` "Weak concept" has no threshold in the spec. Conservative
   reading taken: any incorrect attempt marks its `kind` weak; up to two kinds are shown, ordered
   by wrong count then attempt count. All-correct logs produce no summary.
+
+## Phase 2 — fork-engineer
+
+- `[fork-engineer -> vta-core / orchestrator]` `RunTree` is `{ runs, rootId }` plus fork-lane
+  metadata `pinned: string[]`, `order: string[]` (insertion order, oldest first) and
+  `setups: Record<runId, RunSetup>`. The first two are needed for pruning; `setups` retains the
+  pack/interpreter options so `fork(tree, runId, seq, edit)` can resume without the caller
+  repeating them. The type is structurally a superset of the vta `RunTree`, so it remains
+  assignable. `setups` is runtime data and is not serialised into a `Run`.
+
+- `[fork-engineer -> orchestrator]` "Max 4 live branches; oldest non-pinned branch pruned" is
+  read as: the root is the trunk and does not count, so at most four non-root runs are kept.
+  Pruning prefers leaves (never orphaning a surviving child), then falls back to the oldest
+  non-pinned run; a pinned run is never pruned. `pinRun(tree, runId)` toggles the pin. If the
+  limit is meant to include the root, change `MAX_LIVE_BRANCHES` handling in `src/fork/tree.ts`.
+
+- `[fork-engineer -> orchestrator]` Data fork stricter reading: the data edit is materialised
+  into the run input (the `data` override is still recorded for identity/telemetry), then the
+  program is replayed from the nearest 50-event checkpoint at or before `seq` on that edited
+  input. This guarantees the contract's "equals a fresh run on the edited input" and keeps the
+  run replay-valid: a resumed world edit with the original `initial_state` would fail replay
+  pre-state checks. If a fork must inherit the parent's exact prefix and only change events
+  after `seq`, the trace needs a `write` event (or an edited initial state) to encode the edit;
+  that is a contract decision, not a fork-local one.
+
+- `[fork-engineer -> lang-author]` Decision fork uses `tick()` until `builtinCalls === n`, then
+  injects the decision override into the serialized `InterpreterState.overrides` and calls
+  `resumeInterpreter`, replacing an existing override at the same call index. This produces the
+  same events as a fresh run with that override and changes only events at or after call `n`.
+
+- `[fork-engineer -> validator-tester / stage-ui]` Code fork (`rerun`) restarts at step 0, sets
+  `parent = { runId, seq: 0 }`, materialises data overrides into `input`, and drops decision
+  overrides (their call indices belong to the old program). `Run.algo` becomes the matching pack
+  program id, else the parent's algo. `baselineRun(challenger, reference, options)` runs the
+  reference on `effectiveInput(challenger)`; `compareToBaseline` returns
+  `firstDivergence(challenger, baseline)`.
+
+- `[fork-engineer -> validator-tester / feedback-engineer]` `runChecks(source, pack, options)`
+  uses N = 50 seeds starting at `seedOffset` (default 0), validates with the pack oracle and
+  reducers (no invariants, per spec section 5), and returns `{ ok, passes, total }` or the first
+  failing input plus a greedy same-code shrink. Callers editing a non-shipped program should
+  pass `options.algo` so the pack oracle knows its oracle class; the default resolves the
+  source to a shipped entry, then the first program id.
+
+- `[fork-engineer -> feedback-engineer]` Trust labels: `Fails: <reason> @ step k` uses the
+  validator's `seq` as `k` (not `summary.steps`). "Never upgrade" is implemented with a rank
+  (Reference < Passes < Fails < Error < Stopped); `labelRun` folds a run's own error/failure into
+  any reference/check evidence. A clean run with no evidence is labelled
+  `Passes checks (0 inputs)` rather than overclaiming.
+
+- `[fork-engineer -> orchestrator]` Failure explanations are pure templates keyed by
+  validator/oracle/interpreter `code`; `expected`/`actual` are appended only for codes where
+  they are meaningful, truncated deterministically. No LLM and no message text is trusted.
