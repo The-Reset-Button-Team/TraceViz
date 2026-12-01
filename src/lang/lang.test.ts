@@ -431,7 +431,7 @@ describe("pack integration: canonical state", () => {
       builtins: stackQueuePack.builtins,
     });
     expect(result.status).toBe("completed");
-    expect(result.final_state["container"]).toEqual([]);
+    expect(result.final_state["stack"]).toEqual([]);
     const pushed = result.events
       .filter((event) => event.type === "push")
       .map((event) => event.payload["value"]);
@@ -452,7 +452,7 @@ describe("pack integration: canonical state", () => {
       builtins: stackQueuePack.builtins,
     });
     expect(result.status).toBe("completed");
-    expect(result.final_state["container"]).toEqual([]);
+    expect(result.final_state["queue"]).toEqual([]);
     const dequeued = result.events
       .filter((event) => event.type === "dequeue")
       .map((event) => event.payload["value"]);

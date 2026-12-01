@@ -3,7 +3,7 @@
  * disconnected graph.
  */
 import { describe, expect, it } from "vitest";
-import type { Pack } from "../../src/packs/types";
+import type { Pack } from "../src/packs/types";
 import { EDGE_CASE_ARRAYS } from "./support/arbitraries";
 import { makeArrayInput, makeGraphInput } from "./support/input-shaping";
 import { findNumberArrayField } from "./support/introspection";
