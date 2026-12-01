@@ -36,3 +36,38 @@ would change if the reading is wrong. The orchestrator resolves these between ph
 
 ## Resolved
 _(none yet)_
+
+## Phase 1 — lang-author
+
+- `[lang-author -> pack-author]` Pack builtins load through `allPackBuiltins()`. Core builtins win
+  on name collisions, so packs should add new names (linked_list, stack_queue) and rely on core for
+  `compare`, `swap`, `read`, `write`, `mark_sorted`, `set_range`, `probe`, `found`, `not_found`,
+  `neighbors`, `enqueue`, `dequeue`, `visit`, `discover`. Builtin return values must be integers,
+  booleans, `null`, a `nodeRef(id)` from `src/lang/values.ts`, or an array of those; bare strings
+  are coerced to node refs. Pack reducers are merged and override the interpreter's core
+  transitions, so a pack's state shape stays authoritative. If two packs define the same event
+  reducer, the later pack in `PACKS` wins; pass `options.reducers` when a specific pack's shape must
+  win.
+- `[lang-author -> fork-engineer]` `createInterpreter(program, options)` exposes `tick()` at a
+  JSON-safe boundary; `getState()` is the checkpoint; `resumeInterpreter(program, state, options)`
+  continues. State stores only numeric AST ids, so resume requires the same parsed program (re-parse
+  the same source). `options.initialData` is the pack's `initState(input)` result; `options.input`
+  supplies predeclared `n`, `target`, `start` and a fallback world. `options.rangeParams` adds
+  `range: { lo, hi }` to `call` events. Decision overrides are 0-based over builtin calls and rewrite
+  `payload.result` when that field exists.
+- `[lang-author -> orchestrator]` Ambiguities and the stricter readings taken:
+  - `neighbors(v)` has no matching event type in the catalogue. Taken as a pure query (no event)
+    returning not-yet-seen neighbours as node refs; `discover(a, b)` carries edge evidence. If a
+    `neighbors` event is required, the schema must add one first.
+  - `/` is integer floor division, because the merge-sort sample computes `(lo + hi) / 2`.
+  - `end` is usable as an identifier inside expressions and `for` headers (the contract bubble
+    sample uses `for end from ...`), but a bare `return` immediately before the `end` terminator is
+    read as a valueless return, so `return end` is not expressible.
+  - Out-of-range index reads return `null` (needed to walk `neighbors(v)` without a length
+    builtin); out-of-range writes are errors. Local arrays can be appended at index == length.
+  - User-defined functions are callable in expressions and shadow builtins of the same name.
+  - `checkpoint` events are not emitted by the interpreter (per the Phase 0 handoff). The core
+    `applyCoreEvent` is a fallback only, used when no pack reducer is registered.
+- `[lang-author -> pack-author]` Merge-sort `merge` remains a TraceScript function, per the Phase 0
+  handoff; the interpreter supports `rangeParams` on recursive `call` events. No merge body was
+  added here; the pack owns the learner-facing program.
