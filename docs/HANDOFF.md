@@ -557,3 +557,29 @@ _(none yet)_
 - `[fork-engineer -> orchestrator]` Failure explanations are pure templates keyed by
   validator/oracle/interpreter `code`; `expected`/`actual` are appended only for codes where
   they are meaningful, truncated deterministically. No LLM and no message text is trusted.
+
+### Phase 2 — validator-tester contract notes (fork suite)
+
+- `[validator-tester -> fork-engineer / orchestrator]` Spec section 6 does not define an
+  out-of-range fork seq. The tests take the conservative reading: a negative or fractional
+  `seq` throws; a `seq` past the last event on a data fork is fresh-run-equivalent and records
+  `parent.seq` as given; a decision override naming a builtin call that never occurs is a no-op
+  (events equal the parent). Please confirm or tighten the spec.
+
+- `[validator-tester -> fork-engineer / orchestrator]` "Max 4 live branches; oldest non-pinned
+  pruned" is undefined when every live branch is pinned. With four pinned branches, `addRun`
+  prunes the newly created fifth branch (the only unpinned leaf) immediately, so a successful
+  `fork` can have no surviving new run. The suite does not pin this case; the spec should say
+  whether the cap or the pin wins.
+
+- `[validator-tester -> fork-engineer / stage-ui]` A decision fork's real resumption point is
+  `edit.atBuiltinCall`, not the `seq` passed to `fork` (that `seq` is only stored in
+  `parent.seq`). Builtin-call indices and event seqs coincide only when there are no `call`,
+  `return` or `checkpoint` events. Tests compute `atBuiltinCall` by excluding those event types;
+  callers should not pass an event seq blindly.
+
+- `[validator-tester -> orchestrator]` Fork suite is green: 12 tests in
+  `tests/fork/fork.test.ts` cover data-fork equality, decision-prefix isolation, code-fork
+  restart/baseline, divergence seq, parent immutability, out-of-range seq, the four-branch cap
+  with pinning, label monotonicity, check-run N=50/shrink determinism, and template-only
+  explanations. Full suite 634 passed; typecheck clean.
