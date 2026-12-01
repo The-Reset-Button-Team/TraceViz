@@ -2,7 +2,6 @@
 name: lang-author
 description: Builds src/lang — TraceScript lexer, parser, resumable interpreter, builtins, and the shipped reference programs (bubble sort, binary search, BFS). Use for anything about running or editing algorithm code.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/lang/**` only. Read `docs/vta-spec.md` (TraceScript section) first.

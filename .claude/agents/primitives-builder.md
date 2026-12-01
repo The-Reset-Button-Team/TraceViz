@@ -2,7 +2,6 @@
 name: primitives-builder
 description: Builds src/render — reusable visual primitives, event→recipe table, layout templates, scene diff, and the two-lane timeline drawing components. Use for drawing and animation mapping.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/render/**` only. Read `docs/ARCHITECTURE.md` and `docs/DESIGN.md`.

@@ -2,7 +2,6 @@
 name: pack-author
 description: Builds Topic Packs (src/packs), the fuzzy topic library for the welcome page (src/library) and the draftProgram stub (src/draft). Use for adding subjects or programs.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/packs/**`, `src/library/**`, `src/draft/**`. Contract: `docs/vta-spec.md` sections 10-12 (Topic Packs, narration notes, library, draft).

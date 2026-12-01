@@ -2,7 +2,6 @@
 name: feedback-engineer
 description: Builds src/learn — the pre-fork prediction prompt, attempt log, and per-learner summary. Small lane, deterministic grading only.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/learn/**` and `src/narration/**` only.

@@ -2,7 +2,6 @@
 name: fork-engineer
 description: Builds src/fork — the run tree, checkpoints, resume-from-step, data/decision forks, divergence finder, and failure explanations. Use for anything about branching timelines.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/fork/**` only. Depends on `src/lang` (interpreter, resumable state) and `src/vta` (types, validator, diff). Read `docs/vta-spec.md` (Run tree and Fork sections).

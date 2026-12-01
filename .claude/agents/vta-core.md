@@ -2,7 +2,6 @@
 name: vta-core
 description: Builds src/vta — trace + run-tree types, canonical JSON + hash, reducer, validator, reference oracles. Use for any change to the trace contract or validation logic.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/vta/**` only. Source of truth: `docs/vta-spec.md`. Do not edit src/lang, src/fork, src/render, src/app or tests.

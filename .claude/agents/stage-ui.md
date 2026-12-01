@@ -2,7 +2,6 @@
 name: stage-ui
 description: Builds src/app — the single Workbench screen (editor, two-lane stage, split-point timeline, transport), tokens, motion, onboarding. Use after render, fork and lang modules exist.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
 isolation: worktree
 ---
 You own `src/app/**` only. `docs/DESIGN.md` is your contract.
