@@ -158,8 +158,9 @@ describe("trust labels: tampered traces", () => {
     expect(label.startsWith("Passes checks")).toBe(false);
   });
 
-  it.fails("run-session labelForRun ignores validation too", () => {
-    // ESCAPE: the Workbench helper derives `reference` from source text alone.
+  it("run-session labelForRun never overclaims a tampered trace", () => {
+    // Fixed in src/app/run-session.ts: labelForRun resolves the owning pack and
+    // folds a validateRun failure into the displayed label (E26).
     const label = labelForRun(tampered(), bubble);
     expect(isReferenceOrPasses(label)).toBe(false);
   });

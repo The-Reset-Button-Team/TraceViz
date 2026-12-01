@@ -97,7 +97,7 @@ The escapes are in the public `src/vta` / `src/fork` surfaces other consumers us
 |---|---|---|---|---|
 | E24 | Tamper a replay-verified reference run (change `compare.left`), keep `status: "completed"`; `labelRun(run, {reference:true})` returns `Reference` | `labelRun` folds only `run.status` / `run.failure`, not `validateRun` | stage-ui + fork-engineer | Pass validation evidence into `labelRun` (or make the session combine `labelOf` with a validation-derived failure) |
 | E25 | Same tampered run with passing checks → `Passes checks (50 inputs)` | Checks are source-level evidence; the displayed run is never validated | stage-ui + fork-engineer | As E24; attach the run to the checks/label computation |
-| E26 | `labelForRun(tampered, program)` from `src/app/run-session.ts` → `Reference` | It derives “reference” from source text alone | stage-ui | As E24 |
+| E26 | `labelForRun(tampered, program)` from `src/app/run-session.ts` → `Reference` | It derives “reference” from source text alone | stage-ui | Fixed: `labelForRun` resolves the owning pack and folds a `validateRun` failure into the label; `labelOf` does the same for the displayed session. |
 
 Handled trust behaviour: stopped runs stay `Stopped`, errored runs stay `Error`,
 completed runs with a `failure` stay `Fails`, and `combineLabels` never upgrades.

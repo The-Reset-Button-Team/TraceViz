@@ -143,7 +143,11 @@ export function ForkPopover(props: ForkPopoverProps): ReactElement {
       setError("The fork edit is not valid.");
       return;
     }
-    const question = predictionQuestionFor(edit.kind);
+    const question = predictionQuestionFor(
+      edit.kind,
+      session.pack.id,
+      session.program.id,
+    );
     const outcome = onFork(seq, edit, question, answer);
     setResult(outcome);
     if (outcome.ok) {
@@ -155,7 +159,7 @@ export function ForkPopover(props: ForkPopoverProps): ReactElement {
 
   const question: PredictionQuestion | null =
     mode === "prediction" && kind !== null
-      ? predictionQuestionFor(kind)
+      ? predictionQuestionFor(kind, session.pack.id, session.program.id)
       : null;
 
   return (

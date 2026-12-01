@@ -432,18 +432,26 @@ select.control {
 
 .trust-badge {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-1);
-  height: 32px;
-  max-width: 440px;
-  padding: 0 var(--space-3);
+  min-height: 32px;
+  /* Wide enough that "step k" and the failure reason never truncate; the
+     text wraps to a second line instead. */
+  max-width: 560px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-subtle);
   color: var(--text);
   font-size: var(--text-sm);
-  white-space: nowrap;
-  overflow: hidden;
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+}
+
+.trust-badge > svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .trust-badge[data-tone="success"] {
@@ -465,8 +473,18 @@ select.control {
 }
 
 .trust-badge-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.trust-badge-step {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.trust-badge-reason {
+  white-space: normal;
 }
 
 .workspace {
@@ -554,6 +572,11 @@ select.control {
 
 .cm-editor.cm-focused {
   outline: none;
+}
+
+.cm-editor:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .cm-scroller {
@@ -1377,7 +1400,7 @@ select.control {
   }
 
   .trust-badge {
-    max-width: 152px;
+    max-width: none;
   }
 
   .stage-scroll {

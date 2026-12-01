@@ -3,6 +3,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { AlertTriangle, Check } from "lucide-react";
 import { stateAt } from "../vta";
 import type { State, ValidationResult } from "../vta/types";
+import type { PackTemplate } from "../packs";
 import {
   currentRun,
   divergenceSeq,
@@ -13,7 +14,7 @@ import {
   splitSeq,
   type Session,
 } from "./run-session";
-import { TrustBadge } from "./ui";
+import { TrustBadge, trustLabelText } from "./ui";
 
 export type InspectorProps = {
   readonly session: Session;
@@ -38,14 +39,44 @@ function preview(value: unknown): string {
   }
 }
 
-function stateRows(state: State): Array<{ key: string; value: string }> {
-  return Object.entries(state).map(([key, value]) => {
-    const text = preview(value);
-    return {
+/**
+ * Only semantic state for the current pack template. Alias keys (`arr`,
+ * `queues`, `nextId`) and the second copy of duplicated graph data are hidden
+ * so the inspector shows one honest row per concept.
+ */
+const TEMPLATE_STATE_KEYS: Readonly<Record<PackTemplate, readonly string[]>> = {
+  ArrayRow: ["array", "target", "low", "high", "mid", "found", "sorted", "active"],
+  LinkedList: ["nodes", "head"],
+  StackQueue: ["stack", "queue"],
+  Graph: ["graph", "adjacency", "queue", "visited"],
+};
+
+const GRAPH_ALIASES = new Set(["graph", "adjacency"]);
+
+function stateRows(
+  state: State,
+  template: PackTemplate,
+): Array<{ key: string; value: string }> {
+  const rows: Array<{ key: string; value: string }> = [];
+  let graphSeen = false;
+  for (const key of TEMPLATE_STATE_KEYS[template]) {
+    if (!(key in state)) {
+      continue;
+    }
+    // `graph` and `adjacency` carry the same structure; show one.
+    if (GRAPH_ALIASES.has(key)) {
+      if (graphSeen) {
+        continue;
+      }
+      graphSeen = true;
+    }
+    const text = preview(state[key]);
+    rows.push({
       key,
       value: text.length > 320 ? `${text.slice(0, 319)}…` : text,
-    };
-  });
+    });
+  }
+  return rows;
 }
 
 function ValidationLine(props: {
@@ -72,7 +103,11 @@ export function Inspector(props: InspectorProps): ReactElement {
   const run = currentRun(session);
   const state = stateAt(run, cursor);
   const current = eventForCursor(session, cursor);
-  const rows = stateRows(state);
+  const rows = stateRows(state, session.pack.template);
+  const zeroEvidence =
+    session.source === session.program.source
+      ? "Reference code, edited input"
+      : "Not checked";
   const split = splitSeq(session);
   const divergence = divergenceSeq(session);
 
@@ -141,7 +176,7 @@ export function Inspector(props: InspectorProps): ReactElement {
         <div className="inspector-section">
           <h2 className="inspector-section-title">Trust</h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-            <TrustBadge label={session.label} />
+            <TrustBadge label={session.label} zeroEvidence={zeroEvidence} />
             <TrustBadge label={session.baselineLabel} />
           </div>
         </div>
@@ -227,7 +262,11 @@ export function Inspector(props: InspectorProps): ReactElement {
                       ? "no parent"
                       : `forked at step ${parent.seq + 1}`}
                   </span>
-                  <span className="run-meta">{labelForRun(candidate, session.program)}</span>
+                  <span className="run-meta">
+                    {trustLabelText(
+                      labelForRun(candidate, session.program, session.pack),
+                    )}
+                  </span>
                 </button>
               );
             })}
