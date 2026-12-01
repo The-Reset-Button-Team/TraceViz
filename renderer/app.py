@@ -226,8 +226,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 cache.cleanup_workdir(work)
             return f"/v1/exports/{export_id}.mp4"
 
+        # The export artifact and its job share one id, so clients can poll
+        # the job and download /v1/exports/{id}.mp4 without a second handle.
         job, _created = jobs.submit(
-            task, url_hint=f"/v1/exports/{export_id}.mp4"
+            task,
+            job_id=export_id,
+            url_hint=f"/v1/exports/{export_id}.mp4",
         )
         return JSONResponse(
             {

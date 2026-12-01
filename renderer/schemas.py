@@ -335,7 +335,9 @@ class ExportLane(BaseModel):
     model_config = _MODEL
 
     role: Literal["baseline", "challenger"] | None = None
+    lane: Literal["baseline", "challenger"] | None = None
     runId: Annotated[str, StringConstraints(max_length=200)] | None = None
+    title: Annotated[str, StringConstraints(max_length=200)] | None = None
     keys: list[SegmentKey] = Field(min_length=1, max_length=64)
 
 
@@ -356,6 +358,11 @@ class ExportRequest(BaseModel):
     keys: list[SegmentKey] = Field(default_factory=list, max_length=64)
     chapters: list[ExportChapter] = Field(default_factory=list, max_length=100)
     divergence: CinemaDivergence | None = None
+    # Client metadata from src/cinema/export.ts; presentation only.
+    schemaVersion: str | None = None
+    canvas: CinemaCanvas | None = None
+    theme: Theme | None = None
+    provenance: CinemaProvenance | None = None
 
     @model_validator(mode="after")
     def _at_least_one_lane(self) -> "ExportRequest":
@@ -367,7 +374,15 @@ class ExportRequest(BaseModel):
 
     def normalized_lanes(self) -> list[ExportLane]:
         if self.lanes:
-            return list(self.lanes)
+            return [
+                ExportLane(
+                    role=lane.role or lane.lane or "baseline",
+                    runId=lane.runId,
+                    title=lane.title,
+                    keys=list(lane.keys),
+                )
+                for lane in self.lanes
+            ]
         return [ExportLane(role="baseline", keys=list(self.keys))]
 
 

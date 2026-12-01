@@ -149,3 +149,30 @@ def test_export_keys_become_a_baseline_lane():
     lanes = request.normalized_lanes()
     assert len(lanes) == 1
     assert lanes[0].role == "baseline"
+
+
+def test_render_script_hash_ignores_provenance(make_script):
+    from renderer.schemas import CinemaScript, script_hash
+
+    base = CinemaScript.model_validate(make_script())
+    other = copy.deepcopy(make_script())
+    other["provenance"]["runId"] = "another-run"
+    other["provenance"]["label"] = "Passes checks (50 inputs)"
+    assert script_hash(base) == script_hash(CinemaScript.model_validate(other))
+
+
+def test_export_accepts_client_metadata():
+    from renderer.schemas import ExportRequest
+
+    key = "a" * 64
+    request = ExportRequest.model_validate(
+        {
+            "schemaVersion": "cinema/v1",
+            "lanes": [{"lane": "baseline", "title": "Baseline", "keys": [key]}],
+            "keys": [key],
+            "chapters": [],
+            "canvas": {"width": 1280, "height": 720, "fps": 30},
+            "theme": "light",
+        }
+    )
+    assert request.normalized_lanes()[0].role == "baseline"
