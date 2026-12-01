@@ -16,6 +16,19 @@ export const CINEMA_FPS = 30;
 export const CINEMA_SEGMENT_EVENTS = 10;
 export const CINEMA_SEGMENT_MS = 5_000;
 
+/** Bumped whenever the TS-side script/scene output changes shape. */
+export const CINEMA_RENDERER_VERSION = "traceviz-cinema/1" as const;
+/** Bumped whenever the layout adapter changes. */
+export const CINEMA_LAYOUT_VERSION = "layout/v1" as const;
+/** Fixed 16:9 canvas; the service never chooses its own size. */
+export const CINEMA_CANVAS_WIDTH = 1_280;
+export const CINEMA_CANVAS_HEIGHT = 720;
+/** A lane further than this from the master clock is snapped back. */
+export const CINEMA_DRIFT_RESYNC_MS = 100;
+/** The only speeds the transport offers. */
+export const CINEMA_SPEEDS = [0.5, 1, 1.5, 2] as const;
+export type CinemaSpeed = (typeof CINEMA_SPEEDS)[number];
+
 export type CinemaTheme = "light" | "dark";
 export type CinemaCanvas = {
   readonly width: number;
@@ -28,7 +41,10 @@ export type CinemaEvent = {
   readonly payload: Readonly<Record<string, unknown>>;
 };
 
-/** One semantic step. `startMs` is relative to the segment start. */
+/**
+ * One semantic step. In a CinemaScript `startMs` is absolute from the run
+ * start; segment planners rebase the frames they own to the segment start.
+ */
 export type CinemaFrame = {
   readonly seq: number;
   readonly startMs: number;

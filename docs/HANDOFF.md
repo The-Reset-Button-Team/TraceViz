@@ -694,3 +694,46 @@ _(none yet)_
   `docs/REPO_STATE.md`, and `build:web`/`Dockerfile.web` build the new root app.
 - The second design-review pass was stopped by the user; orchestrator verification is recorded in
   `REVIEW.md`.
+
+# Handoffs
+
+## Phase P1 — cinema core (offline shell)
+
+[from cinema-core -> stage-ui, api-builder]
+
+Built `src/cinema/{script,segments,keys,clock,client,export,telemetry}.ts` plus tests and
+`src/cinema/fixtures.ts`. No app, render, vta, fork, study or other docs were touched; only
+`types.ts` was extended with fixed version/canvas/drift/speed constants.
+
+Contract decisions worth wiring against:
+
+- **Frames/timeline.** `buildCinemaScript` emits `events.length + 1` frames. Frame `seq` is the
+  state after `seq` events and carries `events[seq - 1]`; frame 0 is the initial state with
+  `durationMs = 0`. Frame `startMs` is absolute (script) and equals the start of that frame's
+  transition; segments rebase it. `stateHash = canonicalHashSync(stateAt(run, seq))`.
+- **Segments.** Greedy split at 10 events / 5000 ms. Each segment replays a source frame (state
+  before its first event, rebased to 0) plus its transitions. `segment.startMs` is the global
+  start. `CinemaSegment.key = segmentKey({schema, renderer, template, theme, layout, recipes, fps,
+  width, height, stateBefore, events})`; `stateBefore` is the canonical state hash, so equal
+  prefixes share keys and forks reuse the pre-divergence prefix. `prefetchOrder` coalesces by key.
+- **Manifest event times.** `eventTimesMs` are segment-relative and publish each `seq` exactly
+  once: transitions are frames `startSeq + 1 .. endSeq`; only the first segment also publishes
+  `seq 0`. Clock helpers add `segment.startMs` before mapping.
+- **Clock.** Semantic ms only; inject `ClockScheduler` for tests. `syncTo(observedMs)` returns
+  `{driftMs, resynced}` and snaps when `|drift| > 100 ms` (`CINEMA_DRIFT_RESYNC_MS`). Speeds are
+  exactly 0.5 / 1 / 1.5 / 2; anything else throws `RangeError`.
+- **Client.** `createCinemaClient` injects `fetch`, timeout, poll interval/count and sleep. Health
+  never throws (`{ok, ms, info|error}`); segment/export calls throw `CinemaClientError` with
+  `code: offline | timeout | http | invalid | job_failed | job_cancelled`. `buildManifest(script,
+  segments, baseUrl, {cachedKeys})` creates immutable refs with `/v1/segments/{key}.mp4|.jpg`.
+- **Export.** `exportAvailability` gates on non-empty key + URL (and `requireCached` for offline).
+  `buildExportRequest` throws `CinemaExportError("incomplete")` with `missingKeys`. `downloadExport`
+  takes injectable object-URL/anchor deps; the default is the only DOM touch.
+- **Telemetry.** `createTelemetry()` records the existing `CinemaTelemetryEvent` union, exposes a
+  summary (`ttffMs`, `cacheHits`, `segmentsRequested`, `forkUpdates`/`forkReused`, `driftMs`,
+  `driftEvents`, `droppedFrames`, `exportCount`/`exportMs`/`exportBytes`, health counters),
+  `subscribe`, `toJSON` and `clear`.
+
+Open for later phases: the service must accept the manifest/export shapes above; the Workbench
+must log `first_frame`, cache hits, `fork_update`, `playback_drift`, dropped frames and exports into
+one telemetry instance, and keep the SVG path running when `health()` is offline.
