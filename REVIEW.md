@@ -150,3 +150,66 @@ git diff main..HEAD -- docs/REPO_STATE.md docs/HANDOFF.md REVIEW.md
 npm run test && npm run typecheck && npm run lint
 npm run shoot   # screenshots in .artifacts/screens/
 ```
+
+---
+
+## Cinema addendum — interactive Manim video (P0–P7)
+
+Added after the core rebuild, on the same branch, without changing the trace authority.
+
+### Built
+- **Contract**: `docs/CINEMA.md`, `src/cinema/types.ts` (`CinemaScript`, segments, manifests,
+  jobs, telemetry), feature flags (Cinema on by default, offline fallback).
+- **P1 TS core** (`src/cinema/`): `script.ts` (SceneView/recipe/narration frames from a validated
+  run), `segments.ts` (10 events / 5000 ms), `keys.ts` (content-addressed SHA-256), `clock.ts`
+  (semantic master clock, 0.5/1/1.5/2, 100 ms resync), `client.ts`, `export.ts`, `telemetry.ts`,
+  and tests.
+- **P2/P3 renderer** (`renderer/`): FastAPI service, Pydantic-mirrored CinemaScript, deterministic
+  30 fps timing/recipes, ArrayRow/LinkedList/StackQueue/Graph scenes, Pillow fallback and ManimCE
+  backend (OpenGL/EGL when `CINEMA_GPU=1`), ffmpeg with NVENC→libx264 fallback, content-addressed
+  cache + LRU/TTL/pinning, export stitching/title/chapters/divergence/VTT, 53 pytest tests,
+  `Dockerfile.render`, and a `cinema` compose profile.
+- **P4 UI** (`src/app/CinemaPane.tsx`, `cinema-session.ts`): side-by-side SVG + two video rails,
+  shared play/pause/seek/speed, simultaneous start after first segments, preloaded segment swap,
+  divergence callout/chapter, export buttons (baseline/challenger/side-by-side), captions,
+  offline/queued/rendering/error states, compact tabs, study bar/panel mounting.
+- **P6 study harness** (`src/study/`): local-first consent, 4 arms (`text`, `svg`,
+  `cinema_passive`, `cinema_interactive`), block-8 seeded randomization, pre/post/delayed fixed
+  item bank, pseudonymous event log, JSON/CSV export, metrics; enabled via `VITE_STUDY_MODE` or
+  `?study=1` for local review.
+- **Research** (`docs/research/cinema.md`, novelty N6, evidence note 11): claims, closest prior
+  work, metrics, 4-arm study plan; targets separated from results.
+- **Data-fork fix**: forks now preserve the parent prefix up to the nearest checkpoint (a
+  synthetic `write` at the checkpoint keeps replay/stateAt valid), so Cinema really reuses the
+  rendered prefix instead of rewriting history from seq 0.
+
+### Verified (observed)
+- `corepack pnpm test` — **920 tests, 76 files**; `typecheck`, `lint`, `build:web` green.
+- `python -m pytest -q renderer/tests` — **53 passed**.
+- `docker compose --profile cinema config` — valid.
+- Live end-to-end (Pillow fallback, local service):
+  - side-by-side Cinema online, both rails ready, **playing pair time spread 0.000 s**;
+  - 2× speed applied to both videos;
+  - fork at step 12 → challenger ready, **divergence callout present**, **5/5 pre-fork segment
+    keys reused** in the TS prefix test;
+  - export side-by-side downloaded: `traceviz-cinema-side-by-side.mp4`, **2560×720 H.264,
+    7.5 s**, no console/page errors;
+  - study bar + panel open with consent; screenshots `cinema-online.png`,
+    `cinema-online-fork.png`, `study-panel.png`, `.artifacts/cinema-export.mp4`.
+- Renderer hardware check (by lane): RTX 5070 Ti present; a real `h264_nvenc` probe encoded
+  successfully; Manim itself is not installed locally, so the Pillow backend produced the
+  review videos.
+
+### Cinema limitations
+- ManimCE backend is implemented but **not exercised locally** (Pillow fallback was used); build
+  `Dockerfile.render` with `INSTALL_MANIM=1` to run it. Manim GPU/OpenGL output can vary by driver;
+  pixel goldens are CPU/llvmpipe only.
+- Segment swap can have a boundary frame gap on slow devices; the UI preloads and swaps on frame
+  callbacks, but the dropped-frame metric is the honest check.
+- Data-fork postcondition validation has a documented consequence: the synthetic checkpoint
+  `write` keeps replay valid, but the arrays oracle replays from the edited input, so a what-if
+  fork may not be treated as learner-code evidence. The UI shows "Reference code, edited input".
+- Video is a presenter: the SVG inspector and trust label remain authoritative.
+- Study harness is local-first; central sync to the legacy API is a later adapter.
+- The service cache stores a draw-hash; caches written before the hash fix must be swept.
+- HLS/fMP4 continuous playback is not implemented (per-segment MP4 is the interactive path).
