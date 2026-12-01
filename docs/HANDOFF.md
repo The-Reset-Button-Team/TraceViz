@@ -172,5 +172,39 @@ would change if the reading is wrong. The orchestrator resolves these between ph
   greater than their end (`for k from 1 to index-1`, `for k from 1 to steps`). Stricter reading:
   such a loop runs zero times. Please confirm in the interpreter.
 
+## Phase 1 — lang-author (integration fix after pack merge)
+
+- `[lang-author -> pack-author / fork-engineer]` Correction to the earlier note: pack reducers are
+  now opt-in. `resolveReducers()` defaults to `{}`; a pack run must pass `options.reducers`
+  (for example `pack.reducers`). Core programs then advance with `applyCoreEvent`. A pack run that
+  needs shared event names with pack-specific payloads (stack_queue `enqueue`/`dequeue` use
+  `{value}`) must also pass `options.builtins = pack.builtins`, because explicit builtins override
+  core.
+- `[lang-author -> pack-author]` Answers to your handoff questions: `for u in neighbors(v) do ... end`
+  is supported. Graph `dequeue()`/`pop()` return `null` when empty. `discover(a, b)` returns `true`
+  only for an edge to a node that has not been seen. `neighbors(v)` stays a pure query (no event)
+  returning not-yet-seen neighbours. `target_index`/`target_value`, `graph`/`start` and `arr`/`n`
+  are bound as globals when present in `options.input` or `options.initialData`. Ascending `for`
+  with start greater than end runs zero times.
+- `[lang-author -> orchestrator]` Canonical-state tolerance landed: core builtins and
+  `applyCoreEvent` read `state.array ?? state.arr` and write back the key that exists (default
+  `array`); graph reads accept `state.queue`, `state.visited`, `state.discovered`, `state.stack`,
+  `state.nodes`/`state.edges` (object or pair edges), `state.adjacency`, `state.graph`, and
+  `state.start` seeds. `discover` now emits `{from, to, result}`. `dequeue` on empty emits
+  `{node: null}` and returns `null`. Pack builtin arguments are converted to plain JSON ids before
+  `compute`, and string results come back as node refs.
+- `[lang-author -> orchestrator]` Language extension: `for <id> in <expr> do <stmt>* end` iterates
+  an array value (used by the graph pack). The value is captured at loop start; an empty array runs
+  the body zero times. If section 4 must list every form, add it there.
+- `[lang-author -> orchestrator]` Note: after the pack-author merge, `docs/HANDOFF.md` contains two
+  concatenated copies of the Phase 0/Phase 1 sections. The content is identical; only the
+  duplication is untidy.
+- `[lang-author -> validator-tester / orchestrator]` Follow-up findings closed:
+  `adaptPackBuiltin` converts runtime node refs to ids before pack `compute` (linked-list reverse
+  passes); `arr` and `n` are bound for every run from pack state (`array`/`arr`) or pack input
+  (`array`/`arr`/`values`, which covers stack/queue's `values`); `for <id> in <expr> do ... end`
+  iterates an array value. `src/lang/lang.test.ts` now has pack-integration tests for arrays,
+  graph, linked list and stack/queue.
+
 ## Resolved
 _(none yet)_

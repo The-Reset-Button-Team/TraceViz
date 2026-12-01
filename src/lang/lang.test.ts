@@ -14,6 +14,11 @@ import {
   type RunOptions,
 } from "./index";
 import type { TraceEvent } from "../vta/types";
+import type { Pack, ProgramEntry } from "../packs/types";
+import { arraysPack } from "../packs/arrays";
+import { graphPack } from "../packs/graph";
+import { linkedListPack } from "../packs/linked_list";
+import { stackQueuePack } from "../packs/stack_queue";
 
 function run(source: string, options?: RunOptions): ExecutionResult {
   return executeSource(source, options);
@@ -26,6 +31,14 @@ function types(events: readonly TraceEvent[]): string[] {
 function payloadString(event: TraceEvent, key: string): string {
   const value = event.payload[key];
   return typeof value === "string" ? value : String(value);
+}
+
+function packProgram(pack: Pack, id: string): ProgramEntry {
+  const program = pack.programs.find((entry) => entry.id === id);
+  if (program === undefined) {
+    throw new Error(`pack ${pack.id} has no program ${id}`);
+  }
+  return program;
 }
 
 describe("lexer", () => {
@@ -330,6 +343,151 @@ describe("interpreter: overrides and determinism", () => {
     const second = run(bubbleSortProgram.source, options);
     expect(first.events).toEqual(second.events);
     expect(first.final_state).toEqual(second.final_state);
+  });
+});
+
+describe("pack integration: canonical state", () => {
+  it("runs the arrays bubble program on canonical `array` state", () => {
+    const program = packProgram(arraysPack, "bubble_sort");
+    const input = { array: [5, 2, 4, 1, 3], target: 3 };
+    const result = run(program.source, {
+      input,
+      initialData: arraysPack.initState(input),
+      reducers: arraysPack.reducers,
+      rangeParams: program.rangeParams ?? null,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["array"]).toEqual([1, 2, 3, 4, 5]);
+    expect(types(result.events)).toContain("swap");
+  });
+
+  it("runs the arrays binary search program on canonical state", () => {
+    const program = packProgram(arraysPack, "binary_search");
+    const input = { array: [1, 3, 5, 7, 9], target: 7 };
+    const result = run(program.source, {
+      input,
+      initialData: arraysPack.initState(input),
+      reducers: arraysPack.reducers,
+      rangeParams: program.rangeParams ?? null,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["found"]).toBe(3);
+    expect(types(result.events)).toContain("found");
+  });
+
+  it("runs the graph BFS program with for-in over neighbors", () => {
+    const program = packProgram(graphPack, "graph_bfs");
+    const input = {
+      nodes: ["A", "B", "C", "D"],
+      edges: [
+        ["A", "B"],
+        ["A", "C"],
+        ["B", "D"],
+      ],
+      start: "A",
+    };
+    const result = run(program.source, {
+      input,
+      initialData: graphPack.initState(input),
+      reducers: graphPack.reducers,
+    });
+    expect(result.status).toBe("completed");
+    const enqueued = result.events
+      .filter((event) => event.type === "enqueue")
+      .map((event) => payloadString(event, "node"));
+    expect(enqueued).toEqual(["A", "B", "C", "D"]);
+    const visited = result.events
+      .filter((event) => event.type === "visit")
+      .map((event) => payloadString(event, "node"));
+    expect(visited).toEqual(["A", "B", "C", "D"]);
+  });
+
+  it("runs the linked-list reverse program with pack builtins", () => {
+    const program = packProgram(linkedListPack, "linked_list_reverse");
+    const input = { values: [1, 2, 3], index: 0, value: 9 };
+    const result = run(program.source, {
+      input,
+      initialData: linkedListPack.initState(input),
+      reducers: linkedListPack.reducers,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["head"]).toBe("n2");
+    const nodes = result.final_state["nodes"] as Record<
+      string,
+      { value: number; next: string | null }
+    >;
+    expect(nodes["n2"]?.next).toBe("n1");
+    expect(nodes["n1"]?.next).toBe("n0");
+    expect(nodes["n0"]?.next).toBeNull();
+  });
+
+  it("binds arr and n from pack input for the stack program", () => {
+    const program = packProgram(stackQueuePack, "stack_push_pop");
+    const input = { values: [1, 2, 3] };
+    const result = run(program.source, {
+      input,
+      initialData: stackQueuePack.initState(input),
+      reducers: stackQueuePack.reducers,
+      builtins: stackQueuePack.builtins,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["container"]).toEqual([]);
+    const pushed = result.events
+      .filter((event) => event.type === "push")
+      .map((event) => event.payload["value"]);
+    const popped = result.events
+      .filter((event) => event.type === "pop")
+      .map((event) => event.payload["value"]);
+    expect(pushed).toEqual([1, 2, 3]);
+    expect(popped).toEqual([3, 2, 1]);
+  });
+
+  it("binds arr and n from pack input for the queue program", () => {
+    const program = packProgram(stackQueuePack, "queue_enqueue_dequeue");
+    const input = { values: [1, 2, 3] };
+    const result = run(program.source, {
+      input,
+      initialData: stackQueuePack.initState(input),
+      reducers: stackQueuePack.reducers,
+      builtins: stackQueuePack.builtins,
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["container"]).toEqual([]);
+    const dequeued = result.events
+      .filter((event) => event.type === "dequeue")
+      .map((event) => event.payload["value"]);
+    expect(dequeued).toEqual([1, 2, 3]);
+  });
+
+  it("iterates an array value with for-in and returns null past the end", () => {
+    const source = [
+      "enqueue(start)",
+      "let v = dequeue()",
+      "let count = 0",
+      "for u in neighbors(v) do",
+      "  discover(v, u)",
+      "  enqueue(u)",
+      "  count = count + 1",
+      "end",
+      "arr[0] = count",
+    ].join("\n");
+    const result = run(source, {
+      input: {
+        nodes: ["A", "B", "C"],
+        edges: [
+          ["A", "B"],
+          ["A", "C"],
+        ],
+        start: "A",
+        arr: [0],
+      },
+    });
+    expect(result.status).toBe("completed");
+    expect(result.final_state["arr"]).toEqual([2]);
+    const enqueued = result.events
+      .filter((event) => event.type === "enqueue")
+      .map((event) => payloadString(event, "node"));
+    expect(enqueued).toEqual(["A", "B", "C"]);
   });
 });
 

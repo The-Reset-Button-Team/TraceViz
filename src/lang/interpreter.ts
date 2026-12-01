@@ -98,6 +98,8 @@ export type Task =
   | { k: "return"; line: number }
   | { k: "forSetup"; stmt: number }
   | { k: "forLoop"; stmt: number; current: number; end: number; step: 1 | -1 }
+  | { k: "forInSetup"; stmt: number }
+  | { k: "forInLoop"; stmt: number; items: Value[]; index: number }
   | { k: "whileLoop"; stmt: number }
   | { k: "whileTest"; stmt: number }
   | { k: "ifBranch"; stmt: number };
@@ -182,6 +184,11 @@ function buildInitialWorld(options: RunOptions): State {
   }
   const input: Input = options.input ?? {};
   const world: State = {};
+  // Packs and vta-core use `array`; older inputs and tests use `arr`.
+  const canonicalArray = input["array"];
+  if (Array.isArray(canonicalArray)) {
+    world["array"] = [...canonicalArray];
+  }
   const arr = input["arr"];
   if (Array.isArray(arr)) {
     world["arr"] = [...arr];
@@ -207,10 +214,33 @@ function buildInitialWorld(options: RunOptions): State {
 
 function buildGlobals(world: State, options: RunOptions): Record<string, Value> {
   const globals: Record<string, Value> = {};
-  const arr = world["arr"];
   const input: Input = options.input ?? {};
-  if (Array.isArray(arr)) {
-    globals["n"] = arr.length;
+  const worldArray = Array.isArray(world["array"])
+    ? world["array"]
+    : Array.isArray(world["arr"])
+      ? world["arr"]
+      : null;
+  const inputArray = Array.isArray(input["array"])
+    ? input["array"]
+    : Array.isArray(input["arr"])
+      ? input["arr"]
+      : null;
+  // Stack/queue programs read `arr`/`n` even though their pack state only has a
+  // `container`; input.values is the source list they consume.
+  const values = input["values"];
+  const valuesArray = Array.isArray(values) ? values : null;
+  const array = worldArray ?? inputArray ?? valuesArray;
+  if (array !== null) {
+    globals["n"] = array.length;
+    if (worldArray === null) {
+      const bound: Value[] = [];
+      for (const item of array) {
+        if (isInteger(item)) {
+          bound.push(item);
+        }
+      }
+      globals["arr"] = bound;
+    }
   } else if (isInteger(input["n"])) {
     globals["n"] = input["n"];
   }
@@ -218,12 +248,25 @@ function buildGlobals(world: State, options: RunOptions): Record<string, Value> 
   if (isInteger(target)) {
     globals["target"] = target;
   }
-  const start = startId(world["start"] ?? input["start"]);
+  const graph = world["graph"];
+  const graphStart = isRecord(graph) ? graph["start"] : undefined;
+  const start = startId(world["start"] ?? graphStart ?? input["start"]);
   if (start !== null) {
     globals["start"] = nodeRef(start);
   }
-  if (world["graph"] !== undefined) {
+  if (
+    world["graph"] !== undefined ||
+    Array.isArray(world["nodes"]) ||
+    Array.isArray(world["edges"])
+  ) {
     globals["graph"] = nodeRef("graph");
+  }
+  // Linked-list pack programs read these two input fields by name.
+  if (isInteger(input["index"])) {
+    globals["target_index"] = input["index"];
+  }
+  if (isInteger(input["value"])) {
+    globals["target_value"] = input["value"];
   }
   return globals;
 }
@@ -428,6 +471,12 @@ class InterpreterMachine implements Interpreter {
       case "forLoop":
         this.runForLoop(task, frame);
         return;
+      case "forInSetup":
+        this.runForInSetup(task.stmt, frame);
+        return;
+      case "forInLoop":
+        this.runForInLoop(task, frame);
+        return;
       case "whileLoop": {
         const stmt = stmtOf(this.program, task.stmt);
         if (stmt.kind !== "while") {
@@ -512,6 +561,10 @@ class InterpreterMachine implements Interpreter {
         frame.tasks.push({ k: "forSetup", stmt: stmt.id });
         frame.tasks.push({ k: "eval", expr: stmt.to.id });
         frame.tasks.push({ k: "eval", expr: stmt.from.id });
+        return;
+      case "forIn":
+        frame.tasks.push({ k: "forInSetup", stmt: stmt.id });
+        frame.tasks.push({ k: "eval", expr: stmt.iterable.id });
         return;
       case "while":
         frame.tasks.push({ k: "whileLoop", stmt: stmt.id });
@@ -700,9 +753,20 @@ class InterpreterMachine implements Interpreter {
     );
 
     const local = frame.env[name];
-    const isWorldArray = local === undefined && name === "arr";
+    const worldArrayKey: "array" | "arr" | null = Array.isArray(
+      this.state.world["array"],
+    )
+      ? "array"
+      : Array.isArray(this.state.world["arr"])
+        ? "arr"
+        : null;
+    const isWorldArray =
+      local === undefined && name === "arr" && worldArrayKey !== null;
     if (isWorldArray) {
-      const array = this.state.world["arr"];
+      const array =
+        worldArrayKey === "array"
+          ? this.state.world["array"]
+          : this.state.world["arr"];
       if (!Array.isArray(array)) {
         throw new LangError("type_error", "'arr' is not an array.");
       }
@@ -927,6 +991,59 @@ class InterpreterMachine implements Interpreter {
     frame.tasks.push({ k: "block", block: stmt.body, index: 0 });
   }
 
+  private runForInSetup(stmtId: number, frame: CallFrame): void {
+    const stmt = stmtOf(this.program, stmtId);
+    if (stmt.kind !== "forIn") {
+      throw new Error("internal: forInSetup points at a non-forIn statement");
+    }
+    const value = this.popValue(frame, "the loop collection");
+    if (!isValueArray(value)) {
+      throw new LangError(
+        "type_error",
+        "for ... in needs an array value.",
+      );
+    }
+    if (value.length === 0) {
+      return;
+    }
+    const items = [...value];
+    const first = items[0];
+    if (first === undefined) {
+      return;
+    }
+    frame.env[stmt.varName] = first;
+    frame.tasks.push({
+      k: "forInLoop",
+      stmt: stmtId,
+      items,
+      index: 0,
+    });
+    frame.tasks.push({ k: "block", block: stmt.body, index: 0 });
+  }
+
+  private runForInLoop(
+    task: Extract<Task, { k: "forInLoop" }>,
+    frame: CallFrame,
+  ): void {
+    const stmt = stmtOf(this.program, task.stmt);
+    if (stmt.kind !== "forIn") {
+      throw new Error("internal: forInLoop points at a non-forIn statement");
+    }
+    const next = task.index + 1;
+    const item = task.items[next];
+    if (item === undefined) {
+      return;
+    }
+    frame.env[stmt.varName] = item;
+    frame.tasks.push({
+      k: "forInLoop",
+      stmt: task.stmt,
+      items: task.items,
+      index: next,
+    });
+    frame.tasks.push({ k: "block", block: stmt.body, index: 0 });
+  }
+
   private runForLoop(
     task: Extract<Task, { k: "forLoop" }>,
     frame: CallFrame,
@@ -1051,7 +1168,9 @@ class InterpreterMachine implements Interpreter {
     const limits = state.limits;
     const world = state.world;
 
-    const arr = world["arr"];
+    const arr = Array.isArray(world["array"])
+      ? world["array"]
+      : world["arr"];
     if (Array.isArray(arr) && arr.length > limits.maxArrayLength) {
       this.finishLimit(
         "array_too_long",
@@ -1135,8 +1254,12 @@ function inRange(current: number, end: number, step: 1 | -1): boolean {
 }
 
 function worldArrayValue(world: State): Value[] {
-  const arr = world["arr"];
-  if (!Array.isArray(arr)) {
+  const arr = Array.isArray(world["array"])
+    ? world["array"]
+    : Array.isArray(world["arr"])
+      ? world["arr"]
+      : null;
+  if (arr === null) {
     throw new LangError("type_error", "'arr' is not defined for this run.");
   }
   const out: Value[] = [];

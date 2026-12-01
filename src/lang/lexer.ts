@@ -31,6 +31,7 @@ export const KEYWORDS: ReadonlySet<string> = new Set([
   "let",
   "for",
   "from",
+  "in",
   "to",
   "down",
   "do",

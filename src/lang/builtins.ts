@@ -14,7 +14,7 @@
  */
 
 import type { BuiltinSpec, Reducer } from "../packs/types";
-import { PACKS, allPackBuiltins } from "../packs/registry";
+import { allPackBuiltins } from "../packs/registry";
 import type { EventType, State, TraceEvent } from "../vta/types";
 import { LangError } from "./errors";
 import {
@@ -75,15 +75,43 @@ function numberAt(array: readonly unknown[], index: number, what: string): numbe
   return value;
 }
 
-function stateArray(state: State): readonly unknown[] {
-  const array = state["arr"];
-  if (!Array.isArray(array)) {
-    throw new LangError(
-      "type_error",
-      "This builtin needs an array at state.arr.",
-    );
+type ArrayFieldKey = "array" | "arr";
+
+/**
+ * Packs and vta-core use `array`; the interpreter's fallback world uses `arr`.
+ * Reads accept either. Transitions write back to whichever key is present and
+ * default to the canonical `array` name.
+ */
+function arrayFieldOf(state: State): {
+  key: ArrayFieldKey;
+  values: readonly unknown[];
+} {
+  const canonical = state["array"];
+  if (Array.isArray(canonical)) {
+    return { key: "array", values: canonical as readonly unknown[] };
   }
-  return array as readonly unknown[];
+  const legacy = state["arr"];
+  if (Array.isArray(legacy)) {
+    return { key: "arr", values: legacy as readonly unknown[] };
+  }
+  throw new LangError(
+    "type_error",
+    "This builtin needs an array at state.array (or state.arr).",
+  );
+}
+
+function arrayKeyOf(state: State): ArrayFieldKey | null {
+  if (Array.isArray(state["array"])) {
+    return "array";
+  }
+  if (Array.isArray(state["arr"])) {
+    return "arr";
+  }
+  return null;
+}
+
+function stateArray(state: State): readonly unknown[] {
+  return arrayFieldOf(state).values;
 }
 
 function stateTarget(state: State): number {
@@ -135,56 +163,89 @@ function stringList(value: unknown): string[] {
   return out;
 }
 
-function queueValues(state: State, queueId: string): readonly unknown[] {
-  const queues = state["queues"];
-  if (!isRecord(queues)) {
-    return [];
+/** Canonical graph state uses `queue`; the fallback world uses `queues.q`. */
+function queueValues(state: State): readonly unknown[] {
+  const canonical = state["queue"];
+  if (Array.isArray(canonical)) {
+    return canonical as readonly unknown[];
   }
-  const queue = queues[queueId];
-  return Array.isArray(queue) ? (queue as readonly unknown[]) : [];
+  const queues = state["queues"];
+  if (isRecord(queues)) {
+    const queue = queues["q"];
+    if (Array.isArray(queue)) {
+      return queue as readonly unknown[];
+    }
+  }
+  return [];
 }
 
-function adjacencyOf(state: State): Record<string, string[]> {
-  const graph = state["graph"];
-  if (isRecord(graph) && isRecord(graph["adjacency"])) {
-    const raw = graph["adjacency"];
-    const out: Record<string, string[]> = {};
-    for (const [key, list] of Object.entries(raw)) {
-      out[key] = stringList(list);
-    }
-    return out;
+type Adjacency = Record<string, string[]>;
+
+function normalizeAdjacency(raw: Record<string, unknown>): Adjacency {
+  const out: Adjacency = {};
+  for (const [key, list] of Object.entries(raw)) {
+    out[key] = stringList(list);
   }
-  if (!isRecord(graph)) {
-    throw new LangError(
-      "type_error",
-      "neighbors(v) needs graph data at state.graph.",
-    );
+  return out;
+}
+
+/** Edges appear as `[from, to]` pairs or `{ source, target }` objects. */
+function edgePair(edge: unknown): [string, string] | null {
+  if (Array.isArray(edge) && edge.length >= 2) {
+    const from = idString(edge[0]);
+    const to = idString(edge[1]);
+    return from !== null && to !== null ? [from, to] : null;
   }
-  const out: Record<string, string[]> = {};
-  if (Array.isArray(graph["nodes"])) {
-    for (const node of graph["nodes"]) {
+  if (isRecord(edge)) {
+    const from = idString(edge["source"]);
+    const to = idString(edge["target"]);
+    return from !== null && to !== null ? [from, to] : null;
+  }
+  return null;
+}
+
+function buildAdjacency(nodes: unknown, edges: unknown): Adjacency {
+  const out: Adjacency = {};
+  if (Array.isArray(nodes)) {
+    for (const node of nodes) {
       const id = idString(node);
       if (id !== null) {
         out[id] = [];
       }
     }
   }
-  if (Array.isArray(graph["edges"])) {
-    for (const edge of graph["edges"]) {
-      if (!Array.isArray(edge) || edge.length < 2) {
+  if (Array.isArray(edges)) {
+    for (const edge of edges) {
+      const pair = edgePair(edge);
+      if (pair === null) {
         continue;
       }
-      const from = idString(edge[0]);
-      const to = idString(edge[1]);
-      if (from === null || to === null) {
-        continue;
-      }
-      const list = out[from] ?? [];
-      list.push(to);
-      out[from] = list;
+      const list = out[pair[0]] ?? [];
+      list.push(pair[1]);
+      out[pair[0]] = list;
     }
   }
   return out;
+}
+
+function adjacencyOf(state: State): Adjacency {
+  const graph = state["graph"];
+  if (isRecord(graph)) {
+    if (isRecord(graph["adjacency"])) {
+      return normalizeAdjacency(graph["adjacency"]);
+    }
+    return buildAdjacency(graph["nodes"], graph["edges"]);
+  }
+  if (isRecord(state["adjacency"])) {
+    return normalizeAdjacency(state["adjacency"]);
+  }
+  if (Array.isArray(state["nodes"]) || Array.isArray(state["edges"])) {
+    return buildAdjacency(state["nodes"], state["edges"]);
+  }
+  throw new LangError(
+    "type_error",
+    "neighbors(v) needs graph data (state.graph, state.adjacency, or state.nodes/state.edges).",
+  );
 }
 
 function seenIds(state: State): Set<string> {
@@ -195,12 +256,22 @@ function seenIds(state: State): Set<string> {
   for (const id of stringList(state["discovered"])) {
     seen.add(id);
   }
-  const queues = state["queues"];
-  if (isRecord(queues)) {
-    for (const queue of Object.values(queues)) {
-      for (const id of stringList(queue)) {
-        seen.add(id);
-      }
+  for (const id of stringList(queueValues(state))) {
+    seen.add(id);
+  }
+  for (const id of stringList(state["stack"])) {
+    seen.add(id);
+  }
+  // The seed node is always considered already discovered.
+  const start = idString(state["start"]);
+  if (start !== null) {
+    seen.add(start);
+  }
+  const graph = state["graph"];
+  if (isRecord(graph)) {
+    const graphStart = idString(graph["start"]);
+    if (graphStart !== null) {
+      seen.add(graphStart);
     }
   }
   return seen;
@@ -373,13 +444,12 @@ export const coreBuiltins: readonly RuntimeBuiltin[] = [
     arity: 0,
     eventType: "dequeue",
     compute(state) {
-      const queue = queueValues(state, "q");
+      const queue = queueValues(state);
       const head = queue[0];
       if (head === undefined) {
-        throw new LangError(
-          "empty_dequeue",
-          "dequeue() was called on an empty queue.",
-        );
+        // Graph programs drain with `while v != null`; an empty dequeue is the
+        // termination signal, not an error.
+        return { payload: { node: null }, returnValue: null };
       }
       const value = toRuntimeValue(head, "dequeue()");
       return { payload: { node: payloadValue(value) }, returnValue: value };
@@ -398,10 +468,14 @@ export const coreBuiltins: readonly RuntimeBuiltin[] = [
     name: "discover",
     arity: 2,
     eventType: "discover",
-    compute(_state, args) {
+    compute(state, args) {
       const from = nodeId(args[0], "discover(a, b): a");
       const to = nodeId(args[1], "discover(a, b): b");
-      return { payload: { from, to }, returnValue: null };
+      const targets = adjacencyOf(state)[String(from)] ?? [];
+      // Pack graph programs gate enqueueing on this boolean: true only for an
+      // edge to a node that has not been seen yet.
+      const fresh = targets.includes(String(to)) && !seenIds(state).has(String(to));
+      return { payload: { from, to, result: fresh }, returnValue: fresh };
     },
   },
 ];
@@ -414,7 +488,9 @@ function adaptPackBuiltin(spec: BuiltinSpec): RuntimeBuiltin {
     arity: spec.arity,
     eventType: spec.eventType,
     compute(state, args) {
-      const result = spec.compute(state, args);
+      // Pack builtins speak plain JSON: node refs arrive as ids, not objects.
+      const nativeArgs = args.map((arg) => payloadValue(arg));
+      const result = spec.compute(state, nativeArgs);
       const payload = isRecord(result.payload) ? result.payload : {};
       const returnValue = toRuntimeValue(
         result.returnValue,
@@ -432,7 +508,8 @@ export type BuiltinOverrides = {
 /**
  * Core names win over pack names: packs may add linked-list / stack / queue
  * builtins, but the array and graph vocabulary stays consistent across packs.
- * Explicit `options.builtins` override everything (used by tests and forks).
+ * Explicit `options.builtins` override everything (a pack run should pass its
+ * own builtin list, which is what lets stack/queue use `{value}` payloads).
  */
 export function resolveBuiltins(
   options?: BuiltinOverrides,
@@ -456,17 +533,15 @@ export type ReducerOverrides = {
   readonly reducers?: Partial<Record<EventType, Reducer>>;
 };
 
+/**
+ * Pack reducers are opt-in: by default the interpreter advances its live world
+ * with `applyCoreEvent`. A pack run passes `options.reducers` so its state
+ * shape (whose reducers are the replay truth) is what the world follows.
+ */
 export function resolveReducers(
   options?: ReducerOverrides,
 ): Partial<Record<EventType, Reducer>> {
   const map: Partial<Record<EventType, Reducer>> = {};
-  for (const pack of PACKS) {
-    for (const [type, reducer] of Object.entries(pack.reducers)) {
-      if (reducer !== undefined) {
-        map[type as EventType] = reducer;
-      }
-    }
-  }
   for (const [type, reducer] of Object.entries(options?.reducers ?? {})) {
     if (reducer !== undefined) {
       map[type as EventType] = reducer;
@@ -478,8 +553,18 @@ export function resolveReducers(
 // -------------------------------------------------------- core state updates
 
 function arrayOf(state: State): number[] {
-  const array = state["arr"];
+  const key = arrayKeyOf(state);
+  if (key === null) {
+    return [];
+  }
+  const array = key === "array" ? state["array"] : state["arr"];
   return Array.isArray(array) ? array.map((item) => Number(item)) : [];
+}
+
+function writeArray(state: State, key: ArrayFieldKey, values: number[]): State {
+  return key === "array"
+    ? { ...state, array: values }
+    : { ...state, arr: values };
 }
 
 function payloadInt(payload: Record<string, unknown>, key: string): number | null {
@@ -500,17 +585,20 @@ function appendUnique(list: unknown, id: string | null): string[] {
 }
 
 /**
- * Core fallback transitions. Used only when no pack reducer is registered, so
- * the interpreter's live world stays consistent for subsequent builtins.
- * Always returns a new object; never mutates the input state.
+ * Core fallback transitions. Used when no pack reducer is registered (the
+ * default), so the interpreter's live world stays consistent for subsequent
+ * builtins. Reads and writes accept the canonical `array`/`queue` state names
+ * used by vta-core and the packs, and the legacy `arr`/`queues` names used by
+ * the fallback world. Always returns a new object; never mutates its input.
  */
 export function applyCoreEvent(state: State, event: TraceEvent): State {
   const payload = event.payload;
+  const key = arrayKeyOf(state);
   switch (event.type) {
     case "swap": {
       const i = payloadInt(payload, "i");
       const j = payloadInt(payload, "j");
-      if (i === null || j === null) {
+      if (i === null || j === null || key === null) {
         return state;
       }
       const array = arrayOf(state);
@@ -521,12 +609,12 @@ export function applyCoreEvent(state: State, event: TraceEvent): State {
       }
       array[i] = right;
       array[j] = left;
-      return { ...state, arr: array };
+      return writeArray(state, key, array);
     }
     case "write": {
       const index = payloadInt(payload, "index");
       const value = payloadInt(payload, "new_value");
-      if (index === null || value === null) {
+      if (index === null || value === null || key === null) {
         return state;
       }
       const array = arrayOf(state);
@@ -534,15 +622,24 @@ export function applyCoreEvent(state: State, event: TraceEvent): State {
         return state;
       }
       array[index] = value;
-      return { ...state, arr: array };
+      return writeArray(state, key, array);
     }
     case "mark_sorted": {
       const index = payloadInt(payload, "index");
       if (index === null) {
         return state;
       }
+      if (key === "array") {
+        // Canonical replay stores unique indices in `sorted`.
+        const current = state["sorted"];
+        const sorted = Array.isArray(current) ? current.map((item) => Number(item)) : [];
+        if (sorted.includes(index)) {
+          return state;
+        }
+        return { ...state, sorted: [...sorted, index] };
+      }
       const current = state["sorted"];
-      const sorted = Array.isArray(current) ? [...current] : [];
+      const sorted: unknown[] = Array.isArray(current) ? [...current] : [];
       sorted[index] = true;
       return { ...state, sorted };
     }
@@ -552,34 +649,55 @@ export function applyCoreEvent(state: State, event: TraceEvent): State {
       if (low === null || high === null) {
         return state;
       }
-      return { ...state, range: { low, high } };
+      return key === "array"
+        ? { ...state, low, high }
+        : { ...state, range: { low, high } };
     }
     case "found": {
       const index = payloadInt(payload, "index");
-      return index === null
-        ? state
+      if (index === null) {
+        return state;
+      }
+      return key === "array"
+        ? { ...state, found: index }
         : { ...state, result: { found: true, index } };
     }
     case "not_found":
-      return { ...state, result: { found: false } };
+      return key === "array"
+        ? { ...state, found: null }
+        : { ...state, result: { found: false } };
     case "enqueue": {
       const id = payloadId(payload, "node");
-      const queue = queueValues(state, "q");
-      return {
-        ...state,
-        queues: { ...(isRecord(state["queues"]) ? state["queues"] : {}), q: [...queue, payload["node"]] },
-        discovered: appendUnique(state["discovered"], id),
-      };
+      const nodeValue = payload["node"];
+      const queue = queueValues(state);
+      const queues = state["queues"];
+      const legacyQueue =
+        !Array.isArray(state["queue"]) && isRecord(queues) ? queues : null;
+      const discovered = appendUnique(state["discovered"], id);
+      if (legacyQueue !== null) {
+        return {
+          ...state,
+          queues: { ...legacyQueue, q: [...queue, nodeValue] },
+          discovered,
+        };
+      }
+      return { ...state, queue: [...queue, nodeValue], discovered };
     }
     case "dequeue": {
-      const queue = queueValues(state, "q");
+      const queue = queueValues(state);
       if (queue.length === 0) {
         return state;
       }
-      return {
-        ...state,
-        queues: { ...(isRecord(state["queues"]) ? state["queues"] : {}), q: queue.slice(1) },
-      };
+      const queues = state["queues"];
+      const legacyQueue =
+        !Array.isArray(state["queue"]) && isRecord(queues) ? queues : null;
+      if (legacyQueue !== null) {
+        return {
+          ...state,
+          queues: { ...legacyQueue, q: queue.slice(1) },
+        };
+      }
+      return { ...state, queue: queue.slice(1) };
     }
     case "visit": {
       const id = payloadId(payload, "node");
