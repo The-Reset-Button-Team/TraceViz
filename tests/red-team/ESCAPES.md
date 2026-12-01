@@ -53,9 +53,9 @@ At least **830 distinct attack invocations** (133 test cases + 650 mutants +
 
 | # | Attack input | Why it slipped | Owner | Suggested fix |
 |---|---|---|---|---|
-| E9 | `let __proto__ = 5` then `if __proto__ == 5 …` | `frame.env`/`globals` are plain objects; assigning `__proto__` hits the setter, lookup returns `Object.prototype` | lang-author | Use `Object.create(null)` for `env` and `globals` (or a `Map`), and `Object.hasOwn` in `lookupVar` |
-| E10 | `def __proto__(x) … end` | `this.functions` is a plain object; the duplicate check sees `Object.prototype.__proto__`, so a fresh definition is rejected | lang-author | `Object.hasOwn(this.functions, name)` and a null-prototype function table |
-| E11 | `def constructor(x) … end` | Same plain-object bug via `Object.prototype.constructor` | lang-author | Same as E10 |
+| E9 | `let __proto__ = 5` then `if __proto__ == 5 …` | `frame.env`/`globals` are plain objects; assigning `__proto__` hits the setter, lookup returns `Object.prototype` | lang-author | Fixed: `Object.create(null)` envs/globals and own-property lookup. |
+| E10 | `def __proto__(x) … end` | `this.functions` is a plain object; the duplicate check sees `Object.prototype.__proto__`, so a fresh definition is rejected | lang-author | Fixed: own-property duplicate check and null-prototype function table. |
+| E11 | `def constructor(x) … end` | Same plain-object bug via `Object.prototype.constructor` | lang-author | Fixed: same parser change as E10. |
 
 All 20 hostile programs (infinite loop, 1e12 range, overflow, JS-looking strings,
 unicode, 20k-token line, mutual recursion, deep nesting, …) end cleanly with
@@ -97,7 +97,7 @@ The escapes are in the public `src/vta` / `src/fork` surfaces other consumers us
 |---|---|---|---|---|
 | E24 | Tamper a replay-verified reference run (change `compare.left`), keep `status: "completed"`; `labelRun(run, {reference:true})` returns `Reference` | `labelRun` folds only `run.status` / `run.failure`, not `validateRun` | stage-ui + fork-engineer | Pass validation evidence into `labelRun` (or make the session combine `labelOf` with a validation-derived failure) |
 | E25 | Same tampered run with passing checks → `Passes checks (50 inputs)` | Checks are source-level evidence; the displayed run is never validated | stage-ui + fork-engineer | As E24; attach the run to the checks/label computation |
-| E26 | `labelForRun(tampered, program)` from `src/app/run-session.ts` → `Reference` | It derives “reference” from source text alone | stage-ui | As E24 |
+| E26 | `labelForRun(tampered, program)` from `src/app/run-session.ts` → `Reference` | It derives “reference” from source text alone | stage-ui | Fixed: `labelForRun` resolves the owning pack and folds a `validateRun` failure into the label; `labelOf` does the same for the displayed session. |
 
 Handled trust behaviour: stopped runs stay `Stopped`, errored runs stay `Error`,
 completed runs with a `failure` stay `Fails`, and `combineLabels` never upgrades.

@@ -26,6 +26,7 @@ import {
   createRoot,
   executeRun,
   explainFailure,
+  failureLabel,
   fork,
   labelRun,
   rerun,
@@ -51,13 +52,16 @@ import type {
   Input,
   Run,
   State,
-  TrustLabel,
   ValidationError,
   ValidationResult,
 } from "../vta/types";
 import {
   divergenceQuestion,
-  outcomeQuestion,
+  goalForPack,
+  gradePrediction,
+  questionForEdit,
+  type PredictionAnswer,
+  type PredictionGrade,
   type PredictionQuestion,
 } from "../learn";
 
@@ -77,8 +81,8 @@ export type Session = {
   readonly baseline: Run;
   readonly checks: CheckResult | null;
   readonly checkCache: Readonly<Record<string, CheckResult>>;
-  readonly label: TrustLabel;
-  readonly baselineLabel: TrustLabel;
+  readonly label: string;
+  readonly baselineLabel: string;
   readonly validation: ValidationResult;
   readonly baselineValidation: ValidationResult;
   readonly divergence: Divergence | null;
@@ -209,23 +213,78 @@ function parseErrorOf(source: string): ParseError | null {
   return parsed.ok ? null : parsed.error;
 }
 
+/**
+ * A completed, tampered trace can pass status-only label folding. The
+ * displayed run must never claim Reference/Passes when replay validation
+ * rejects it (red-team E24-E26).
+ */
+function validationAwareLabel(
+  label: string,
+  validation: ValidationResult,
+): string {
+  if (validation.ok) {
+    return label;
+  }
+  if (label !== "Reference" && !label.startsWith("Passes checks")) {
+    return label;
+  }
+  return failureLabel({
+    code: validation.code,
+    seq: validation.seq,
+    expected: validation.expected,
+    actual: validation.actual,
+    message: validation.message,
+  });
+}
+
+function packForProgram(program: ProgramEntry): Pack | undefined {
+  return PACKS.find((pack) =>
+    pack.programs.some(
+      (entry) => entry.id === program.id || entry.source === program.source,
+    ),
+  );
+}
+
 function labelOf(
   run: Run,
   program: ProgramEntry,
   checks: CheckResult | null,
-): TrustLabel {
+  validation: ValidationResult,
+): string {
   const reference = run.program === program.source && run.overrides.length === 0;
   const options: RunLabelOptions = {
     ...(checks === null ? {} : { checks }),
     ...(reference ? { reference: true } : {}),
   };
-  return labelRun(run, options);
+  const base = labelRun(run, options);
+  const labelled = validationAwareLabel(base, validation);
+  if (labelled !== base) {
+    return labelled;
+  }
+  // A data fork of the unchanged reference source has no source-level check
+  // evidence. Say that plainly instead of "Passes checks (0 inputs)".
+  if (checks === null && !reference && run.program === program.source) {
+    return "Reference code, edited input";
+  }
+  if (checks !== null && checks.ok && checks.total === 0) {
+    return "Not checked";
+  }
+  return labelled;
 }
 
-export function labelForRun(run: Run, program: ProgramEntry): TrustLabel {
-  return labelRun(run, {
+export function labelForRun(
+  run: Run,
+  program: ProgramEntry,
+  pack?: Pack,
+): string {
+  const label = labelRun(run, {
     reference: run.program === program.source && run.overrides.length === 0,
   });
+  const resolved = pack ?? packForProgram(program);
+  if (resolved === undefined) {
+    return label;
+  }
+  return validationAwareLabel(label, validationOf(run, resolved));
 }
 
 function failureFor(
@@ -499,6 +558,10 @@ function makeSession(args: {
   const { pack, program, tree, currentId, baseline, checks, statusNote } = args;
   activatePackReplay(pack);
   const challenger = requireRun(tree, currentId);
+  // Validate before labelling: a completed-but-tampered run must not keep a
+  // Reference/Passes claim (red-team E24-E26).
+  const validation = validationOf(challenger, pack);
+  const baselineValidation = validationOf(baseline, pack);
   return {
     pack,
     program,
@@ -510,10 +573,13 @@ function makeSession(args: {
     baseline,
     checks,
     checkCache: args.checkCache,
-    label: labelOf(challenger, program, checks),
-    baselineLabel: labelRun(baseline, { reference: true }),
-    validation: validationOf(challenger, pack),
-    baselineValidation: validationOf(baseline, pack),
+    label: labelOf(challenger, program, checks, validation),
+    baselineLabel: validationAwareLabel(
+      labelRun(baseline, { reference: true }),
+      baselineValidation,
+    ),
+    validation,
+    baselineValidation,
     divergence: compareToBaseline(challenger, baseline),
     parseError: args.parseError,
     failure: failureFor(challenger, checks),
@@ -1071,12 +1137,48 @@ export function decisionTargetFor(
   };
 }
 
-/** The one-line prediction prompt shown before a fork runs. */
-export function predictionQuestionFor(editKind: Edit["kind"]): PredictionQuestion {
+/**
+ * The one-line prediction prompt shown before a fork runs. A data edit asks
+ * the pack's own goal ("Will it still sort?"), not a generic outcome. A
+ * shipped program id resolves more precisely than its pack (binary search asks
+ * the search goal, not the array pack's sort goal).
+ */
+export function predictionQuestionFor(
+  editKind: Edit["kind"],
+  packId: string,
+  programId?: string,
+): PredictionQuestion {
   if (editKind === "data") {
-    return outcomeQuestion("it still finish cleanly");
+    const programGoal = programId === undefined ? "generic" : goalForPack(programId);
+    return questionForEdit(
+      "data",
+      programGoal === "generic" ? goalForPack(packId) : programGoal,
+    );
   }
   return divergenceQuestion();
+}
+
+/**
+ * Grade a fork prediction. Outcome answers are judged by the pack oracle on
+ * the displayed challenger run (`Session.validation`), so "still sort" means
+ * the result really sorts, not merely that the program finished.
+ */
+export function gradeForkPrediction(
+  question: PredictionQuestion,
+  answer: PredictionAnswer,
+  session: Session,
+): PredictionGrade {
+  const challenger = currentRun(session);
+  if (question.kind === "divergence") {
+    return gradePrediction(question, answer, session.baseline, challenger);
+  }
+  const actual = session.validation.ok;
+  return {
+    question,
+    predicted: answer,
+    actual,
+    correct: typeof answer === "boolean" && answer === actual,
+  };
 }
 
 /** Compact one-line input for a failure banner. */

@@ -216,9 +216,8 @@ describe("sandbox: determinism and resume", () => {
 });
 
 describe("sandbox: prototype-shaped identifiers", () => {
-  it.fails("binds and reads an identifier named __proto__", () => {
-    // ESCAPE: frame env and globals are plain objects, so `__proto__`
-    // assignment hits the prototype setter and lookup returns the prototype.
+  it("binds and reads an identifier named __proto__", () => {
+    // Fixed in src/lang/interpreter.ts: null-prototype envs (E9).
     const res = run(
       "let __proto__ = 5\nif __proto__ == 5 then\n  swap(0, 1)\nend",
     );
@@ -226,15 +225,14 @@ describe("sandbox: prototype-shaped identifiers", () => {
     expect(res.events.some((event) => event.type === "swap")).toBe(true);
   });
 
-  it.fails("accepts a function named __proto__", () => {
-    // ESCAPE: the parser's function table is a plain object, so the duplicate
-    // check sees Object.prototype's __proto__ and rejects a fresh definition.
+  it("accepts a function named __proto__", () => {
+    // Fixed in src/lang/parser.ts: own-property duplicate check (E10).
     const parsed = parse("def __proto__(x)\n  return x\nend\n__proto__(1)");
     expect(parsed.ok).toBe(true);
   });
 
-  it.fails("accepts a function named constructor", () => {
-    // ESCAPE: same plain-object duplicate check against Object.prototype.constructor.
+  it("accepts a function named constructor", () => {
+    // Fixed in src/lang/parser.ts: own-property duplicate check (E11).
     const parsed = parse("def constructor(x)\n  return x\nend\nconstructor(1)");
     expect(parsed.ok).toBe(true);
   });

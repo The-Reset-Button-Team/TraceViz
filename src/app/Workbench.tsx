@@ -16,7 +16,6 @@ import { parse } from "../lang";
 import type { ParseError } from "../lang";
 import { canonicalJson } from "../vta";
 import { formatValue } from "../fork";
-import { gradePrediction } from "../learn";
 import type { PredictionAnswer, PredictionQuestion } from "../learn";
 import { LaneStage } from "../render";
 import { GuideBar } from "./GuideBar";
@@ -39,6 +38,7 @@ import {
   eventForCursor,
   exampleInput,
   forkSession,
+  gradeForkPrediction,
   inputTextFor,
   laneEventCount,
   parseInputText,
@@ -367,12 +367,7 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   ): ForkRunOutcome {
     try {
       const next = forkSession(session, seq, edit);
-      const grade = gradePrediction(
-        question,
-        answer,
-        next.baseline,
-        currentRun(next),
-      );
+      const grade = gradeForkPrediction(question, answer, next);
       const divergenceAt = divergenceSeq(next);
       const count = laneEventCount(next);
       const target =
@@ -387,8 +382,8 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       const detail =
         question.kind === "outcome"
           ? grade.actual === true
-            ? "The challenger finished cleanly."
-            : "The challenger did not finish cleanly."
+            ? "The result still passes the reference check."
+            : "The result no longer passes the reference check."
           : typeof grade.actual === "number"
             ? `First divergence is at step ${String(grade.actual + 1)}.`
             : "The lanes stay identical.";
@@ -523,7 +518,14 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           <Play size={14} strokeWidth={1.5} aria-hidden />
           Run
         </Button>
-        <TrustBadge label={session.label} />
+        <TrustBadge
+          label={session.label}
+          zeroEvidence={
+            session.source === session.program.source
+              ? "Reference code, edited input"
+              : "Not checked"
+          }
+        />
 
         <span className="topbar-spacer" />
 
