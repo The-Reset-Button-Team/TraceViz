@@ -6,6 +6,7 @@ TraceScript source + input
   -> validator + oracles (src/vta)        -> run status, failure
   -> run tree, forks, checkpoints (src/fork)
   -> stateAt / scene-diff / lanes (src/render) -> Workbench (src/app)
+  -> cinema script + segment cache (src/cinema) -> Manim render service (optional) -> video
 learn (src/learn): prediction prompt + attempt log
 narration (src/narration): one-line step explanations from the trace
 packs (src/packs) + library (src/library): topics as data; search for the welcome page
@@ -13,7 +14,9 @@ packs (src/packs) + library (src/library): topics as data; search for the welcom
 **Trust boundary.** The interpreter is small and fuzz-tested against plain JS references. Correctness of any run is decided by oracles in `src/vta`, which share no code with the interpreter. Renderer, UI and any future LLM are downstream.
 
 ## Runtime
-Browser only. Interpreter + validator run in a Web Worker so the UI never stutters; step and event limits guarantee termination. No backend, no accounts, no network needed.
+Browser first. Interpreter + validator run in a Web Worker so the UI never stutters; step and event limits guarantee termination. No backend, accounts or network are needed for the SVG Workbench.
+
+**Optional Cinema.** `src/cinema` builds a data-only render script from a validated run (SceneViews + recipes + narration + timings). A self-hosted Python/Manim + ffmpeg service renders **segments** keyed by checkpoint state + events, so a fork reuses the cached prefix and re-renders only the divergent suffix. The video is downstream, never authoritative; the SVG/replay path and the offline app are unchanged when the service is absent. See `docs/CINEMA.md`.
 
 ## Layers
 | Layer | What | Written |
@@ -32,7 +35,9 @@ Stable entity IDs; define-once/instance-many; event->recipe table; transform/opa
 Learner code is data. Own parser and interpreter. No `eval`, `Function`, dynamic import or host access from interpreted code. Hard limits on steps, events, sizes. Nothing from learner code is rendered as HTML.
 
 ## Not in MVP
-LLM-drafted programs (stubbed interface only), accounts, backend, Manim video, trees/OS/DBMS packs, edit-and-continue for code changes.
+LLM-drafted programs (stubbed interface only), accounts, mandatory backend, trees/OS/DBMS packs,
+edit-and-continue for code changes. Manim video is an optional Cinema layer, not required for the
+core Workbench.
 
 ## Welcome flow
 Welcome page (centered input + grouped topic chips) -> `library.search` -> truthful status line -> Workbench with the trust label. Free-text beyond the library requires an LLM and therefore a server proxy (or a learner-supplied key); that is a later phase behind `draftProgram`. LLM output is data (program text + notes), never authority: sandboxed, oracle-gated, labelled `AI-drafted`.
