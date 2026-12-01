@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RECIPES, hasMotion, recipeFor } from "./recipes";
+import { RECIPES, hasMotion, highlightFor, recipeFor } from "./recipes";
 
 describe("recipes", () => {
   it("covers every event in the v1.2 catalogue", () => {
@@ -23,5 +23,12 @@ describe("recipes", () => {
     expect(recipeFor("visit").kind).toBe("pulse");
     expect(recipeFor("set_next").kind).toBe("reassign");
     expect(hasMotion(recipeFor("checkpoint"))).toBe(false);
+  });
+
+  it("maps event operands to highlight states and labels", () => {
+    expect(highlightFor("compare")).toEqual({ state: "compare", label: "compare" });
+    expect(highlightFor("swap")).toEqual({ state: "swap", label: "swap" });
+    expect(highlightFor("write").state).toBe("active");
+    expect(highlightFor(undefined)).toEqual({ state: "active", label: "operand" });
   });
 });

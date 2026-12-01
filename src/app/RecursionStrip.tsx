@@ -98,11 +98,13 @@ export function RecursionStrip(props: RecursionStripProps): ReactElement | null 
     return null;
   }
   const arrayScene: ArrayScene = scene;
-  const origin = { x: 8, y: 24 };
+  // Reserve a top row for the range bracket label; the compact array omits its
+  // own index labels, which otherwise collide with that label.
+  const origin = { x: 8, y: 32 };
   const arrayLayout = layoutFor("ArrayRow", array.length, {
     origin,
     cellSize: 24,
-    gap: 2,
+    gap: 4,
   });
 
   const topFrame = framesWithRanges[framesWithRanges.length - 1];
@@ -121,8 +123,9 @@ export function RecursionStrip(props: RecursionStripProps): ReactElement | null 
       ? array.slice(low, high + 1)
       : [];
 
-  const bufferOrigin = { x: 8, y: 84 };
-  const callOrigin = { x: 8, y: hasRange ? 154 : 68 };
+  const bufferOrigin = { x: 8, y: 104 };
+  // Leave room above the frames for the range row and the call-stack heading.
+  const callOrigin = { x: 8, y: hasRange ? 196 : 116 };
   const frameWidth = framesWithRanges.length * 108 + 8;
   const rangeWidth =
     hasRange && low !== null && high !== null ? (high - low + 1) * 40 + 16 : 0;
@@ -133,7 +136,7 @@ export function RecursionStrip(props: RecursionStripProps): ReactElement | null 
     240,
   );
   const height =
-    framesWithRanges.length > 0 ? (hasRange ? 196 : 110) : hasRange ? 132 : 56;
+    framesWithRanges.length > 0 ? (hasRange ? 240 : 152) : hasRange ? 152 : 72;
 
   return (
     <section className="recursion-panel" aria-label="Call stack and active range">
@@ -162,6 +165,7 @@ export function RecursionStrip(props: RecursionStripProps): ReactElement | null 
           scene={arrayScene}
           layout={arrayLayout}
           reducedMotion={reducedMotion}
+          showIndices={false}
         />
         {hasRange && low !== null && high !== null ? (
           <RangeBracket

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { COLORS, FONT, motionTransition } from "../tokens";
+import { COLORS, FONT, RADIUS, motionTransition } from "../tokens";
 import {
   stateOpacity,
   stateStrokeWidth,
@@ -54,6 +54,7 @@ export function Node(props: NodeProps): React.ReactElement {
       transform={`translate(${x} ${y})`}
       opacity={stateOpacity(state)}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={label}
     >
       {shape === "circle" ? (
@@ -69,7 +70,7 @@ export function Node(props: NodeProps): React.ReactElement {
           y={-height / 2}
           width={width}
           height={height}
-          rx={6}
+          rx={RADIUS / 2}
           fill={COLORS.surface}
           stroke={toneStroke(tone)}
           strokeWidth={strokeWidth}

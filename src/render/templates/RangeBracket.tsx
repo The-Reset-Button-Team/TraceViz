@@ -52,6 +52,7 @@ export function RangeBracket(props: RangeBracketProps): React.ReactElement | nul
       data-range={`${low}..${high}`}
       data-state={state}
       style={{ transition: motionTransition(reducedMotion) }}
+      role="img"
       aria-label={label ?? `range ${low} to ${high}`}
     >
       <path

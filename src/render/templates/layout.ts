@@ -19,6 +19,8 @@ export type Layout = {
   readonly kind: TemplateKind;
   readonly width: number;
   readonly height: number;
+  /** Scene origin the layout was built at (used to centre empty containers). */
+  readonly origin: Point;
   /** Element centres in order. */
   readonly slots: readonly Point[];
   /** Anchor map keyed by the layout's default entity ids. */
@@ -34,7 +36,7 @@ const NODE_HEIGHT = 36;
 const NODE_GAP = 40;
 const STACK_WIDTH = 80;
 const STACK_HEIGHT = 28;
-const STACK_GAP = 6;
+const STACK_GAP = 8;
 const QUEUE_WIDTH = 64;
 const QUEUE_HEIGHT = 32;
 const QUEUE_GAP = 8;
@@ -93,6 +95,7 @@ function arrayRow(size: number, options: LayoutOptions): Layout {
     kind: "ArrayRow",
     width,
     height: cell,
+    origin,
     slots,
     positions: positionsFrom(entityIds, slots),
     entityIds,
@@ -103,7 +106,6 @@ function arrayRow(size: number, options: LayoutOptions): Layout {
 function linkedList(size: number, options: LayoutOptions): Layout {
   const width = options.cellSize ?? NODE_WIDTH;
   const height = options.gap ?? NODE_HEIGHT;
-  const gap = CELL_GAP;
   const pitch = width + NODE_GAP;
   const origin = options.origin ?? ORIGIN;
   const slots: Point[] = [];
@@ -112,11 +114,14 @@ function linkedList(size: number, options: LayoutOptions): Layout {
     slots.push({ x: origin.x + width / 2 + i * pitch, y: origin.y + height / 2 });
     entityIds.push(makeEntityId("node", i));
   }
-  const total = size === 0 ? 0 : size * width + (size - 1) * gap;
+  // Slots advance by NODE_GAP; the bounds must use the same pitch or the last
+  // node is clipped by `width`.
+  const total = size === 0 ? 0 : size * width + (size - 1) * NODE_GAP;
   return {
     kind: "LinkedList",
     width: total,
     height,
+    origin,
     slots,
     positions: positionsFrom(entityIds, slots),
     entityIds,
@@ -146,6 +151,7 @@ function stackQueue(size: number, options: LayoutOptions): Layout {
       kind: "StackQueue",
       width: total,
       height,
+      origin,
       slots,
       positions: positionsFrom(entityIds, slots),
       entityIds,
@@ -168,6 +174,7 @@ function stackQueue(size: number, options: LayoutOptions): Layout {
     kind: "StackQueue",
     width,
     height: total,
+    origin,
     slots,
     positions: positionsFrom(entityIds, slots),
     entityIds,
@@ -198,6 +205,7 @@ function graph(size: number, options: LayoutOptions): Layout {
     kind: "Graph",
     width: size === 0 ? 0 : radius * 2,
     height: size === 0 ? 0 : radius * 2,
+    origin,
     slots,
     positions: positionsFrom(entityIds, slots),
     entityIds,

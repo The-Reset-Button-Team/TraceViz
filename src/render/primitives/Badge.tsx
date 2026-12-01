@@ -28,6 +28,7 @@ export function Badge(props: BadgeProps): React.ReactElement {
       data-primitive="Badge"
       data-tone={tone}
       transform={`translate(${x - width / 2} ${y - height / 2})`}
+      role="img"
       aria-label={ariaLabel ?? text}
     >
       <rect

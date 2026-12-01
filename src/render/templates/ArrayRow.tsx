@@ -10,6 +10,8 @@ export type ArrayRowProps = {
   scene: ArrayScene;
   layout: Layout;
   reducedMotion?: boolean | undefined;
+  /** Hide the above-cell index labels (used by the compact recursion strip). */
+  showIndices?: boolean | undefined;
 };
 
 /**
@@ -17,7 +19,7 @@ export type ArrayRowProps = {
  * value changes and swaps; only transform/opacity move.
  */
 function ArrayRowImpl(props: ArrayRowProps): React.ReactElement {
-  const { scene, layout, reducedMotion } = props;
+  const { scene, layout, reducedMotion, showIndices = true } = props;
   const positions: Record<EntityId, { x: number; y: number }> = {};
   const halfWidth = layout.item.width / 2;
 
@@ -46,7 +48,7 @@ function ArrayRowImpl(props: ArrayRowProps): React.ReactElement {
             width={layout.item.width}
             height={layout.item.height}
             value={item.value}
-            index={item.index}
+            index={showIndices ? item.index : undefined}
             state={item.state}
             reducedMotion={reducedMotion}
           />
