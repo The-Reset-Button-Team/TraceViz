@@ -157,6 +157,15 @@ export type ExecutionResult = InterpreterResult & {
 
 const MAIN_FN = "<main>";
 
+/**
+ * Variable and function tables are null-prototype objects so identifiers such
+ * as `__proto__` and `constructor` are plain own properties, never links to
+ * `Object.prototype` (red-team E9-E11).
+ */
+function emptyEnv(): Record<string, Value> {
+  return Object.create(null) as Record<string, Value>;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -213,7 +222,7 @@ function buildInitialWorld(options: RunOptions): State {
 }
 
 function buildGlobals(world: State, options: RunOptions): Record<string, Value> {
-  const globals: Record<string, Value> = {};
+  const globals: Record<string, Value> = emptyEnv();
   const input: Input = options.input ?? {};
   const worldArray = Array.isArray(world["array"])
     ? world["array"]
@@ -271,12 +280,28 @@ function buildGlobals(world: State, options: RunOptions): Record<string, Value> 
   return globals;
 }
 
+/** JSON serialization strips the null prototype; rebuild it on resume. */
+function restoreNullProtoEnvs(state: InterpreterState): InterpreterState {
+  const globals = emptyEnv();
+  for (const key of Object.keys(state.globals)) {
+    globals[key] = state.globals[key] as Value;
+  }
+  const frames = state.frames.map((frame) => {
+    const env = emptyEnv();
+    for (const key of Object.keys(frame.env)) {
+      env[key] = frame.env[key] as Value;
+    }
+    return { ...frame, env };
+  });
+  return { ...state, globals, frames };
+}
+
 function mainFrame(): CallFrame {
   return {
     fn: MAIN_FN,
     depth: 0,
     args: [],
-    env: {},
+    env: emptyEnv(),
     tasks: [{ k: "block", block: 0, index: 0 }],
     values: [],
     line: 1,
@@ -354,7 +379,7 @@ class InterpreterMachine implements Interpreter {
       program,
       resolveBuiltins(options),
       resolveReducers(options),
-      cloneJson(state),
+      restoreNullProtoEnvs(cloneJson(state)),
     );
   }
 
@@ -752,7 +777,6 @@ class InterpreterMachine implements Interpreter {
       "an index must be an integer",
     );
 
-    const local = frame.env[name];
     const worldArrayKey: "array" | "arr" | null = Array.isArray(
       this.state.world["array"],
     )
@@ -761,7 +785,7 @@ class InterpreterMachine implements Interpreter {
         ? "arr"
         : null;
     const isWorldArray =
-      local === undefined && name === "arr" && worldArrayKey !== null;
+      !Object.hasOwn(frame.env, name) && name === "arr" && worldArrayKey !== null;
     if (isWorldArray) {
       const array =
         worldArrayKey === "array"
@@ -817,7 +841,7 @@ class InterpreterMachine implements Interpreter {
 
     const fn = this.program.functions[task.name];
     if (fn !== undefined) {
-      this.callUserFunction(frame, fn, args, task.line);
+      this.callUserFunction(fn, args, task.line);
       return;
     }
     const builtin = this.builtins.get(task.name);
@@ -861,7 +885,6 @@ class InterpreterMachine implements Interpreter {
   }
 
   private callUserFunction(
-    caller: CallFrame,
     fn: FunctionDef,
     args: Value[],
     line: number,
@@ -874,15 +897,17 @@ class InterpreterMachine implements Interpreter {
         )}.`,
       );
     }
-    const depth = caller.depth + 1;
-    if (depth > this.state.limits.maxCallDepth) {
+    // The contract counts user frames only: the first user call is depth 0 and
+    // `depth` equals `call_stack.length` before the push (red-team E13/E14).
+    const depth = this.state.frames.length - 1;
+    if (depth >= this.state.limits.maxCallDepth) {
       this.finishLimit(
         "call_depth",
         `Call depth limit of ${String(this.state.limits.maxCallDepth)} reached.`,
       );
       return;
     }
-    const env: Record<string, Value> = {};
+    const env: Record<string, Value> = emptyEnv();
     for (let index = 0; index < fn.params.length; index += 1) {
       const param = fn.params[index];
       const arg = args[index];
@@ -1095,13 +1120,11 @@ class InterpreterMachine implements Interpreter {
   }
 
   private lookupVar(frame: CallFrame, name: string): Value {
-    const local = frame.env[name];
-    if (local !== undefined) {
-      return local;
+    if (Object.hasOwn(frame.env, name)) {
+      return frame.env[name] as Value;
     }
-    const global = this.state.globals[name];
-    if (global !== undefined) {
-      return global;
+    if (Object.hasOwn(this.state.globals, name)) {
+      return this.state.globals[name] as Value;
     }
     if (name === "arr") {
       return worldArrayValue(this.state.world);
@@ -1306,7 +1329,7 @@ export function executeSource(
       status: "error",
       world,
       initialState: world,
-      globals: {},
+      globals: emptyEnv(),
       frames: [],
       events: [],
       steps: 0,
