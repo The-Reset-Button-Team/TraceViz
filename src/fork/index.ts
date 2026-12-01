@@ -17,21 +17,27 @@ export {
   rerun,
 } from "./tree";
 
-export type { ReferenceProgram } from "./baseline";
+export type { BaselineLanes, ReferenceProgram } from "./baseline";
 export {
   baselineDivergence,
   baselineInput,
+  baselineLanes,
   baselineRun,
   compareToBaseline,
   effectiveInput,
+  isDataFork,
+  preEditBaseline,
   referenceProgramFor,
 } from "./baseline";
 
 export type { ExplainedFailure, FailureLike } from "./explain";
 export {
+  explainCheckFailure,
   explainFailure,
   explainSentence,
+  formatCheckInput,
   formatValue,
+  humanStep,
   reasonFor,
 } from "./explain";
 
@@ -48,6 +54,7 @@ export { CHECK_INPUT_COUNT, checkRun, runChecks } from "./checks";
 
 export type { LabelEvidence, RunLabelOptions } from "./labels";
 export {
+  NOT_CHECKED,
   checksLabel,
   combineLabels,
   errorLabel,
@@ -55,5 +62,6 @@ export {
   labelFor,
   labelRun,
   limitLabel,
+  notCheckedLabel,
   referenceLabel,
 } from "./labels";

@@ -603,3 +603,54 @@ _(none yet)_
   call depth and return unwind order, plus prototype-shaped identifiers and a serialize/resume
   round trip. All 20 hostile sandbox programs still end `completed`/`error`/`limit` with no throw
   and no global or prototype pollution.
+## Phase 5 — fork-engineer design fixes
+
+- `[fork-engineer -> validator-tester / orchestrator]` Pinned-branch cap resolved (red-team E12,
+  and the open Phase 2 question above): `fork` never drops the run it just added. Pruning prefers
+  leaves among the unpinned branches excluding the new run; if every other live branch is pinned
+  the cap is exceeded (5 live branches with 4 pinned), and all pinned runs survive. The four-branch
+  cap still holds whenever at least one other branch is prunable.
+
+- `[fork-engineer -> stage-ui]` Zero-evidence labels: `labelRun(run)` with no reference/check
+  evidence now returns the neutral `Not checked` (and `checksLabel` maps a 0-input success to the
+  same). It is never success evidence. `TrustLabel` in `src/vta/types.ts` does not yet list this
+  member, so `src/fork/labels.ts` casts until vta-core widens the union. `combineLabels` treats
+  `Not checked` as an identity rank: it never upgrades or downgrades another label, so the
+  never-upgrade rule is unchanged.
+
+- `[fork-engineer -> stage-ui / vta-core]` Human step rendering: verdict sequences stay 0-based
+  everywhere in the contract (`ValidationError.seq`, `Failure.seq`, event `seq`). Only display
+  shifts: `explainFailure().step`, `explainFailure().sentence`, `failureLabel` and `checksLabel`
+  now render `seq + 1`. When a failure carries `input` (a `runChecks` failure), the sentence reads
+  `On check input <values>, step <n>: <reason>.`; `explainCheckFailure(check)` attaches the input
+  from a `CheckFailure`, and `formatCheckInput` is exported for callers that render it directly.
+  `src/app/run-session.ts` should switch its `failureFor` call to `explainCheckFailure` for the
+  check-input form.
+
+- `[fork-engineer -> stage-ui / vta-core]` Validation evidence in labels (red-team E24/E25):
+  `RunLabelOptions.validation` and the `LabelEvidence` `{ kind: "validation" }` member are new.
+  A failed `validateRun` result folds in at `Fails` rank, so a tampered replay-invalid trace can no
+  longer stay `Reference` or `Passes checks`. A passing validation adds no evidence. Stage-ui's
+  `labelOf`/`labelForRun` should pass the run's `validationOf(run)` result (E26 remains stage-ui).
+  `combineLabels` is unchanged and still never upgrades.
+
+- `[fork-engineer -> stage-ui]` Checks now carry pack execution options (red-team E18-E23):
+  `runChecks` builds `executeRun` options with `pack.builtins`, `pack.reducers`, the resolved algo,
+  range params and limits, and validates with the same reducers plus limits. `executeRun` already
+  takes `initState` from `options.pack`, so checks no longer need a stage-ui workaround. Sorting
+  program ids (`bubble_sort`, `insertion_sort`, `merge_sort`, `quick_sort`) get the deterministic
+  per-seed Fisher-Yates shuffle ported from the Workbench, so a compare-only sort cannot pass 50
+  already-sorted generator inputs. `CheckResult` shape is unchanged. Remaining reference-program
+  failures through `runChecks` are the separate vta-core/pack-author escapes: E13 call depth
+  (merge/quick) and E15-E17 shared payload schema (stack/queue, graph).
+
+- `[fork-engineer -> stage-ui]` baselineRun/compareToBaseline contract (handoff #5). The contract
+  baseline (spec section 1) is still `baselineRun(challenger, reference)` = the reference program on
+  the challenger's effective input after data edits. For a data fork the useful display lane is the
+  parent before the edit. `baselineLanes(challenger, reference, options, parent)` returns both:
+  `{ reference, previous }`, where `previous` is `preEditBaseline(challenger, parent)` (the parent
+  when the challenger carries a data override, else `null`). `compareToBaseline` is
+  baseline-agnostic: pass either `lanes.reference` or `lanes.previous`. Existing `baselineRun` /
+  `compareToBaseline` signatures and behaviour are unchanged, so Stage UI can replace its manual
+  `edit.kind === "data" ? parent : baselineRun(...)` branch with `baselineLanes(...).previous ??
+  lanes.reference`.

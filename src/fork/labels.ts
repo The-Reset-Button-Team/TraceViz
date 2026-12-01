@@ -11,14 +11,15 @@
  * and `labelRun` folds a run's own error/failure into any stronger evidence.
  */
 
-import type { Run, TrustLabel } from "../vta/types";
+import type { Run, TrustLabel, ValidationResult } from "../vta/types";
 import type { CheckResult } from "./checks";
-import { reasonFor, type FailureLike } from "./explain";
+import { humanStep, reasonFor, type FailureLike } from "./explain";
 
 export type LabelEvidence =
   | { readonly kind: "reference" }
   | { readonly kind: "checks"; readonly result: CheckResult }
   | { readonly kind: "failure"; readonly failure: FailureLike }
+  | { readonly kind: "validation"; readonly result: ValidationResult }
   | { readonly kind: "error"; readonly message: string }
   | { readonly kind: "limit" };
 
@@ -30,12 +31,34 @@ const LABEL_RANK: Readonly<Record<string, number>> = {
   "Stopped": 4,
 };
 
+/**
+ * Neutral rank: "Not checked" makes no claim, so it is an identity for
+ * `combineLabels` and can never upgrade a stronger or weaker label.
+ */
+const NEUTRAL_RANK = -1;
+
 function rank(label: TrustLabel): number {
+  if (label === NOT_CHECKED) {
+    return NEUTRAL_RANK;
+  }
   const head = label.split(":")[0] ?? label;
   if (head.startsWith("Passes checks")) {
     return 1;
   }
   return LABEL_RANK[head] ?? LABEL_RANK[label] ?? 2;
+}
+
+/**
+ * Honest label for a clean run with no reference/check evidence. It is not
+ * success evidence and must never read as "Passes checks (0 inputs)".
+ *
+ * `TrustLabel` in src/vta/types.ts does not list this neutral member yet; the
+ * cast keeps the public signature stable until vta-core widens the union.
+ */
+export const NOT_CHECKED = "Not checked" as unknown as TrustLabel;
+
+export function notCheckedLabel(): TrustLabel {
+  return NOT_CHECKED;
 }
 
 export function referenceLabel(): TrustLabel {
@@ -44,7 +67,9 @@ export function referenceLabel(): TrustLabel {
 
 export function checksLabel(result: CheckResult): TrustLabel {
   if (result.ok) {
-    return `Passes checks (${result.total} inputs)`;
+    return result.total === 0
+      ? notCheckedLabel()
+      : `Passes checks (${result.total} inputs)`;
   }
   if (result.kind === "limit") {
     return "Stopped: step limit";
@@ -52,12 +77,11 @@ export function checksLabel(result: CheckResult): TrustLabel {
   if (result.kind === "error") {
     return `Error: ${result.error.message}`;
   }
-  const step = result.error.seq ?? 0;
-  return `Fails: ${reasonFor(result.error)} @ step ${step}`;
+  return failureLabel(result.error);
 }
 
 export function failureLabel(failure: FailureLike): TrustLabel {
-  const step = failure.seq ?? 0;
+  const step = humanStep(failure.seq);
   return `Fails: ${reasonFor(failure)} @ step ${step}`;
 }
 
@@ -77,6 +101,10 @@ export function labelFor(evidence: LabelEvidence): TrustLabel {
       return checksLabel(evidence.result);
     case "failure":
       return failureLabel(evidence.failure);
+    case "validation":
+      return evidence.result.ok
+        ? notCheckedLabel()
+        : failureLabel(evidence.result);
     case "error":
       return errorLabel(evidence.message);
     case "limit":
@@ -94,11 +122,17 @@ export type RunLabelOptions = {
   readonly reference?: boolean;
   /** Evidence from a 50-input check run. */
   readonly checks?: CheckResult;
+  /**
+   * Replay validation of the displayed run. A tampered trace can keep
+   * `status: "completed"`, so validation failure must downgrade the label.
+   */
+  readonly validation?: ValidationResult;
 };
 
 /**
- * Label a run from its own status/failure plus optional reference/check
- * evidence. A failed run can never be labelled `Reference` or `Passes checks`.
+ * Label a run from its own status/failure plus optional reference/check/
+ * validation evidence. A failed run can never be labelled `Reference` or
+ * `Passes checks`.
  */
 export function labelRun(
   run: Run,
@@ -115,6 +149,9 @@ export function labelRun(
   } else if (run.failure !== undefined) {
     evidence.push({ kind: "failure", failure: run.failure });
   }
+  if (options.validation !== undefined && !options.validation.ok) {
+    evidence.push({ kind: "validation", result: options.validation });
+  }
   if (options.checks !== undefined) {
     evidence.push({ kind: "checks", result: options.checks });
   }
@@ -123,8 +160,8 @@ export function labelRun(
   }
 
   if (evidence.length === 0) {
-    // A clean run with no check evidence: weakest honest claim is "0 inputs".
-    return checksLabel({ ok: true, passes: 0, total: 0 });
+    // A clean run with no check evidence makes no success claim at all.
+    return notCheckedLabel();
   }
   const [first, ...rest] = evidence;
   return rest.reduce<TrustLabel>(

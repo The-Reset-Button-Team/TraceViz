@@ -454,7 +454,7 @@ describe("fork engine (Phase 2)", () => {
     expect(errorLabel("boom")).toBe("Error: boom");
     expect(limitLabel()).toBe("Stopped: step limit");
     expect(failureLabel({ code: "not_sorted", seq: 7 })).toMatch(
-      /^Fails: .+ @ step 7$/,
+      /^Fails: .+ @ step 8$/,
     );
 
     // combineLabels keeps the weaker label in either argument order.
@@ -507,7 +507,7 @@ describe("fork engine (Phase 2)", () => {
       message: "the final array is not sorted",
     };
     expect(labelRun(failed, { reference: true })).toMatch(
-      /^Fails: .+ @ step 7$/,
+      /^Fails: .+ @ step 8$/,
     );
     expect(labelRun(failed, { checks: passing })).toMatch(/^Fails: /);
   });
@@ -572,9 +572,9 @@ describe("fork checks and explanations", () => {
     const once = explainFailure(failure);
     const twice = explainFailure(failure);
 
-    expect(once.step).toBe(31);
+    expect(once.step).toBe(32);
     expect(once.sentence).toBe(twice.sentence);
-    expect(once.sentence).toMatch(/^Step 31: .+\.$/);
+    expect(once.sentence).toMatch(/^Step 32: .+\.$/);
     expect(once.reason.startsWith("Step")).toBe(false);
     expect(explainSentence(failure)).toBe(once.sentence);
 

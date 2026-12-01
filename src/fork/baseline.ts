@@ -75,7 +75,61 @@ export function baselineRun(
   return executeRun(normalized.program, input, { ...runOptions, algo });
 }
 
-/** First event (type or payload) where the challenger leaves the baseline. */
+/**
+ * True when the challenger carries at least one data edit. Such a run changed
+ * the premise; its parent (the pre-edit run) is the useful comparison lane.
+ */
+export function isDataFork(run: Run): boolean {
+  return run.overrides.some((override) => override.kind === "data");
+}
+
+/**
+ * The pre-edit run to display for a data fork: its parent when the challenger
+ * has a data override, otherwise `null`. Decision/code forks have no pre-edit
+ * lane.
+ */
+export function preEditBaseline(
+  challenger: Run,
+  parent: Run | undefined,
+): Run | null {
+  return parent !== undefined && isDataFork(challenger) ? parent : null;
+}
+
+/** Both baselines a caller may expose for one challenger run. */
+export type BaselineLanes = {
+  /**
+   * Contract baseline (spec section 1): the reference program run on the
+   * challenger's effective input, after any data edit.
+   */
+  readonly reference: Run;
+  /**
+   * Pre-edit baseline: the parent run before a data edit. `null` for
+   * decision/code forks and for roots.
+   */
+  readonly previous: Run | null;
+};
+
+/**
+ * Build both baselines at once. For a data fork, show `previous` to make the
+ * edit visible, while `reference` remains the contract lane. Both are plain
+ * `Run`s, so `compareToBaseline(challenger, lane)` accepts either.
+ */
+export function baselineLanes(
+  challenger: Run,
+  reference: ReferenceProgram,
+  options: ForkRunOptions = {},
+  parent?: Run,
+): BaselineLanes {
+  return {
+    reference: baselineRun(challenger, reference, options),
+    previous: preEditBaseline(challenger, parent),
+  };
+}
+
+/**
+ * First event (type or payload) where the challenger leaves `baseline`.
+ * Baseline-agnostic: pass the contract reference lane or the pre-edit lane.
+ */
 export function compareToBaseline(
   challenger: Run,
   baseline: Run,

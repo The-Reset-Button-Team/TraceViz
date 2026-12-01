@@ -435,16 +435,25 @@ function addRun(tree: RunTree, run: Run, setup: RunSetup): RunTree {
   const order = tree.order.includes(run.id)
     ? [...tree.order]
     : [...tree.order, run.id];
-  return prune({
-    runs,
-    rootId: tree.rootId,
-    pinned: tree.pinned,
-    order,
-    setups,
-  });
+  return prune(
+    {
+      runs,
+      rootId: tree.rootId,
+      pinned: tree.pinned,
+      order,
+      setups,
+    },
+    run.id,
+  );
 }
 
-function prune(tree: RunTree): RunTree {
+/**
+ * Enforce the live-branch cap. `keep` is the run just added: it is pruned only
+ * when another unpinned branch can go instead, so a successful fork never
+ * silently returns a tree without its new run. When every other live branch is
+ * pinned the cap is exceeded rather than dropping the new branch (E12).
+ */
+function prune(tree: RunTree, keep?: string): RunTree {
   const runs: Record<string, Run> = { ...tree.runs };
   const setups: Record<string, RunSetup> = { ...tree.setups };
   let order = [...tree.order];
@@ -459,14 +468,17 @@ function prune(tree: RunTree): RunTree {
         parents.add(run.parent.runId);
       }
     }
-    const live = liveBranches();
+    const prunable = liveBranches().filter(
+      (id) => !pinned.has(id) && id !== keep,
+    );
     // Prefer leaves so pruning never orphans a surviving child.
-    let victim = live.find((id) => !pinned.has(id) && !parents.has(id));
+    let victim = prunable.find((id) => !parents.has(id));
     if (victim === undefined) {
-      victim = live.find((id) => !pinned.has(id));
+      victim = prunable[0];
     }
     if (victim === undefined) {
-      break; // everything left is pinned
+      // Everything else is pinned: keep the new run and exceed the cap.
+      break;
     }
     delete runs[victim];
     delete setups[victim];
