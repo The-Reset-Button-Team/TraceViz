@@ -1,0 +1,814 @@
+import { useEffect, useState } from "react";
+import type { ReactElement } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  Code2,
+  GitBranch,
+  HelpCircle,
+  Moon,
+  PanelRight,
+  Play,
+  RotateCcw,
+  Sun,
+  X,
+} from "lucide-react";
+import { parse } from "../lang";
+import type { ParseError } from "../lang";
+import { canonicalJson } from "../vta";
+import { formatValue } from "../fork";
+import { gradePrediction } from "../learn";
+import type { PredictionAnswer, PredictionQuestion } from "../learn";
+import { LaneStage } from "../render";
+import { GuideBar } from "./GuideBar";
+import { HelpDialog } from "./HelpDialog";
+import { Inspector } from "./Inspector";
+import { NarrationBar } from "./NarrationBar";
+import { RecursionStrip } from "./RecursionStrip";
+import { Timeline } from "./Timeline";
+import { CodeEditor } from "./CodeEditor";
+import { ForkPopover } from "./ForkPopover";
+import type { ForkRunOutcome } from "./ForkPopover";
+import { Button, IconButton, TrustBadge } from "./ui";
+import { useCompactLayout, usePrefersReducedMotion } from "./hooks";
+import {
+  allProgramChoices,
+  compactInput,
+  createSession,
+  currentRun,
+  divergenceSeq,
+  eventForCursor,
+  exampleInput,
+  forkSession,
+  inputTextFor,
+  laneEventCount,
+  parseInputText,
+  runSource,
+  selectRun as selectRunSession,
+  splitSeq,
+  withInput,
+  type Session,
+} from "./run-session";
+import type { Theme } from "./theme";
+
+export type WorkbenchProps = {
+  readonly initialPackId: string;
+  readonly initialProgramId: string;
+  readonly initialNote: string;
+  readonly theme: Theme;
+  readonly onToggleTheme: () => void;
+  readonly onBack: () => void;
+};
+
+type GuideProgress = { run: boolean; fork: boolean; edit: boolean };
+
+const GUIDE_KEY = "traceviz.guide.dismissed";
+
+type ChoiceGroup = {
+  readonly packId: string;
+  readonly packTitle: string;
+  readonly programs: Array<{ readonly id: string; readonly title: string }>;
+};
+
+function groupChoices(): ChoiceGroup[] {
+  const groups: ChoiceGroup[] = [];
+  for (const choice of allProgramChoices()) {
+    let group = groups.find((candidate) => candidate.packId === choice.packId);
+    if (group === undefined) {
+      group = { packId: choice.packId, packTitle: choice.packTitle, programs: [] };
+      groups.push(group);
+    }
+    group.programs.push({ id: choice.program.id, title: choice.program.title });
+  }
+  return groups;
+}
+
+function failureSentence(session: Session): string | null {
+  return session.failure === null ? null : session.failure.sentence;
+}
+
+export function Workbench(props: WorkbenchProps): ReactElement {
+  const { initialPackId, initialProgramId, initialNote, theme, onToggleTheme, onBack } =
+    props;
+  const [session, setSession] = useState<Session>(() =>
+    createSession({
+      packId: initialPackId,
+      programId: initialProgramId,
+      statusNote: initialNote,
+    }),
+  );
+  const [source, setSource] = useState(session.source);
+  const [inputText, setInputText] = useState(session.inputText);
+  const [cursor, setCursor] = useState(() =>
+    Math.min(3, laneEventCount(session)),
+  );
+  const [playing, setPlaying] = useState(false);
+  const [parseError, setParseError] = useState<ParseError | null>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [showInspector, setShowInspector] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [editorSheet, setEditorSheet] = useState(false);
+  const [inspectorSheet, setInspectorSheet] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(() => {
+    if (typeof window === "undefined") {
+      return false;
+    }
+    return window.localStorage.getItem(GUIDE_KEY) === "dismissed";
+  });
+  const [progress, setProgress] = useState<GuideProgress>({
+    run: false,
+    fork: false,
+    edit: false,
+  });
+  const [forkOpen, setForkOpen] = useState(false);
+  const [forkSeq, setForkSeq] = useState(0);
+  const [forkRatio, setForkRatio] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
+  const compact = useCompactLayout();
+  const reducedMotion = usePrefersReducedMotion();
+
+  const run = currentRun(session);
+  const dataEdited = run.overrides.some((override) => override.kind === "data");
+  const eventCount = laneEventCount(session);
+  const split = splitSeq(session);
+  const divergence = divergenceSeq(session);
+  const failureSeq =
+    session.checks !== null && !session.checks.ok
+      ? session.checks.error.seq ?? null
+      : run.failure?.seq ?? null;
+  const stepLine = eventForCursor(session, cursor)?.event.source_ref?.line ?? null;
+  const hasCalls = run.events.some(
+    (event) => event.type === "call" || event.type === "return",
+  );
+  const showRecursion =
+    session.pack.template === "ArrayRow" &&
+    cursor > 0 &&
+    (hasCalls || session.program.rangeParams !== undefined);
+  const choices = groupChoices();
+
+  useEffect(() => {
+    const count = laneEventCount(session);
+    setCursor((current) => Math.max(0, Math.min(current, count)));
+  }, [session]);
+
+  useEffect(() => {
+    if (playing && cursor >= eventCount) {
+      setPlaying(false);
+    }
+  }, [playing, cursor, eventCount]);
+
+  useEffect(() => {
+    if (!playing) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setCursor((current) => Math.min(current + 1, laneEventCount(session)));
+    }, 170);
+    return () => window.clearInterval(timer);
+  }, [playing, session]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const inEditor = target?.closest(".cm-editor") !== null;
+      const inField =
+        target?.closest(
+          "input, textarea, select, [contenteditable='true'], .cm-editor",
+        ) !== null;
+      const onControl =
+        target?.closest("button, a, [role='tab']") !== null;
+      const onTab = target?.closest("[role='tab']") !== null;
+
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        if (inEditor) {
+          return;
+        }
+        event.preventDefault();
+        runCode();
+        return;
+      }
+      if (event.key === "Escape") {
+        setForkOpen(false);
+        setHelpOpen(false);
+        setEditorSheet(false);
+        setInspectorSheet(false);
+        return;
+      }
+      if (inField) {
+        return;
+      }
+      if (event.key === " " && !onControl) {
+        event.preventDefault();
+        togglePlay();
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        if (onTab) {
+          return;
+        }
+        event.preventDefault();
+        seek(cursor - 1);
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        if (onTab) {
+          return;
+        }
+        event.preventDefault();
+        seek(cursor + 1);
+        return;
+      }
+      if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        openForkAtCursor();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  function seek(next: number): void {
+    setPlaying(false);
+    setCursor(Math.max(0, Math.min(laneEventCount(session), next)));
+  }
+
+  function togglePlay(): void {
+    if (!playing && cursor >= eventCount) {
+      setCursor(0);
+    }
+    setPlaying(!playing);
+    setProgress((current) => ({ ...current, run: true }));
+  }
+
+  function onFirst(): void {
+    seek(0);
+    setProgress((current) => ({ ...current, run: true }));
+  }
+
+  function onLast(): void {
+    seek(laneEventCount(session));
+    setProgress((current) => ({ ...current, run: true }));
+  }
+
+  function onStep(delta: number): void {
+    seek(cursor + delta);
+    setProgress((current) => ({ ...current, run: true }));
+  }
+
+  function handleSourceChange(next: string): void {
+    setSource(next);
+    const parsed = parse(next);
+    setParseError(parsed.ok ? null : parsed.error);
+    setProgress((current) => ({
+      ...current,
+      edit: current.edit || next !== session.program.source,
+    }));
+  }
+
+  function runCode(): void {
+    const parsed = parse(source);
+    if (!parsed.ok) {
+      setParseError(parsed.error);
+      setAnnouncement(
+        `Parse error on line ${String(parsed.error.line)}, column ${String(
+          parsed.error.column,
+        )}.`,
+      );
+      return;
+    }
+    setParseError(null);
+    const parsedInput = parseInputText(session.pack, inputText, session.input);
+    if (!parsedInput.ok) {
+      setInputError(parsedInput.message);
+      setAnnouncement(parsedInput.message);
+      return;
+    }
+    setInputError(null);
+    const inputChanged =
+      canonicalJson(parsedInput.input) !== canonicalJson(session.input);
+    const sourceChanged = source !== session.source;
+    setProgress((current) => ({ ...current, run: true }));
+
+    if (!inputChanged && !sourceChanged) {
+      setCursor(0);
+      setPlaying(true);
+      setAnnouncement("Playing the verified trace.");
+      return;
+    }
+
+    try {
+      const next = inputChanged
+        ? withInput(session, parsedInput.input, source)
+        : runSource(session, source);
+      setSession(next);
+      setSource(next.source);
+      setInputText(next.inputText);
+      const divergenceAt = divergenceSeq(next);
+      setCursor(
+        divergenceAt === null
+          ? 0
+          : Math.min(divergenceAt + 1, laneEventCount(next)),
+      );
+      setPlaying(false);
+      setProgress((current) => ({
+        ...current,
+        edit: current.edit || next.source !== next.program.source,
+      }));
+      setAnnouncement(`Challenger ${next.label}.`);
+    } catch (error) {
+      setAnnouncement(
+        error instanceof Error ? error.message : "The run did not start.",
+      );
+    }
+  }
+
+  function focusEditor(): void {
+    if (compact) {
+      setEditorSheet(true);
+      window.setTimeout(() => {
+        document.querySelector<HTMLElement>(".sheet .cm-content")?.focus();
+      }, 60);
+      return;
+    }
+    document.querySelector<HTMLElement>(".editor-pane .cm-content")?.focus();
+  }
+
+  function resetInput(): void {
+    setInputText(inputTextFor(session.pack.id, exampleInput(session.pack, session.program)));
+    setInputError(null);
+  }
+
+  function openFork(seq: number, ratio: number): void {
+    if (seq < 0 || seq >= run.events.length) {
+      setAnnouncement("Choose a step with an event to fork.");
+      return;
+    }
+    setPlaying(false);
+    setForkSeq(seq);
+    setForkRatio(ratio);
+    setForkOpen(true);
+    setProgress((current) => ({ ...current, fork: true }));
+  }
+
+  function openForkAtCursor(): void {
+    const seq = cursor - 1;
+    if (seq < 0) {
+      setAnnouncement("Step forward to a decision, then fork.");
+      return;
+    }
+    const count = Math.max(eventCount, 1);
+    openFork(seq, (seq + 1) / count);
+  }
+
+  function handleFork(
+    seq: number,
+    edit: Parameters<typeof forkSession>[2],
+    question: PredictionQuestion,
+    answer: PredictionAnswer,
+  ): ForkRunOutcome {
+    try {
+      const next = forkSession(session, seq, edit);
+      const grade = gradePrediction(
+        question,
+        answer,
+        next.baseline,
+        currentRun(next),
+      );
+      const divergenceAt = divergenceSeq(next);
+      const count = laneEventCount(next);
+      const target =
+        divergenceAt === null
+          ? Math.min(seq + 1, count)
+          : Math.min(divergenceAt + 1, count);
+      setSession(next);
+      setInputText(next.inputText);
+      setCursor(target);
+      setPlaying(false);
+      setProgress((current) => ({ ...current, fork: true }));
+      const detail =
+        question.kind === "outcome"
+          ? grade.actual === true
+            ? "The challenger finished cleanly."
+            : "The challenger did not finish cleanly."
+          : typeof grade.actual === "number"
+            ? `First divergence is at step ${String(grade.actual + 1)}.`
+            : "The lanes stay identical.";
+      const gradeLine = grade.correct ? "Prediction correct." : "Prediction missed.";
+      setAnnouncement(`${gradeLine} ${detail}`);
+      return { ok: true, correct: grade.correct, gradeLine, detail };
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "The fork did not run.";
+      setAnnouncement(message);
+      return { ok: false, message };
+    }
+  }
+
+  function handleSelectRun(runId: string): void {
+    const next = selectRunSession(session, runId);
+    setSession(next);
+    setSource(next.source);
+    setInputText(next.inputText);
+    setForkOpen(false);
+    const divergenceAt = divergenceSeq(next);
+    setCursor(
+      divergenceAt === null ? 0 : Math.min(divergenceAt + 1, laneEventCount(next)),
+    );
+    setPlaying(false);
+    setAnnouncement(`Selected run: ${next.label}.`);
+  }
+
+  function switchProgram(value: string): void {
+    const [packId, programId] = value.split(":");
+    if (packId === undefined || programId === undefined) {
+      return;
+    }
+    const next = createSession({
+      packId,
+      programId,
+      statusNote: "Matched from the program list.",
+    });
+    setSession(next);
+    setSource(next.source);
+    setInputText(next.inputText);
+    setParseError(null);
+    setInputError(null);
+    setForkOpen(false);
+    setPlaying(false);
+    setCursor(Math.min(3, laneEventCount(next)));
+    setProgress({ run: false, fork: false, edit: false });
+    setAnnouncement(`Opened ${next.program.title}.`);
+  }
+
+  function dismissGuide(): void {
+    setGuideDismissed(true);
+    try {
+      window.localStorage.setItem(GUIDE_KEY, "dismissed");
+    } catch {
+      // Storage is optional; the guide still stays dismissed for this visit.
+    }
+  }
+
+  const sentence = failureSentence(session);
+  const expected = session.failure?.expected;
+  const actual = session.failure?.actual;
+  const failedCheckInput =
+    session.checks !== null && !session.checks.ok
+      ? compactInput(session.pack, session.checks.input)
+      : null;
+
+  return (
+    <main className="workbench">
+      <h1 className="sr-only">
+        TraceViz Workbench: {session.program.title}
+      </h1>
+      <header className="topbar">
+        <button
+          type="button"
+          className="wordmark"
+          onClick={onBack}
+          title="Back to topics"
+        >
+          <span className="wordmark-mark" aria-hidden>
+            <GitBranch size={12} strokeWidth={1.5} />
+          </span>
+          TraceViz
+        </button>
+
+        <select
+          className="control"
+          value={`${session.pack.id}:${session.program.id}`}
+          onChange={(event) => switchProgram(event.target.value)}
+          aria-label="Algorithm"
+        >
+          {choices.map((group) => (
+            <optgroup label={group.packTitle} key={group.packId}>
+              {group.programs.map((program) => (
+                <option
+                  key={program.id}
+                  value={`${group.packId}:${program.id}`}
+                >
+                  {program.title}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+
+        <div className="topbar-group topbar-input-group">
+          <input
+            className="control input-control"
+            value={inputText}
+            onChange={(event) => {
+              setInputText(event.target.value);
+              setInputError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                runCode();
+              }
+            }}
+            aria-label={`Input for ${session.pack.title}`}
+            data-invalid={inputError !== null}
+            spellCheck={false}
+          />
+          <IconButton
+            label="Reset input to the example"
+            onClick={resetInput}
+          >
+            <RotateCcw size={16} strokeWidth={1.5} aria-hidden />
+          </IconButton>
+        </div>
+        <Button variant="primary" onClick={runCode}>
+          <Play size={14} strokeWidth={1.5} aria-hidden />
+          Run
+        </Button>
+        <TrustBadge label={session.label} />
+
+        <span className="topbar-spacer" />
+
+        {compact ? (
+          <>
+            <IconButton label="Open code editor" onClick={() => setEditorSheet(true)}>
+              <Code2 size={16} strokeWidth={1.5} aria-hidden />
+            </IconButton>
+            <IconButton
+              label="Open inspector"
+              onClick={() => setInspectorSheet(true)}
+            >
+              <PanelRight size={16} strokeWidth={1.5} aria-hidden />
+            </IconButton>
+          </>
+        ) : (
+          <IconButton
+            label={showInspector ? "Hide inspector" : "Show inspector"}
+            onClick={() => setShowInspector((current) => !current)}
+            pressed={showInspector}
+          >
+            <PanelRight size={16} strokeWidth={1.5} aria-hidden />
+          </IconButton>
+        )}
+        <IconButton
+          label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          onClick={onToggleTheme}
+        >
+          {theme === "dark" ? (
+            <Sun size={16} strokeWidth={1.5} aria-hidden />
+          ) : (
+            <Moon size={16} strokeWidth={1.5} aria-hidden />
+          )}
+        </IconButton>
+        <IconButton label="Help" onClick={() => setHelpOpen(true)}>
+          <HelpCircle size={16} strokeWidth={1.5} aria-hidden />
+        </IconButton>
+      </header>
+
+      {inputError === null ? null : (
+        <div className="input-error" role="alert">
+          {inputError}
+        </div>
+      )}
+
+      <div
+        className="workspace"
+        data-show-inspector={showInspector ? "true" : "false"}
+      >
+        <aside className="editor-pane" aria-label="TraceScript editor">
+          <div className="pane-head">
+            <span className="pane-title">TraceScript</span>
+            <span className="run-meta">{session.program.title}</span>
+          </div>
+          <div className="editor-body">
+            <div className="editor-host">
+              <CodeEditor
+                value={source}
+                onChange={handleSourceChange}
+                onRun={runCode}
+                stepLine={stepLine}
+                parseError={parseError}
+              />
+            </div>
+            <div
+              className="editor-status"
+              data-error={parseError !== null}
+              aria-live="polite"
+            >
+              {parseError === null
+                ? "Ctrl/Cmd+Enter runs the challenger."
+                : `Line ${String(parseError.line)}, column ${String(
+                    parseError.column,
+                  )}: ${parseError.message}`}
+            </div>
+          </div>
+        </aside>
+
+        <section className="stage-pane" aria-label="Two-lane stage">
+          {guideDismissed ? null : (
+            <GuideBar
+              progress={progress}
+              onPlay={togglePlay}
+              onFork={openForkAtCursor}
+              onEdit={focusEditor}
+              onDismiss={dismissGuide}
+            />
+          )}
+
+          <div className="stage-scroll">
+            <div
+              className="stage-lanes"
+              data-split={split === null ? "false" : "true"}
+            >
+              {dataEdited ? (
+                <div className="lane-caption" data-lane="baseline">
+                  Baseline: the run before the value change
+                </div>
+              ) : null}
+              <div className="lane-scroll">
+                <LaneStage
+                  lane="baseline"
+                  run={session.baseline}
+                  seq={cursor}
+                  template={session.pack.template}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
+              {dataEdited ? (
+                <div className="lane-caption" data-lane="challenger">
+                  Challenger: the edited input
+                </div>
+              ) : null}
+              <div className="lane-scroll lane-challenger">
+                <LaneStage
+                  lane="challenger"
+                  run={run}
+                  seq={cursor}
+                  template={session.pack.template}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
+            </div>
+
+            {showRecursion ? (
+              <RecursionStrip
+                run={run}
+                cursor={cursor}
+                reducedMotion={reducedMotion}
+              />
+            ) : null}
+
+            <NarrationBar session={session} cursor={cursor} />
+
+            {sentence === null ? null : (
+              <div className="failure-banner" role="status">
+                <p className="failure-sentence">{sentence}</p>
+                {expected === undefined || actual === undefined ? null : (
+                  <p className="failure-detail">
+                    Expected {formatValue(expected)}. Actual {formatValue(actual)}.
+                  </p>
+                )}
+                {failedCheckInput === null ? null : (
+                  <p className="failure-detail">
+                    Failed on check input: {failedCheckInput}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Timeline
+            cursor={cursor}
+            eventCount={eventCount}
+            playing={playing}
+            splitSeq={split}
+            divergenceSeq={divergence}
+            failureSeq={failureSeq}
+            onSeek={seek}
+            onFork={openFork}
+            onForkCurrent={openForkAtCursor}
+            onTogglePlay={togglePlay}
+            onStep={onStep}
+            onFirst={onFirst}
+            onLast={onLast}
+          >
+            <ForkPopover
+              open={forkOpen}
+              onOpenChange={setForkOpen}
+              anchorLeft={`calc(8px + (100% - 16px) * ${forkRatio})`}
+              session={session}
+              seq={forkSeq}
+              onFork={handleFork}
+            />
+          </Timeline>
+        </section>
+
+        <aside className="inspector-pane" aria-label="Inspector">
+          <div className="pane-head">
+            <span className="pane-title">Inspector</span>
+            <span className="run-meta">
+              {run.events.length} event{run.events.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <Inspector
+            session={session}
+            cursor={cursor}
+            onSelectRun={handleSelectRun}
+          />
+        </aside>
+      </div>
+
+      <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+
+      <Dialog.Root open={editorSheet} onOpenChange={setEditorSheet}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="dialog-overlay" />
+          <Dialog.Content className="sheet sheet-left">
+            <div className="sheet-head">
+              <Dialog.Title className="dialog-title">TraceScript</Dialog.Title>
+              <span className="topbar-group">
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setEditorSheet(false);
+                    runCode();
+                  }}
+                >
+                  <Play size={14} strokeWidth={1.5} aria-hidden />
+                  Run
+                </Button>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Close editor"
+                  >
+                    <X size={16} strokeWidth={1.5} aria-hidden />
+                  </button>
+                </Dialog.Close>
+              </span>
+            </div>
+            <Dialog.Description className="sr-only">
+              Edit the TraceScript program and press Control or Command and Enter
+              to run the challenger.
+            </Dialog.Description>
+            <div className="sheet-body">
+              <div className="editor-host">
+                <CodeEditor
+                  value={source}
+                  onChange={handleSourceChange}
+                  onRun={runCode}
+                  stepLine={stepLine}
+                  parseError={parseError}
+                />
+              </div>
+              <div
+                className="editor-status"
+                data-error={parseError !== null}
+                aria-live="polite"
+              >
+                {parseError === null
+                  ? "Ctrl/Cmd+Enter runs the challenger."
+                  : `Line ${String(parseError.line)}, column ${String(
+                      parseError.column,
+                    )}: ${parseError.message}`}
+              </div>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root open={inspectorSheet} onOpenChange={setInspectorSheet}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="dialog-overlay" />
+          <Dialog.Content className="sheet sheet-right">
+            <div className="sheet-head">
+              <Dialog.Title className="dialog-title">Inspector</Dialog.Title>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Close inspector"
+                >
+                  <X size={16} strokeWidth={1.5} aria-hidden />
+                </button>
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="sr-only">
+              Replay state, the current event, proof details and live runs.
+            </Dialog.Description>
+            <div className="sheet-body">
+              <Inspector
+                session={session}
+                cursor={cursor}
+                onSelectRun={handleSelectRun}
+              />
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+    </main>
+  );
+}
