@@ -53,9 +53,9 @@ At least **830 distinct attack invocations** (133 test cases + 650 mutants +
 
 | # | Attack input | Why it slipped | Owner | Suggested fix |
 |---|---|---|---|---|
-| E9 | `let __proto__ = 5` then `if __proto__ == 5 …` | `frame.env`/`globals` are plain objects; assigning `__proto__` hits the setter, lookup returns `Object.prototype` | lang-author | Use `Object.create(null)` for `env` and `globals` (or a `Map`), and `Object.hasOwn` in `lookupVar` |
-| E10 | `def __proto__(x) … end` | `this.functions` is a plain object; the duplicate check sees `Object.prototype.__proto__`, so a fresh definition is rejected | lang-author | `Object.hasOwn(this.functions, name)` and a null-prototype function table |
-| E11 | `def constructor(x) … end` | Same plain-object bug via `Object.prototype.constructor` | lang-author | Same as E10 |
+| E9 | `let __proto__ = 5` then `if __proto__ == 5 …` | `frame.env`/`globals` are plain objects; assigning `__proto__` hits the setter, lookup returns `Object.prototype` | lang-author | Fixed: `Object.create(null)` envs/globals and own-property lookup. |
+| E10 | `def __proto__(x) … end` | `this.functions` is a plain object; the duplicate check sees `Object.prototype.__proto__`, so a fresh definition is rejected | lang-author | Fixed: own-property duplicate check and null-prototype function table. |
+| E11 | `def constructor(x) … end` | Same plain-object bug via `Object.prototype.constructor` | lang-author | Fixed: same parser change as E10. |
 
 All 20 hostile programs (infinite loop, 1e12 range, overflow, JS-looking strings,
 unicode, 20k-token line, mutual recursion, deep nesting, …) end cleanly with
