@@ -134,6 +134,7 @@ export function Button(props: {
   readonly type?: "button" | "submit" | undefined;
   readonly ariaLabel?: string | undefined;
   readonly fullWidth?: boolean | undefined;
+  readonly testId?: string | undefined;
 }): React.ReactElement {
   const {
     children,
@@ -143,12 +144,14 @@ export function Button(props: {
     type = "button",
     ariaLabel,
     fullWidth,
+    testId,
   } = props;
   return (
     <button
       type={type}
       className={`button${fullWidth === true ? " button-full" : ""}`}
       data-variant={variant}
+      data-testid={testId}
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import * as Tabs from "@radix-ui/react-tabs";
 import {
   Code2,
   GitBranch,
@@ -12,23 +13,38 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { CINEMA_SPEEDS, cinemaConfig } from "../cinema";
+import type { CinemaSpeed } from "../cinema";
 import { parse } from "../lang";
 import type { ParseError } from "../lang";
 import { canonicalJson } from "../vta";
 import { formatValue } from "../fork";
 import type { PredictionAnswer, PredictionQuestion } from "../learn";
 import { LaneStage } from "../render";
+import { defaultStorage, loadStudyState } from "../study";
+import type { StudyState } from "../study";
+import { CinemaPane } from "./CinemaPane";
 import { GuideBar } from "./GuideBar";
 import { HelpDialog } from "./HelpDialog";
 import { Inspector } from "./Inspector";
 import { NarrationBar } from "./NarrationBar";
 import { RecursionStrip } from "./RecursionStrip";
+import { StudyBar } from "./StudyBar";
+import { StudyPanel } from "./StudyPanel";
 import { Timeline } from "./Timeline";
 import { CodeEditor } from "./CodeEditor";
 import { ForkPopover } from "./ForkPopover";
 import type { ForkRunOutcome } from "./ForkPopover";
 import { Button, IconButton, TrustBadge } from "./ui";
-import { useCompactLayout, usePrefersReducedMotion } from "./hooks";
+import {
+  useCompactLayout,
+  useNarrowStage,
+  usePrefersReducedMotion,
+} from "./hooks";
+import {
+  studyModeFromEnv,
+  studySaltFromEnv,
+} from "./cinema-session";
 import {
   allProgramChoices,
   compactInput,
@@ -123,8 +139,22 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const [forkSeq, setForkSeq] = useState(0);
   const [forkRatio, setForkRatio] = useState(0);
   const [announcement, setAnnouncement] = useState("");
+  const [speed, setSpeed] = useState<CinemaSpeed>(1);
   const compact = useCompactLayout();
+  const narrowStage = useNarrowStage();
   const reducedMotion = usePrefersReducedMotion();
+  const cinema = useMemo(() => cinemaConfig(), []);
+  const cinemaEnabled = cinema.enabled;
+  const studyMode = useMemo(
+    () => studyModeFromEnv(import.meta.env),
+    [],
+  );
+  const studySalt = useMemo(() => studySaltFromEnv(import.meta.env), []);
+  const [studyStorage] = useState(() => defaultStorage());
+  const [studyState, setStudyState] = useState<StudyState>(() =>
+    loadStudyState(studyStorage),
+  );
+  const [studyOpen, setStudyOpen] = useState(false);
 
   const run = currentRun(session);
   const dataEdited = run.overrides.some((override) => override.kind === "data");
@@ -157,14 +187,15 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   }, [playing, cursor, eventCount]);
 
   useEffect(() => {
-    if (!playing) {
+    if (!playing || cinemaEnabled) {
       return;
     }
+    const delay = Math.max(40, Math.round(170 / speed));
     const timer = window.setInterval(() => {
       setCursor((current) => Math.min(current + 1, laneEventCount(session)));
-    }, 170);
+    }, delay);
     return () => window.clearInterval(timer);
-  }, [playing, session]);
+  }, [playing, session, cinemaEnabled, speed]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
@@ -229,6 +260,17 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   function seek(next: number): void {
     setPlaying(false);
     setCursor(Math.max(0, Math.min(laneEventCount(session), next)));
+  }
+
+  /** Clock ticks move the shared cursor without pausing the transport. */
+  function seekFromClock(next: number): void {
+    setCursor(Math.max(0, Math.min(laneEventCount(session), next)));
+    setProgress((current) => ({ ...current, run: true }));
+  }
+
+  function changeSpeed(next: CinemaSpeed): void {
+    setSpeed(next);
+    setAnnouncement(`Playback speed ${String(next)}x.`);
   }
 
   function togglePlay(): void {
@@ -308,7 +350,9 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           ? 0
           : Math.min(divergenceAt + 1, laneEventCount(next)),
       );
-      setPlaying(false);
+      // Cinema rebuilds the challenger manifest and resumes both lanes once
+      // the first segments are ready; the SVG clock follows the same state.
+      setPlaying(cinemaEnabled);
       setProgress((current) => ({
         ...current,
         edit: current.edit || next.source !== next.program.source,
@@ -374,10 +418,17 @@ export function Workbench(props: WorkbenchProps): ReactElement {
         divergenceAt === null
           ? Math.min(seq + 1, count)
           : Math.min(divergenceAt + 1, count);
+      const forkPoint = currentRun(next).parent?.seq;
       setSession(next);
       setInputText(next.inputText);
-      setCursor(target);
-      setPlaying(false);
+      // Cinema seeks to the step before the fork, then resumes both lanes
+      // together once the divergence segment is prefetched.
+      setCursor(
+        cinemaEnabled && forkPoint !== undefined
+          ? Math.max(0, Math.min(forkPoint, count))
+          : target,
+      );
+      setPlaying(cinemaEnabled);
       setProgress((current) => ({ ...current, fork: true }));
       const detail =
         question.kind === "outcome"
@@ -450,6 +501,84 @@ export function Workbench(props: WorkbenchProps): ReactElement {
     session.checks !== null && !session.checks.ok
       ? compactInput(session.pack, session.checks.input)
       : null;
+
+  const diagramBlock = (
+    <>
+      <div
+        className="stage-lanes"
+        data-split={split === null ? "false" : "true"}
+      >
+        {dataEdited ? (
+          <div className="lane-caption" data-lane="baseline">
+            Baseline: the run before the value change
+          </div>
+        ) : null}
+        <div className="lane-scroll">
+          <LaneStage
+            lane="baseline"
+            run={session.baseline}
+            seq={cursor}
+            template={session.pack.template}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+        {dataEdited ? (
+          <div className="lane-caption" data-lane="challenger">
+            Challenger: the edited input
+          </div>
+        ) : null}
+        <div className="lane-scroll lane-challenger">
+          <LaneStage
+            lane="challenger"
+            run={run}
+            seq={cursor}
+            template={session.pack.template}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+      </div>
+
+      {showRecursion ? (
+        <RecursionStrip
+          run={run}
+          cursor={cursor}
+          reducedMotion={reducedMotion}
+        />
+      ) : null}
+
+      <NarrationBar session={session} cursor={cursor} />
+
+      {sentence === null ? null : (
+        <div className="failure-banner" role="status">
+          <p className="failure-sentence">{sentence}</p>
+          {expected === undefined || actual === undefined ? null : (
+            <p className="failure-detail">
+              Expected {formatValue(expected)}. Actual {formatValue(actual)}.
+            </p>
+          )}
+          {failedCheckInput === null ? null : (
+            <p className="failure-detail">
+              Failed on check input: {failedCheckInput}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const cinemaPane = cinemaEnabled ? (
+    <CinemaPane
+      session={session}
+      theme={theme}
+      cursor={cursor}
+      playing={playing}
+      speed={speed}
+      reducedMotion={reducedMotion}
+      onSeek={seekFromClock}
+      onPlaybackEnd={() => setPlaying(false)}
+      onAnnounce={setAnnouncement}
+    />
+  ) : null;
 
   return (
     <main className="workbench">
@@ -571,6 +700,14 @@ export function Workbench(props: WorkbenchProps): ReactElement {
         </div>
       )}
 
+      {studyMode ? (
+        <StudyBar
+          state={studyState}
+          onOpen={() => setStudyOpen(true)}
+          className="study-bar-workbench"
+        />
+      ) : null}
+
       <div
         className="workspace"
         data-show-inspector={showInspector ? "true" : "false"}
@@ -616,63 +753,45 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           )}
 
           <div className="stage-scroll">
-            <div
-              className="stage-lanes"
-              data-split={split === null ? "false" : "true"}
-            >
-              {dataEdited ? (
-                <div className="lane-caption" data-lane="baseline">
-                  Baseline: the run before the value change
-                </div>
-              ) : null}
-              <div className="lane-scroll">
-                <LaneStage
-                  lane="baseline"
-                  run={session.baseline}
-                  seq={cursor}
-                  template={session.pack.template}
-                  reducedMotion={reducedMotion}
-                />
-              </div>
-              {dataEdited ? (
-                <div className="lane-caption" data-lane="challenger">
-                  Challenger: the edited input
-                </div>
-              ) : null}
-              <div className="lane-scroll lane-challenger">
-                <LaneStage
-                  lane="challenger"
-                  run={run}
-                  seq={cursor}
-                  template={session.pack.template}
-                  reducedMotion={reducedMotion}
-                />
-              </div>
-            </div>
-
-            {showRecursion ? (
-              <RecursionStrip
-                run={run}
-                cursor={cursor}
-                reducedMotion={reducedMotion}
-              />
-            ) : null}
-
-            <NarrationBar session={session} cursor={cursor} />
-
-            {sentence === null ? null : (
-              <div className="failure-banner" role="status">
-                <p className="failure-sentence">{sentence}</p>
-                {expected === undefined || actual === undefined ? null : (
-                  <p className="failure-detail">
-                    Expected {formatValue(expected)}. Actual {formatValue(actual)}.
-                  </p>
-                )}
-                {failedCheckInput === null ? null : (
-                  <p className="failure-detail">
-                    Failed on check input: {failedCheckInput}
-                  </p>
-                )}
+            {!cinemaEnabled ? (
+              diagramBlock
+            ) : narrowStage ? (
+              <Tabs.Root className="stage-tabs" defaultValue="diagram">
+                <Tabs.List className="stage-tab-list" aria-label="Stage view">
+                  <Tabs.Trigger
+                    className="stage-tab-trigger"
+                    value="diagram"
+                    data-testid="stage-tab-diagram"
+                  >
+                    Diagram
+                  </Tabs.Trigger>
+                  <Tabs.Trigger
+                    className="stage-tab-trigger"
+                    value="cinema"
+                    data-testid="stage-tab-cinema"
+                  >
+                    Cinema
+                  </Tabs.Trigger>
+                </Tabs.List>
+                <Tabs.Content
+                  className="stage-tab-content"
+                  value="diagram"
+                  forceMount
+                >
+                  {diagramBlock}
+                </Tabs.Content>
+                <Tabs.Content
+                  className="stage-tab-content"
+                  value="cinema"
+                  forceMount
+                >
+                  {cinemaPane}
+                </Tabs.Content>
+              </Tabs.Root>
+            ) : (
+              <div className="stage-split">
+                <div className="stage-canvas">{diagramBlock}</div>
+                {cinemaPane}
               </div>
             )}
           </div>
@@ -691,6 +810,9 @@ export function Workbench(props: WorkbenchProps): ReactElement {
             onStep={onStep}
             onFirst={onFirst}
             onLast={onLast}
+            speed={cinemaEnabled ? speed : undefined}
+            speeds={cinemaEnabled ? CINEMA_SPEEDS : undefined}
+            onSpeedChange={cinemaEnabled ? changeSpeed : undefined}
           >
             <ForkPopover
               open={forkOpen}
@@ -719,6 +841,41 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       </div>
 
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+
+      {studyMode ? (
+        <Dialog.Root open={studyOpen} onOpenChange={setStudyOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="dialog-overlay" />
+            <Dialog.Content className="sheet sheet-right study-sheet">
+              <div className="sheet-head">
+                <Dialog.Title className="dialog-title">Study</Dialog.Title>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Close study"
+                  >
+                    <X size={16} strokeWidth={1.5} aria-hidden />
+                  </button>
+                </Dialog.Close>
+              </div>
+              <Dialog.Description className="sr-only">
+                Optional local study: consent, tests and progress. The arm label
+                stays hidden during the session.
+              </Dialog.Description>
+              <div className="sheet-body">
+                <StudyPanel
+                  storage={studyStorage}
+                  salt={studySalt}
+                  now={() => new Date()}
+                  onClose={() => setStudyOpen(false)}
+                  onStateChange={setStudyState}
+                />
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : null}
 
       <Dialog.Root open={editorSheet} onOpenChange={setEditorSheet}>
         <Dialog.Portal>

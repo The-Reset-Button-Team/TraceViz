@@ -27,6 +27,14 @@ export function useCompactLayout(): boolean {
   return useMediaQuery("(max-width: 900px)");
 }
 
+/**
+ * Cinema sits beside the SVG stage on wide screens and becomes a tab below
+ * 1200px (docs/CINEMA.md, "Playback and sync").
+ */
+export function useNarrowStage(): boolean {
+  return useMediaQuery("(max-width: 1200px)");
+}
+
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery("(prefers-reduced-motion: reduce)");
 }
