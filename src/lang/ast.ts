@@ -51,6 +51,14 @@ export type Stmt = Position &
         step: 1 | -1;
         body: number;
       }
+    | {
+        /** Extension: iterate the elements of an array value. */
+        kind: "forIn";
+        id: number;
+        varName: string;
+        iterable: Expr;
+        body: number;
+      }
     | { kind: "while"; id: number; condition: Expr; body: number }
     | {
         kind: "if";

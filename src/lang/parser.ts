@@ -337,6 +337,22 @@ class Parser {
   private parseFor(): Stmt {
     const opener = this.expectKeyword("for");
     const varToken = this.expectIdent("a loop variable name");
+    if (this.isKeyword("in")) {
+      this.advance();
+      const iterable = this.parseExpr();
+      this.expectKeyword("do");
+      const body = this.parseBlock(new Set(["end"]), opener, "the 'for' loop");
+      this.expectKeyword("end");
+      return this.pushStmt({
+        kind: "forIn",
+        id: this.stmtById.length,
+        varName: varToken.text,
+        iterable,
+        body,
+        line: opener.line,
+        column: opener.column,
+      });
+    }
     this.expectKeyword("from");
     const from = this.parseExpr();
     let step: 1 | -1;
