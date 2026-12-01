@@ -1,6 +1,11 @@
 /**
  * VTA v1.2 contract types. Source of truth: docs/vta-spec.md.
+ *
  * The orchestrator creates this file in Phase 0; vta-core owns it from Phase 1.
+ * Every Phase 0 export is kept verbatim (or widened only where the spec does):
+ * EventType, SourceRef, TraceEvent, Input, State, CoreAlgo, Algo, Override,
+ * Failure, RunStatus, Run, RunTree, ValidationStage, ValidationError,
+ * ValidationResult, OracleResult, TrustLabel.
  */
 
 export type EventType =
@@ -126,3 +131,43 @@ export type TrustLabel =
   | `Fails: ${string} @ step ${number}`
   | `Error: ${string}`
   | "Stopped: step limit";
+
+/** Primitive values that may appear in JSON payloads, arguments and nodes. */
+export type JsonScalar = string | number | boolean | null;
+
+/** Graph node ids are strings; stack/queue entries may also be numbers. */
+export type NodeRef = string | number;
+
+/** A linked-list node as replayed from alloc / set_next events. */
+export type LinkedNode = {
+  value: number;
+  next: string | null;
+};
+
+/** A replay call-stack frame produced from call / return events. */
+export type CallFrame = {
+  fn: string;
+  depth: number;
+  args: JsonScalar[];
+  range?: unknown;
+};
+
+/**
+ * Conventional replay fields used by the core reducers. `State` stays a plain
+ * `Record<string, unknown>` (Phase 0 export) so packs can add their own fields;
+ * packs that need different field names may register their own reducers.
+ */
+export type CoreState = Record<string, unknown> & {
+  array?: number[];
+  target?: number;
+  low?: number;
+  high?: number;
+  found?: number | null;
+  sorted?: number[];
+  queue?: NodeRef[];
+  stack?: number[];
+  visited?: NodeRef[];
+  nodes?: Record<string, LinkedNode>;
+  head?: string | null;
+  call_stack?: CallFrame[];
+};
