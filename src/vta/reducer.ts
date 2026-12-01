@@ -105,10 +105,30 @@ function cloneValue(value: unknown, seen: Map<object, unknown>): unknown {
     const copy: Record<string, unknown> = {};
     seen.set(value, copy);
     for (const key of Object.keys(value)) {
-      copy[key] = cloneValue(
-        (value as Record<string, unknown>)[key],
-        seen,
-      );
+      // Assigning `copy["__proto__"]` would invoke the prototype setter and
+      // drop the key. Define an own data property instead so an own
+      // `__proto__` key survives replay (red-team escape E8).
+      Object.defineProperty(copy, key, {
+        value: cloneValue(
+          (value as Record<string, unknown>)[key],
+          seen,
+        ),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    // Preserve symbol-keyed replay bookkeeping (the transient call stack).
+    for (const symbol of Object.getOwnPropertySymbols(value)) {
+      Object.defineProperty(copy, symbol, {
+        value: cloneValue(
+          (value as Record<symbol, unknown>)[symbol],
+          seen,
+        ),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return copy;
   }
@@ -465,17 +485,35 @@ function linkedNode(
   return node as LinkedNode;
 }
 
+/**
+ * The call stack is replay bookkeeping, not interpreter world state: the
+ * interpreter's `initial_state`/`final_state` do not carry `call_stack`. Keep
+ * it on a symbol so it never surfaces in canonical state (which would make a
+ * valid recursive run's final_state mismatch), while still tracking depth and
+ * frame identity across events. If a caller *does* provide a string
+ * `call_stack`, that field is updated in place as before.
+ */
+const CALL_STACK: unique symbol = Symbol("vta.call_stack");
+
+type CallStackCarrier = State & { [CALL_STACK]?: CallFrame[] };
+
 function callStackField(state: State, event: TraceEvent): CallFrame[] {
+  const carrier = state as CallStackCarrier;
+  const transient = carrier[CALL_STACK];
+  if (transient !== undefined) {
+    return transient;
+  }
   const value = state["call_stack"];
-  if (value === undefined) {
-    const created: CallFrame[] = [];
-    state["call_stack"] = created;
-    return created;
+  if (value !== undefined) {
+    if (!Array.isArray(value)) {
+      fail("missing_state", event.seq, "state.call_stack must be an array");
+    }
+    carrier[CALL_STACK] = value as CallFrame[];
+    return value as CallFrame[];
   }
-  if (!Array.isArray(value)) {
-    fail("missing_state", event.seq, "state.call_stack must be an array");
-  }
-  return value as CallFrame[];
+  const created: CallFrame[] = [];
+  carrier[CALL_STACK] = created;
+  return created;
 }
 
 function requireIndex(
@@ -748,7 +786,11 @@ function reduceCall(state: State, event: TraceEvent): void {
   const args = requireScalarArray(event, "args");
   const depth = requireNonNegativeInteger(event, "depth");
   const stack = callStackField(state, event);
-  if (depth !== stack.length) {
+  // Two emitter conventions are accepted (red-team escapes E13/E14):
+  //   0-based: the first user call is depth 0, so depth === stack.length;
+  //   1-based: the first user call is depth 1, so depth === stack.length + 1.
+  // Anything else is an anomaly and is rejected.
+  if (depth !== stack.length && depth !== stack.length + 1) {
     fail(
       "call_stack",
       event.seq,
@@ -772,7 +814,15 @@ function reduceReturn(state: State, event: TraceEvent): void {
   if (top === undefined) {
     fail("call_stack", event.seq, "return: call stack is empty");
   }
-  if (depth !== stack.length - 1 || top.fn !== fn || top.depth !== depth) {
+  // Match the same two conventions as `reduceCall`: 0-based (depth ===
+  // stack.length - 1) and 1-based (depth === stack.length). `top.depth` keeps
+  // the convention anchored to the matching call event, so mixed-depth
+  // anomalies are still rejected (red-team escapes E13/E14).
+  if (
+    (depth !== stack.length - 1 && depth !== stack.length) ||
+    top.fn !== fn ||
+    top.depth !== depth
+  ) {
     fail(
       "call_stack",
       event.seq,

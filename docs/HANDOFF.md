@@ -654,3 +654,31 @@ _(none yet)_
   `compareToBaseline` signatures and behaviour are unchanged, so Stage UI can replace its manual
   `edit.kind === "data" ? parent : baselineRun(...)` branch with `baselineLanes(...).previous ??
   lanes.reference`.
+## Phase 5 — vta-core red-team fixes
+
+- `E1-E3` (deleted/duplicated state-neutral `compare`, duplicated `not_found`) are an
+  **accepted limitation of replay validation**. A state-neutral event asserts no post-state, so if
+  it is removed or duplicated *and the remaining `seq`/`event_id`/`event_count` are regenerated
+  consistently*, replay cannot tell the trace from the one the program emitted. Detecting it needs
+  program re-execution (`src/lang`), which `src/vta` deliberately does not import: replay
+  verification is **not** program equivalence. The stricter reading is kept — no other check was
+  weakened — and the Phase 5 red-team fixtures happen to be rejected at the replay stage only
+  because their `renumber` helper leaves `event_id` stale (E6); with regenerated ids they pass.
+
+- `E8` fixture note: `tests/red-team/trace-mutation.test.ts` assigns
+  `run.final_state = cloneJson(withProto)` where `withProto` is built from `base.initial_state`,
+  so its expected final state is the unsorted input and cannot equal the replayed (sorted) state
+  even with the `__proto__` clone fixed. `cloneValue` now defines own properties (and preserves
+  the transient call-stack symbol) so an own `__proto__` key survives replay; a corrected fixture
+  using `base.final_state` validates cleanly (see the Phase 5 report).
+
+- `E13/E14` call depths: `reduceCall` accepts both emitter conventions (`depth === stack.length`
+  for 0-based, `depth === stack.length + 1` for 1-based) and `reduceReturn` mirrors them,
+  anchored to the matching call frame. The call stack is transient symbol-keyed replay
+  bookkeeping, so it no longer leaks a `call_stack: []` field into a replayed `final_state` that
+  the interpreter never declared.
+
+- `E15-E17` shared payloads: `enqueue`/`dequeue` accept `node` or `value`; `discover` allows
+  `to: null` and an optional boolean `result`; `push`/`pop` accept `value` or `node` (nullable on
+  `pop`/`dequeue` for an empty container). Exactly one of the alternative keys is required and
+  unknown fields are still rejected.
