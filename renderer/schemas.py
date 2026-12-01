@@ -387,7 +387,23 @@ def script_payload(script: CinemaScript) -> dict[str, Any]:
     return script.model_dump(mode="json", by_alias=True)
 
 
+# Fields that affect the drawn video. Provenance, fork and divergence are
+# metadata: the cache key deliberately excludes run id/parent so the same
+# content can be reused across baseline and challenger lanes.
+_RENDER_FIELDS = (
+    "schemaVersion",
+    "rendererVersion",
+    "layoutVersion",
+    "recipesHash",
+    "theme",
+    "canvas",
+    "frames",
+)
+
+
 def script_hash(script: CinemaScript) -> str:
     from .canon import sha256_hex
 
-    return sha256_hex(canonical_json(script_payload(script)))
+    payload = script_payload(script)
+    draw = {key: payload[key] for key in _RENDER_FIELDS}
+    return sha256_hex(canonical_json(draw))

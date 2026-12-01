@@ -152,3 +152,19 @@ def test_export_artifact_is_not_ready_before_job(
     assert artifact.status_code in {200, 404}
     _wait(client, response.json()["jobId"])
     assert client.get(f"/v1/exports/{export_id}.mp4").status_code == 200
+
+
+def test_cors_allows_the_browser_origin(client):
+    response = client.options(
+        "/v1/segments",
+        headers={
+            "Origin": "http://localhost:5174",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code in (200, 204)
+    assert response.headers["access-control-allow-origin"] in {
+        "http://localhost:5174",
+        "*",
+    }

@@ -12,11 +12,13 @@ Route contract (docs/CINEMA.md):
 
 from __future__ import annotations
 
+import os
 import uuid
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import RENDERER_VERSION
@@ -104,6 +106,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.cache = cache
     app.state.jobs = jobs
+
+    allowed = os.environ.get("CINEMA_ALLOWED_ORIGINS") or (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174"
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in allowed.split(",") if o.strip()],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["content-type"],
+    )
 
     @app.middleware("http")
     async def _limit_body(request: Request, call_next):
