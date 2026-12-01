@@ -89,8 +89,22 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
   // first `seq` events, so the event that produced it is `events[seq - 1]`.
   const currentEvent =
     event ?? (seq > 0 ? run.events[seq - 1] : undefined);
-  const view =
+  const rawView =
     scene ?? sceneFromState(template, stateAt(run, seq), currentEvent);
+  // While a list operation is in progress (e.g. reversing), nodes beyond the
+  // current head are temporarily detached, not lost. Reserve the danger
+  // "unreachable" badge for the final state; during the run they are dimmed.
+  const view =
+    rawView.kind === "LinkedList" && seq < run.events.length
+      ? {
+          ...rawView,
+          nodes: rawView.nodes.map((node) =>
+            node.unreachable
+              ? { ...node, unreachable: false, state: "dimmed" as const }
+              : node,
+          ),
+        }
+      : rawView;
   const recipe =
     currentEvent === undefined ? undefined : recipeFor(currentEvent.type);
   const stageOrigin = origin ?? DEFAULT_ORIGIN;

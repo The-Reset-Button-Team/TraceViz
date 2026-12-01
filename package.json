@@ -20,13 +20,14 @@
     "purge:study": "corepack pnpm --filter @traceviz/api db:purge",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down -v",
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "lint": "node scripts/lint.mjs",
     "shoot": "node scripts/shoot.mjs",
     "cinema:render": "python -m renderer",
     "cinema:test": "python -m pytest -q renderer/tests",
-    "cinema:docker": "docker compose --profile cinema up --build"
+    "cinema:docker": "docker compose --profile cinema up --build",
+    "dev:ui": "vite"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
