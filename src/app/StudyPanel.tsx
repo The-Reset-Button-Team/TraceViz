@@ -30,7 +30,7 @@ import {
   type StudyTestResult,
 } from "../study/types";
 import { Button } from "./ui";
-import "./study.css";
+import "../study/study.css";
 
 const DEFAULT_STUDY_SALT = "traceviz-local-study-v1";
 const SLOT_SPACE = STUDY_BLOCK_SIZE * 32;

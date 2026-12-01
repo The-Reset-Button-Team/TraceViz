@@ -3,7 +3,7 @@ import { isConsented } from "../study/consent";
 import { hasEvent, isPhaseComplete } from "../study/log";
 import type { StudyState } from "../study/types";
 import { Button } from "./ui";
-import "./study.css";
+import "../study/study.css";
 
 export type StudyBarProps = {
   readonly state: StudyState;

@@ -3,11 +3,10 @@
  * render service is absent (docs/CINEMA.md, docs/ARCHITECTURE.md).
  */
 
-type ViteEnv = { readonly env?: Readonly<Record<string, string | undefined>> };
-
 function env(): Readonly<Record<string, string | undefined>> {
-  const meta = import.meta as ImportMeta & ViteEnv;
-  return meta.env ?? {};
+  // Must stay the literal `import.meta.env` so Vite substitutes the flag in
+  // dev as well as in the production build.
+  return import.meta.env ?? {};
 }
 
 export type CinemaConfig = {
@@ -18,7 +17,9 @@ export type CinemaConfig = {
 export function cinemaConfig(): CinemaConfig {
   const value = env();
   return {
-    enabled: value["VITE_CINEMA_ENABLED"] === "true",
+    // Cinema is on by default; only an explicit "false" turns it off so the
+    // SVG workbench keeps working when the optional service is absent.
+    enabled: value["VITE_CINEMA_ENABLED"] !== "false",
     renderUrl: value["VITE_RENDER_URL"] ?? "http://localhost:8000",
   };
 }

@@ -16,6 +16,7 @@ import {
 import { DivergenceMark } from "../render/lanes/DivergenceMark";
 import { Label } from "../render/primitives/Label";
 import { COLORS } from "../render/tokens";
+import type { CinemaSpeed } from "../cinema";
 import { useElementWidth } from "./hooks";
 import { Button, IconButton } from "./ui";
 
@@ -34,6 +35,10 @@ export type TimelineProps = {
   readonly onStep: (delta: number) => void;
   readonly onFirst: () => void;
   readonly onLast: () => void;
+  /** One shared speed control drives the SVG transport and Cinema videos. */
+  readonly speed?: CinemaSpeed | undefined;
+  readonly speeds?: readonly CinemaSpeed[] | undefined;
+  readonly onSpeedChange?: ((speed: CinemaSpeed) => void) | undefined;
   /** Popover anchors render inside the timeline canvas. */
   readonly children?: ReactNode | undefined;
 };
@@ -58,6 +63,9 @@ export function Timeline(props: TimelineProps): ReactElement {
     onStep,
     onFirst,
     onLast,
+    speed,
+    speeds,
+    onSpeedChange,
     children,
   } = props;
   const dragging = useRef(false);
@@ -320,6 +328,31 @@ export function Timeline(props: TimelineProps): ReactElement {
             <SkipForward size={16} strokeWidth={1.5} aria-hidden />
           </IconButton>
         </div>
+
+        {speeds === undefined || onSpeedChange === undefined ? null : (
+          <label className="speed-control">
+            <span className="speed-label">Speed</span>
+            <select
+              className="control speed-select"
+              value={speed ?? 1}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                const match = speeds.find((candidate) => candidate === next);
+                if (match !== undefined) {
+                  onSpeedChange(match);
+                }
+              }}
+              data-testid="speed-control"
+              aria-label="Playback speed"
+            >
+              {speeds.map((candidate) => (
+                <option key={candidate} value={candidate}>
+                  {candidate}x
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <Button onClick={onForkCurrent} disabled={cursor <= 0}>
           <GitBranch size={14} strokeWidth={1.5} aria-hidden />
