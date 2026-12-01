@@ -25,3 +25,7 @@
    prediction without CoT. With CoT the best reported output score is 81.9%. Do not cite 63% as the
    best result.
 10. **Report format:** observed results and target values in separate tables.
+11. **Cinema is a hypothesis, not a result.** Manim video rendering and partial segment reuse are
+    engineering claims until measured. Report TTFF, fork-update latency, cache-hit ratio, bytes
+    reused, fidelity, and drift in an observed table; keep targets separate. The learning gain of
+    changeable video is unproven (#6, #16), and LLM2Manim's d = 0.67 (#5) is prior work.
