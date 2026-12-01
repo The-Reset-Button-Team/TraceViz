@@ -102,10 +102,15 @@ def test_frame_order_and_duration(make_script):
     with pytest.raises(ValidationError):
         validate(reversed_start)
 
+    # A segment's first frame is the prior state and may have zero duration.
     zero_duration = make_script()
     zero_duration["frames"][0]["durationMs"] = 0
+    validate(zero_duration)
+
+    negative_duration = make_script()
+    negative_duration["frames"][1]["durationMs"] = -1
     with pytest.raises(ValidationError):
-        validate(zero_duration)
+        validate(negative_duration)
 
 
 def test_segment_request_size_limit(make_script):

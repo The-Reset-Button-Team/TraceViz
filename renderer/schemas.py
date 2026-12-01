@@ -242,7 +242,10 @@ class CinemaFrame(BaseModel):
 
     seq: int = Field(ge=0)
     startMs: int = Field(ge=0, le=3_600_000)
-    durationMs: int = Field(gt=0, le=MAX_FRAME_DURATION_MS)
+    # The first frame of a segment is the state before the segment, so it may
+    # carry durationMs = 0; event frames still need positive durations in the
+    # timing plan.
+    durationMs: int = Field(ge=0, le=MAX_FRAME_DURATION_MS)
     scene: SceneView
     event: CinemaEvent | None = None
     recipe: CinemaRecipe
