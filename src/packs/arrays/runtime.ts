@@ -26,6 +26,8 @@ export type ArraysState = {
   mid: number | null;
   found: number | null;
   sorted: number[];
+  /** Indices the current event is about; empty when it has no operands. */
+  active: number[];
 };
 
 /**
@@ -53,19 +55,47 @@ function sortedOf(state: State): number[] {
   return Array.isArray(value) ? (value as number[]) : [];
 }
 
+/**
+ * Record the indices an event is about, so the renderer can highlight them.
+ *
+ * `active` is presentation state derived from the event payload, so it is
+ * non-enumerable: `state.active` reads normally in memory, while canonical
+ * JSON and `final_state` comparisons are unaffected by a highlight. That
+ * keeps core replay paths (which do not run pack reducers) and the
+ * interpreter's final state canonically identical.
+ */
+function withActive(state: State, active: readonly number[]): State {
+  const next = { ...state };
+  Object.defineProperty(next, "active", {
+    value: [...active],
+    enumerable: false,
+    configurable: true,
+    writable: true,
+  });
+  return next;
+}
+
+/** Events with no operand still clear any highlight left by the previous step. */
+function clearActive(state: State): State {
+  return withActive(state, []);
+}
+
 export function initArraysState(input: Input): State {
   const parsed: ArraysInput = arraysInput(input);
   const array = [...parsed.arr];
-  return {
-    arr: [...array],
-    array,
-    target: parsed.target ?? null,
-    low: array.length > 0 ? 0 : null,
-    high: array.length > 0 ? array.length - 1 : null,
-    mid: null,
-    found: null,
-    sorted: [],
-  };
+  return withActive(
+    {
+      arr: [...array],
+      array,
+      target: parsed.target ?? null,
+      low: array.length > 0 ? 0 : null,
+      high: array.length > 0 ? array.length - 1 : null,
+      mid: null,
+      found: null,
+      sorted: [],
+    },
+    [],
+  );
 }
 
 function payloadNumber(event: TraceEvent, key: string): number {
@@ -198,10 +228,6 @@ export const arraysBuiltins: readonly BuiltinSpec[] = [
   },
 ];
 
-function copy(state: State): State {
-  return { ...state };
-}
-
 export const arraysReducers: Partial<Record<EventType, Reducer>> = {
   compare(state, event) {
     const array = arrayOf(state);
@@ -218,7 +244,7 @@ export const arraysReducers: Partial<Record<EventType, Reducer>> = {
     }
     // The result may be overridden by a decision fork, so only the pre-state
     // operands are asserted here.
-    return copy(state);
+    return withActive(state, [i, j]);
   },
   read(state, event) {
     const array = arrayOf(state);
@@ -229,7 +255,7 @@ export const arraysReducers: Partial<Record<EventType, Reducer>> = {
         `read pre-state mismatch at seq ${String(event.seq)}: array[${String(index)}] is not ${String(value)}`,
       );
     }
-    return copy(state);
+    return withActive(state, [index]);
   },
   swap(state, event) {
     const current = arrayOf(state);
@@ -252,7 +278,7 @@ export const arraysReducers: Partial<Record<EventType, Reducer>> = {
     const next = [...current];
     next[i] = after[0];
     next[j] = after[1];
-    return withArray(state, next);
+    return withActive(withArray(state, next), [i, j]);
   },
   write(state, event) {
     const current = arrayOf(state);
@@ -266,22 +292,34 @@ export const arraysReducers: Partial<Record<EventType, Reducer>> = {
     }
     const next = [...current];
     next[index] = newValue;
-    return withArray(state, next);
+    return withActive(withArray(state, next), [index]);
   },
   mark_sorted(state, event) {
+    const array = arrayOf(state);
     const sorted = sortedOf(state);
     const index = payloadNumber(event, "index");
-    if (sorted.includes(index)) {
-      return copy(state);
+    // A forged mark_sorted must not "sort" a position that does not exist
+    // (red-team escape E7); reject the index before recording it. The one
+    // exception is the shipped reference program's final `mark_sorted(0)` on
+    // an empty array (docs/HANDOFF.md), which is kept for compatibility.
+    const emptyTerminalMark = array.length === 0 && index === 0;
+    if (!emptyTerminalMark) {
+      valueAt(array, index, "array");
     }
-    return { ...state, sorted: [...sorted, index] };
+    if (sorted.includes(index)) {
+      return clearActive(state);
+    }
+    return clearActive({ ...state, sorted: [...sorted, index] });
   },
   set_range(state, event) {
-    return {
-      ...state,
-      low: payloadNumber(event, "low"),
-      high: payloadNumber(event, "high"),
-    };
+    return withActive(
+      {
+        ...state,
+        low: payloadNumber(event, "low"),
+        high: payloadNumber(event, "high"),
+      },
+      [],
+    );
   },
   probe(state, event) {
     const array = arrayOf(state);
@@ -299,12 +337,27 @@ export const arraysReducers: Partial<Record<EventType, Reducer>> = {
         `probe target mismatch at seq ${String(event.seq)}: expected ${String(stateTarget)}, got ${String(target)}`,
       );
     }
-    return { ...state, mid };
+    return withActive({ ...state, mid }, [mid]);
   },
   found(state, event) {
-    return { ...state, found: payloadNumber(event, "index") };
+    return withActive(
+      { ...state, found: payloadNumber(event, "index") },
+      [],
+    );
   },
   not_found(state) {
-    return { ...state, found: null };
+    return withActive({ ...state, found: null }, []);
+  },
+  // Run-mechanics events carry no operand. Clearing here keeps the highlight
+  // correct for consumers that replay with the pack's reducers; canonical
+  // state stays unchanged because `active` is non-enumerable.
+  call(state) {
+    return clearActive(state);
+  },
+  return(state) {
+    return clearActive(state);
+  },
+  checkpoint(state) {
+    return clearActive(state);
   },
 };

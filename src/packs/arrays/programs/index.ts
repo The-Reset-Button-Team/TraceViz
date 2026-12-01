@@ -33,7 +33,6 @@ const bubble: ProgramEntry = {
   notes: {
     1: "Start a pass that places the largest remaining value at the end.",
     2: "Walk the unsorted prefix from the left.",
-    3: "Compare the neighboring values at {i} and {j}.",
     4: "They are out of order, so swap them.",
   },
 };
