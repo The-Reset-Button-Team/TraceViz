@@ -803,6 +803,18 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
     });
   }, []);
 
+  // A reused slot can already have decoded data, so `loadeddata`/`canplay` may
+  // never fire again. Reconcile against the element's readyState so a cached
+  // challenger/fork slot does not stay visually "loading" forever.
+  useEffect(() => {
+    for (const slot of [0, 1] as const) {
+      const video = videoRefs.current[slot];
+      if (video !== null && video !== undefined && video.currentSrc !== "" && video.readyState >= 2) {
+        markPresented(slot);
+      }
+    }
+  }, [slots, activeSlot, markPresented]);
+
   // Confirm pixels with a frame callback before revealing a swapped slot.
   useEffect(() => {
     const video = videoRefs.current[activeSlot] ?? null;
@@ -881,7 +893,8 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
   } else if (ready && !presented[activeSlot]) {
     overlay = "Loading video";
   }
-  if (active?.finished && overlay === null) {
+  const holdingLastFrame = active?.finished === true;
+  if (holdingLastFrame && overlay === null) {
     overlay = "Last frame held";
   }
 
@@ -896,7 +909,7 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
             ? "queued"
             : activeStatus?.state === "rendering"
               ? "rendering"
-              : overlay !== null
+              : overlay !== null && !holdingLastFrame
                 ? "loading"
                 : "ready";
 

@@ -86,8 +86,18 @@ export function cinemaEnabledFromEnv(env?: EnvRecord): boolean {
 }
 
 /** Study harness is opt-in (docs/CINEMA.md, "Study harness"). */
-export function studyModeFromEnv(env?: EnvRecord): boolean {
-  return env?.["VITE_STUDY_MODE"] === "true";
+export function studyModeFromEnv(env?: EnvRecord, search?: string): boolean {
+  const value = env?.["VITE_STUDY_MODE"];
+  if (value === "true") return true;
+  if (value === "false") return false;
+  // Dev/screenshot fallback when the Vite env file is not present.
+  if (search !== undefined) {
+    return new URLSearchParams(search).get("study") === "1";
+  }
+  if (typeof window !== "undefined" && typeof window.location !== "undefined") {
+    return new URLSearchParams(window.location.search).get("study") === "1";
+  }
+  return false;
 }
 
 export const DEFAULT_STUDY_SALT = "traceviz-local-study-v1";

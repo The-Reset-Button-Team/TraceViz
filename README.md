@@ -186,6 +186,27 @@ docker compose up --build
 Migrations run automatically before the API starts. The compose file enables `STUDY_MODE`,
 `ALLOW_TEACHER_SIGNUP`, and template-only tutor hints for local exploration.
 
+### Cinema (optional Manim video)
+
+The SVG Workbench is the default and works offline. To add the side-by-side Manim video rail:
+
+```bash
+python -m pip install -r renderer/requirements.txt
+corepack pnpm cinema:render        # FastAPI render service on :8000
+corepack pnpm dev                  # Workbench on :5174
+```
+
+Cinema is enabled by default and probes `VITE_RENDER_URL` (default
+`http://localhost:8000`); if the service is down it falls back to SVG. For the
+full Manim backend instead of the deterministic Pillow test renderer, build
+`Dockerfile.render` with `INSTALL_MANIM=1` (or install `requirements-manim.txt`).
+GPU: `CINEMA_GPU=1` uses headless OpenGL; `CINEMA_ENCODER=nvenc` uses NVENC when
+available, with a libx264 fallback.
+
+`corepack pnpm cinema:test` runs the Python service tests; `corepack pnpm test --
+src/cinema` runs the TS contract tests; `corepack pnpm cinema:docker` starts the
+`cinema` compose profile.
+
 ### Keyboard shortcuts
 
 `Space` play/pause · `←`/`→` step · `Home`/`End` jump · `1`–`4` switch mode.

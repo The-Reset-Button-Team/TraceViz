@@ -244,6 +244,9 @@ describe("cinema offline fallback and flags", () => {
     expect(studyModeFromEnv({})).toBe(false);
     expect(studyModeFromEnv({ VITE_STUDY_MODE: "true" })).toBe(true);
     expect(studyModeFromEnv({ VITE_STUDY_MODE: "false" })).toBe(false);
+    expect(studyModeFromEnv({}, "?study=1")).toBe(true);
+    expect(studyModeFromEnv({}, "?study=0")).toBe(false);
+    expect(studyModeFromEnv({ VITE_STUDY_MODE: "false" }, "?study=1")).toBe(false);
     expect(studySaltFromEnv(undefined)).toBe(DEFAULT_STUDY_SALT);
     expect(studySaltFromEnv({ VITE_STUDY_SALT: "  " })).toBe(DEFAULT_STUDY_SALT);
     expect(studySaltFromEnv({ VITE_STUDY_SALT: "site-b" })).toBe("site-b");
