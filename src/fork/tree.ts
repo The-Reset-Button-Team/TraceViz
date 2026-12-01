@@ -7,10 +7,12 @@
  * return a new tree, and pruning only removes entries from the returned copy.
  *
  * Fork mechanics:
- *   - data:     edit one input array value, then replay from the nearest
- *               checkpoint at or before `seq`. The edit is materialised into
- *               the run input, so the result equals a fresh run on the edited
- *               input (the contract's equality requirement).
+ *   - data:     reuse the parent prefix up to the nearest checkpoint at or
+ *               before `seq`, apply the edit to that checkpoint world (both
+ *               `array`/`arr` aliases), encode it as a `write` event, then
+ *               resume. The edit is also materialised into the run input so
+ *               run identity and the baseline lane use the edited premise.
+ *               A checkpoint-0 fork is still a fresh run on the edited input.
  *   - decision: override one built-in call result through the interpreter's
  *               `overrides`, resuming from the interpreter state captured just
  *               before that call.
@@ -349,7 +351,8 @@ function tickUntilEvents(interpreter: Interpreter, target: number): void {
 /**
  * Run `program` on `input`, pausing at the nearest checkpoint at or before
  * `checkpointSeq` and resuming from there. Because the input already carries
- * the edit, the event stream is identical to a fresh run on that input.
+ * the edit, the event stream is identical to a fresh run on that input. Used
+ * when no prefix can be reused (checkpoint 0, or the run ends first).
  */
 function executeResumed(
   program: string,
@@ -367,6 +370,213 @@ function executeResumed(
     return interpreter.run();
   }
   return resumeInterpreter(parsed, state, options).run();
+}
+
+/** Apply a data edit to a replayed checkpoint world, keeping both aliases. */
+function editCheckpointWorld(
+  world: State,
+  index: number,
+  value: number,
+): { readonly world: State; readonly oldValue: number } {
+  const next: State = { ...world };
+  let oldValue: number | null = null;
+  for (const key of ["array", "arr"]) {
+    const array = world[key];
+    if (!Array.isArray(array)) {
+      continue;
+    }
+    if (index >= array.length) {
+      throw new Error(
+        `data fork: index ${String(index)} is outside the array of length ${String(
+          array.length,
+        )}`,
+      );
+    }
+    const current = array[index];
+    if (typeof current !== "number" || !Number.isFinite(current)) {
+      throw new Error("data fork: checkpoint array value is not a number");
+    }
+    if (oldValue === null) {
+      oldValue = current;
+    }
+    const copy = [...array];
+    copy[index] = value;
+    next[key] = copy;
+  }
+  if (oldValue === null) {
+    throw new Error("data fork: checkpoint state has no array");
+  }
+  return { world: next, oldValue };
+}
+
+/** A replay-valid encoding of a checkpoint data edit (spec event catalogue). */
+function writeEvent(
+  seq: number,
+  index: number,
+  oldValue: number,
+  newValue: number,
+): TraceEvent {
+  return {
+    seq,
+    event_id: `ev_${String(seq).padStart(4, "0")}`,
+    type: "write",
+    payload: { index, old_value: oldValue, new_value: newValue },
+  };
+}
+
+/** Earliest run in the current program era (root or the last code fork). */
+function lineageRoot(tree: RunTree, run: Run): Run {
+  let current = run;
+  for (;;) {
+    if (current.parent === undefined) {
+      return current;
+    }
+    const parent = tree.runs[current.parent.runId];
+    if (parent === undefined || parent.program !== current.program) {
+      return current;
+    }
+    current = parent;
+  }
+}
+
+type DataOverride = Extract<Override, { kind: "data" }>;
+
+function dataOverridesOf(run: Run): DataOverride[] {
+  return run.overrides.filter(
+    (override): override is DataOverride => override.kind === "data",
+  );
+}
+
+/**
+ * Reconstruct a run's interpreter state at `target` events. The lineage is
+ * replayed from its era root input, and every ancestor data override is
+ * applied to the world at its own checkpoint boundary. This keeps nested data
+ * forks consistent with their parent, not just root forks.
+ */
+function replayLineageToCheckpoint(
+  tree: RunTree,
+  run: Run,
+  setup: RunSetup,
+  target: number,
+): InterpreterState {
+  const base = lineageRoot(tree, run);
+  const parsed = parseOrThrow(run.program);
+  const options = buildLangOptions(
+    setup,
+    base.input,
+    decisionOverrides(run.overrides),
+  );
+  const interpreter = createInterpreter(parsed, options);
+  const edits = dataOverridesOf(run)
+    .map((override) => ({
+      index: override.index,
+      value: override.value,
+      boundary: nearestCheckpoint(override.atSeq),
+    }))
+    .sort((left, right) => left.boundary - right.boundary);
+
+  let next = 0;
+  const applyReady = (count: number): void => {
+    // The parent prefix is [0, target): an ancestor edit exactly at `target`
+    // belongs to the child's window, so the reconstructed state is pre-edit.
+    const limit = count === target ? target - 1 : count;
+    while (next < edits.length) {
+      const edit = edits[next];
+      if (edit === undefined || edit.boundary > limit) {
+        return;
+      }
+      const state = interpreter.getState();
+      const edited = editCheckpointWorld(state.world, edit.index, edit.value);
+      state.world = edited.world;
+      // Checkpoint-0 edits are materialised from the start, matching the
+      // fresh-run fallback. Later edits appear in the event stream exactly as
+      // the parent's synthetic `write` events do, so event indices line up.
+      if (edit.boundary > 0) {
+        state.events.push(
+          writeEvent(state.events.length, edit.index, edited.oldValue, edit.value),
+        );
+      }
+      next += 1;
+    }
+  };
+  // Checkpoint-0 edits take effect before the first event.
+  applyReady(0);
+  while (
+    interpreter.getState().status === "running" &&
+    interpreter.getState().events.length < target
+  ) {
+    interpreter.tick();
+    applyReady(interpreter.getState().events.length);
+  }
+  return interpreter.getState();
+}
+
+/**
+ * Data fork that reuses the parent prefix. Reconstruct the parent state at the
+ * nearest checkpoint at or before `checkpointSeq`, apply the edit to that
+ * checkpoint world (both `array` and `arr` aliases), then resume. Events before
+ * the checkpoint are the parent's verbatim; the edit is encoded as a `write`
+ * event at the checkpoint so the spliced trace remains replay-valid and
+ * `firstDivergence` is the checkpoint, not seq 0.
+ */
+function executeCheckpointFork(
+  tree: RunTree,
+  parent: Run,
+  setup: RunSetup,
+  editedInput: Input,
+  decisions: readonly DecisionOverride[],
+  checkpointSeq: number,
+  edit: { readonly index: number; readonly value: number },
+): InterpreterResult {
+  const target = nearestCheckpoint(checkpointSeq);
+  const parentEvents = parent.events;
+  if (target <= 0 || target >= parentEvents.length) {
+    return executeResumed(
+      parent.program,
+      setup,
+      editedInput,
+      decisions,
+      checkpointSeq,
+    );
+  }
+
+  const state = replayLineageToCheckpoint(tree, parent, setup, target);
+  if (state.status !== "running") {
+    return executeResumed(
+      parent.program,
+      setup,
+      editedInput,
+      decisions,
+      checkpointSeq,
+    );
+  }
+
+  const boundary = Math.min(target, state.events.length, parentEvents.length);
+  if (boundary <= 0) {
+    return executeResumed(
+      parent.program,
+      setup,
+      editedInput,
+      decisions,
+      checkpointSeq,
+    );
+  }
+  const { world, oldValue } = editCheckpointWorld(
+    state.world,
+    edit.index,
+    edit.value,
+  );
+  const parsed = parseOrThrow(parent.program);
+  const options = buildLangOptions(setup, parent.input, decisions);
+  const resumed: InterpreterState = {
+    ...state,
+    world,
+    events: [
+      ...parentEvents.slice(0, boundary),
+      writeEvent(boundary, edit.index, oldValue, edit.value),
+    ],
+  };
+  return resumeInterpreter(parsed, resumed, options).run();
 }
 
 /**
@@ -540,12 +750,14 @@ function forkData(
     value: edit.value,
   };
   const overrides = [...parent.overrides, override];
-  const result = executeResumed(
-    parent.program,
+  const result = executeCheckpointFork(
+    tree,
+    parent,
     setup,
     input,
     decisionOverrides(overrides),
     seq,
+    edit,
   );
   const run = toRun({
     program: parent.program,

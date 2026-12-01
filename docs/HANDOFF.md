@@ -737,3 +737,24 @@ Contract decisions worth wiring against:
 Open for later phases: the service must accept the manifest/export shapes above; the Workbench
 must log `first_frame`, cache hits, `fork_update`, `playback_drift`, dropped frames and exports into
 one telemetry instance, and keep the SVG path running when `health()` is offline.
+
+## Phase 5 — data-fork checkpoint semantics (prefix reuse)
+
+- `[fork-engineer -> cinema / stage-ui / validator-tester]` This supersedes the Phase 2 note that a
+  data fork materialises the edit and replays from 0. For a data fork at `seq`, let
+  `c = floor(seq / 50) * 50` (the nearest checkpoint at or before `seq`). The child now keeps
+  `parent.events[0..c)` verbatim, encodes the edit as a `write {index, old_value, new_value}` event
+  at `seq c`, then appends the resumed suffix. `firstDivergence(parent, child)` is therefore `c`
+  (>= the checkpoint), not `0`; cinema segments before the fork keep identical keys. The edit is
+  applied to the checkpoint world with both `array` and `arr` aliases kept in sync, and nested data
+  forks reconstruct the parent at `c` by replaying its lineage from the era root (root or last code
+  fork), applying ancestor data edits at their own checkpoints (including their write events) so
+  event indices and state match the parent. The run `input` remains the edited input and
+  `overrides` keeps the data override, so `runIdSync` identity and the baseline lane are unchanged.
+  A checkpoint-0 fork (`seq < 50`) and a fork past the end still use the fresh-run-on-edited-input
+  rule. The parent is never mutated.
+- Known consequence: the array oracle starts from `run.input`, so postcondition validation of a
+  checkpoint fork can report `not_sorted`/`compare_pre_state` even though replay is valid (the
+  synthetic write makes replay and `stateAt` valid). Data forks are what-if lanes; the Workbench
+  should not treat their postcondition result as learner-code evidence, and should keep showing the
+  pre-edit parent as the comparison lane.
