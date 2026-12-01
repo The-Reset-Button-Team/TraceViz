@@ -175,6 +175,33 @@ describe("fork engine (Phase 2)", () => {
     }
   });
 
+  it("a data fork at a checkpoint reuses the parent prefix and diverges there", () => {
+    const longInput: Input = {
+      arr: Array.from({ length: 16 }, (_, index) => 15 - index),
+    };
+    const tree = createRoot(bubble.source, longInput, BUBBLE_OPTIONS);
+    const parent = rootOf(tree);
+    const parentBefore = canonicalJson(parent);
+
+    const forked = fork(tree, parent.id, 60, {
+      kind: "data",
+      index: 0,
+      value: 99,
+    });
+    const branch = newRun(tree, forked);
+
+    // Every event before the nearest checkpoint (50) is the parent's, byte for
+    // byte; the fork may only differ from the checkpoint onward.
+    expect(canonicalJson(branch.events.slice(0, 50))).toBe(
+      canonicalJson(parent.events.slice(0, 50)),
+    );
+    const divergence = firstDivergence(parent, branch);
+    expect(divergence).not.toBeNull();
+    expect((divergence?.seq ?? 0) >= 50).toBe(true);
+    expect(branch.parent).toEqual({ runId: parent.id, seq: 60 });
+    expect(canonicalJson(parent)).toBe(parentBefore);
+  });
+
   it("a decision override changes only events at or after the overridden builtin call, and leaves the parent unchanged", () => {
     const tree = createRoot(bubble.source, INPUT, BUBBLE_OPTIONS);
     const parent = rootOf(tree);

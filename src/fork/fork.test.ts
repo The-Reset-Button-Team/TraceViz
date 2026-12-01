@@ -6,8 +6,7 @@ import { describe, expect, it } from "vitest";
 import { arraysPack } from "../packs/arrays";
 import { linkedListPack } from "../packs/linked_list";
 import { stackQueuePack } from "../packs/stack_queue";
-import type { Run, ValidationResult } from "../vta/types";
-import type { Input } from "../vta/types";
+import type { Input, Run, ValidationResult } from "../vta/types";
 import { canonicalJson, firstDivergence } from "../vta";
 import {
   baselineLanes,
@@ -153,6 +152,45 @@ describe("src/fork tree", () => {
       canonicalJson(effectiveInput(branch)),
     );
     expect(compareToBaseline(branch, baseline)).not.toBeNull();
+  });
+
+  it("reuses the parent prefix up to the nearest checkpoint for a data fork", () => {
+    const longInput: Input = {
+      arr: Array.from({ length: 16 }, (_, index) => 15 - index),
+    };
+    const tree = createRoot(bubble.source, longInput, ROOT_OPTIONS);
+    const root = tree.runs[tree.rootId];
+    if (root === undefined) throw new Error("no root");
+    const before = canonicalJson(root);
+
+    const forked = fork(tree, root.id, 60, {
+      kind: "data",
+      index: 0,
+      value: 99,
+    });
+    const branch = newRun(tree, forked);
+
+    // 60 is in the second checkpoint window: the prefix through event 50 is
+    // the parent's, verbatim.
+    expect(canonicalJson(branch.events.slice(0, 50))).toBe(
+      canonicalJson(root.events.slice(0, 50)),
+    );
+    const divergence = firstDivergence(root, branch);
+    expect(divergence).not.toBeNull();
+    expect(divergence?.seq).toBe(50);
+    expect((divergence?.seq ?? 0) >= 50).toBe(true);
+
+    // The edit is encoded at the checkpoint so replay stays valid.
+    const write = branch.events[50];
+    expect(write?.type).toBe("write");
+    expect(write?.payload["index"]).toBe(0);
+    expect(write?.payload["new_value"]).toBe(99);
+    expect(branch.parent).toEqual({ runId: root.id, seq: 60 });
+    expect(branch.overrides).toEqual([
+      ...root.overrides,
+      { kind: "data", atSeq: 60, index: 0, value: 99 },
+    ]);
+    expect(canonicalJson(root)).toBe(before);
   });
 
   it("prunes the oldest non-pinned branch beyond four live branches", () => {
