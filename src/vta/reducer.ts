@@ -329,6 +329,22 @@ function sign(value: number): -1 | 0 | 1 {
   return 0;
 }
 
+/**
+ * Compatibility: some interpreter worlds carry the `arr` alias next to the
+ * canonical `array`. Core array-mutating reducers keep a present alias in sync
+ * so replay and stateAt agree; a pack with other aliases maintains them in its
+ * own reducers.
+ */
+function syncArrayAlias(state: State): void {
+  if (!Array.isArray(state["arr"])) {
+    return;
+  }
+  const array = state["array"];
+  if (Array.isArray(array)) {
+    state["arr"] = [...(array as number[])];
+  }
+}
+
 // ---------------------------------------------------------------------------
 // State readers
 
@@ -552,6 +568,7 @@ function reduceSwap(state: State, event: TraceEvent): void {
       { expected: after, actual: [array[i], array[j]] },
     );
   }
+  syncArrayAlias(state);
 }
 
 function reduceRead(state: State, event: TraceEvent): void {
@@ -584,6 +601,7 @@ function reduceWrite(state: State, event: TraceEvent): void {
     );
   }
   array[index] = newValue;
+  syncArrayAlias(state);
 }
 
 function reduceMarkSorted(state: State, event: TraceEvent): void {
