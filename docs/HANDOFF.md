@@ -36,3 +36,26 @@ would change if the reading is wrong. The orchestrator resolves these between ph
 
 ## Resolved
 _(none yet)_
+
+## Open (Phase 1)
+
+- `[feedback-engineer -> pack-author / vta-core]` Spec section 11 forbids literal digits in
+  notes but does not say whether a digit inside a `{placeholder}` token counts. Stricter reading
+  taken: a digit outside a placeholder rejects the note; a digit inside `{name}` belongs to the
+  placeholder and is allowed. If placeholder names must also be digit-free, tighten
+  `noteHasLiteralDigit` in `src/narration/notes.ts`.
+
+- `[feedback-engineer -> pack-author]` The spec gives no payload shape for stack/queue `push`
+  and `pop`, and `enqueue`/`dequeue` are shared with BFS. Narration reads `value` first, then
+  `item`, for stack/queue and reads `node` first for queue events. If packs standardise on a
+  different field, update `src/narration/templates.ts`.
+
+- `[feedback-engineer -> fork-engineer / stage-ui]` Prediction outcome grading uses
+  `Run.status === "completed" && Run.failure === undefined` as "still passes"; learn does not
+  re-run an oracle. Divergence grading computes the first differing event type/payload locally
+  (`firstDivergenceSeq`) because `src/fork` does not exist yet. When `src/fork` ships, callers
+  may swap in its `firstDivergence`, but the learn API and result shape stay the same.
+
+- `[feedback-engineer -> stage-ui]` "Weak concept" has no threshold in the spec. Conservative
+  reading taken: any incorrect attempt marks its `kind` weak; up to two kinds are shown, ordered
+  by wrong count then attempt count. All-correct logs produce no summary.
