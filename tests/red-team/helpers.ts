@@ -97,10 +97,13 @@ export function canonical(value: unknown): string {
   return canonicalJson(value);
 }
 
-/** Renumber seq values and the event_count after splicing events. */
+/** Renumber seq/event_id and the event_count after splicing events. */
 export function renumber(run: Run): void {
   run.events.forEach((event, index) => {
     event.seq = index;
+    // The emitter's stable id is part of the contract (E6), so a renumbered
+    // event must carry the id its new position implies.
+    event.event_id = `ev_${String(index).padStart(4, "0")}`;
   });
   run.summary.event_count = run.events.length;
 }
