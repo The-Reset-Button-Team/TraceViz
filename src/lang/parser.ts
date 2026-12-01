@@ -50,7 +50,11 @@ class Parser {
   private readonly blocks: Stmt[][] = [];
   private readonly stmtById: Stmt[] = [];
   private readonly exprById: Expr[] = [];
-  private readonly functions: Record<string, FunctionDef> = {};
+  // Null prototype: `__proto__` and `constructor` must be ordinary function
+  // names (red-team E10/E11).
+  private readonly functions: Record<string, FunctionDef> = Object.create(
+    null,
+  ) as Record<string, FunctionDef>;
 
   constructor(tokens: readonly Token[]) {
     this.tokens = tokens;
@@ -238,7 +242,7 @@ class Parser {
       `function '${nameToken.text}'`,
     );
     this.expectKeyword("end");
-    if (this.functions[nameToken.text] !== undefined) {
+    if (Object.hasOwn(this.functions, nameToken.text)) {
       throw this.fail(
         nameToken,
         `Function '${nameToken.text}' is already defined.`,

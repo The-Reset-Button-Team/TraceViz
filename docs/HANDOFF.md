@@ -583,3 +583,23 @@ _(none yet)_
   restart/baseline, divergence seq, parent immutability, out-of-range seq, the four-branch cap
   with pinning, label monotonicity, check-run N=50/shrink determinism, and template-only
   explanations. Full suite 634 passed; typecheck clean.
+
+## Phase 5 — lang-author (red-team E9-E14 fixes)
+
+- `[lang-author -> red-team / vta-core]` E9-E11 fixed in `src/lang`. `InterpreterState.globals`,
+  every `CallFrame.env` (including `<main>`) and `Program.functions` are null-prototype objects;
+  `lookupVar`/`runIndexAssign` and the parser's duplicate-def check use `Object.hasOwn`. Resume
+  rebuilds the null prototype after `JSON.parse`. `let __proto__ = 5`, `def __proto__(x)` and
+  `def constructor(x)` now bind, parse and run without touching `Object.prototype`.
+- `[lang-author -> vta-core / red-team]` E13/E14: the interpreter now emits `call.depth` equal to
+  the user call-stack length before the push and `return.depth` equal to the frame it closes, so
+  the first user call is depth 0 (previously 1). `maxCallDepth` now admits depths `0..limit-1`
+  (still `limit` nested user frames). This matches core `reduceCall` (`depth === stack.length`)
+  and `reduceReturn` directly. With the pack reducers alone, core replay still appends
+  `call_stack: []` to the replayed state, which the interpreter's `final_state` does not carry,
+  so the two `tests/red-team/stage-handoffs.test.ts` depth probes stay green until vta-core's
+  final-state tolerance lands.
+- `[lang-author -> validator-tester / red-team]` `src/lang/lang.test.ts` now asserts the 0-based
+  call depth and return unwind order, plus prototype-shaped identifiers and a serialize/resume
+  round trip. All 20 hostile sandbox programs still end `completed`/`error`/`limit` with no throw
+  and no global or prototype pollution.
