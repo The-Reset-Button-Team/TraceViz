@@ -214,7 +214,7 @@ export function ForkPopover(props: ForkPopoverProps): ReactElement {
                 <span className="choice-note">
                   {dataTarget === null
                     ? "This run has no numeric array input to edit."
-                    : "Edit one input value, then replay from this step."}
+                    : "Edit one input value, then replay on the edited input."}
                 </span>
               </button>
               <button
@@ -278,7 +278,12 @@ export function ForkPopover(props: ForkPopoverProps): ReactElement {
                 </Button>
               </div>
               <p className="choice-note">
-                The challenger replays on an input with this one value changed.
+                {dataTarget.labels === undefined
+                  ? "The challenger replays on an input with this one value changed."
+                  : `Editing ${
+                      dataTarget.labels[Number(indexText)] ??
+                      `value ${indexText}`
+                    }. The challenger replays on an input with this value changed.`}
               </p>
               {error === null ? null : <p className="form-error">{error}</p>}
             </>

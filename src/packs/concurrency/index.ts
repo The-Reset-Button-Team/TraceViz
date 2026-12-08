@@ -4,6 +4,7 @@
  */
 
 import type { Pack } from "../types";
+import { concurrencyDataEdit } from "../data-edit";
 import { concurrencyInputSchema, generateConcurrencyInput } from "./input";
 import { concurrencyOracle } from "./oracle";
 import { concurrencyPrograms } from "./programs";
@@ -24,6 +25,7 @@ export const concurrencyPack: Pack = {
   reducers: concurrencyReducers,
   oracle: concurrencyOracle,
   programs: concurrencyPrograms,
+  dataEdit: concurrencyDataEdit(),
 };
 
 export { concurrencyBuiltins, concurrencyReducers, initConcurrencyState };

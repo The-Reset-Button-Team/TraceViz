@@ -3,6 +3,7 @@
 export type {
   BuiltinResult,
   BuiltinSpec,
+  DataEditSpec,
   Pack,
   PackStatus,
   PackSummary,

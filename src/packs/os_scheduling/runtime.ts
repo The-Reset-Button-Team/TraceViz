@@ -9,7 +9,7 @@
 
 import type { BuiltinSpec, Reducer } from "../types";
 import type { EventType, Input, State, TraceEvent } from "../../vta/types";
-import { asInteger, asNumber, argument, valueAt } from "../util";
+import { asInteger, asNumber, argument, signOf, valueAt } from "../util";
 import { schedInput } from "./input";
 
 export type ProcState = "new" | "ready" | "running" | "done";
@@ -18,6 +18,7 @@ export type SchedProcess = {
   id: number;
   arrival: number;
   burst: number;
+  priority: number;
   remaining: number;
   state: ProcState;
 };
@@ -130,6 +131,27 @@ function nextArrival(state: SchedState): number | null {
   return next;
 }
 
+function priorityReady(state: SchedState): number | null {
+  let best: number | null = null;
+  let bestPriority = Number.POSITIVE_INFINITY;
+  let bestArrival = Number.POSITIVE_INFINITY;
+  for (const pid of state.ready) {
+    const process = processOf(state, pid);
+    if (
+      process.priority < bestPriority ||
+      (process.priority === bestPriority && process.arrival < bestArrival) ||
+      (process.priority === bestPriority &&
+        process.arrival === bestArrival &&
+        (best === null || pid < best))
+    ) {
+      best = pid;
+      bestPriority = process.priority;
+      bestArrival = process.arrival;
+    }
+  }
+  return best;
+}
+
 function shortestReady(state: SchedState): number | null {
   let best: number | null = null;
   let bestRemaining = Number.POSITIVE_INFINITY;
@@ -152,6 +174,62 @@ function shortestReady(state: SchedState): number | null {
 }
 
 export const schedBuiltins: readonly BuiltinSpec[] = [
+  {
+    name: "ready_at",
+    arity: 1,
+    eventType: null,
+    compute(state, args) {
+      const index = asInteger(argument(args, 0, "ready_at"), "ready_at index");
+      const current = asSchedState(state);
+      return {
+        payload: {},
+        returnValue: valueAt(current.ready, index, "ready queue"),
+      };
+    },
+  },
+  {
+    name: "remaining_of",
+    arity: 1,
+    eventType: null,
+    compute(state, args) {
+      const pid = asInteger(argument(args, 0, "remaining_of"), "remaining_of pid");
+      return {
+        payload: {},
+        returnValue: processOf(asSchedState(state), pid).remaining,
+      };
+    },
+  },
+  {
+    name: "compare_ready",
+    arity: 2,
+    eventType: "probe",
+    compute(state, args) {
+      const left = asInteger(argument(args, 0, "compare_ready"), "compare_ready left");
+      const right = asInteger(argument(args, 1, "compare_ready"), "compare_ready right");
+      const current = asSchedState(state);
+      const leftRemaining = processOf(current, left).remaining;
+      const rightRemaining = processOf(current, right).remaining;
+      const result = signOf(leftRemaining, rightRemaining);
+      return {
+        payload: {
+          mid: left,
+          value: leftRemaining,
+          target: rightRemaining,
+          result,
+        },
+        returnValue: result,
+      };
+    },
+  },
+  {
+    name: "promote",
+    arity: 1,
+    eventType: "found",
+    compute(_state, args) {
+      const pid = asInteger(argument(args, 0, "promote"), "promote pid");
+      return { payload: { index: pid }, returnValue: pid };
+    },
+  },
   {
     name: "count",
     arity: 0,
@@ -243,6 +321,19 @@ export const schedBuiltins: readonly BuiltinSpec[] = [
       const pid = current.ready[0] ?? null;
       return {
         payload: { value: pid },
+        returnValue: pid,
+      };
+    },
+  },
+  {
+    name: "pick_priority",
+    arity: 0,
+    eventType: "found",
+    compute(state) {
+      const current = asSchedState(state);
+      const pid = priorityReady(current);
+      return {
+        payload: { index: pid ?? 0 },
         returnValue: pid,
       };
     },
@@ -453,7 +544,11 @@ export const schedReducers: Partial<Record<EventType, Reducer>> = {
   not_found(state) {
     return { ...asSchedState(state) };
   },
+  probe(state) {
+    // A policy comparison is a decision event but does not change state.
+    return { ...asSchedState(state) };
+  },
 };
 
-export { releaseArrivals, shortestReady, nextArrival };
+export { releaseArrivals, priorityReady, shortestReady, nextArrival };
 export type { EventType };

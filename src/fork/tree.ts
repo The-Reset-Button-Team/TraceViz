@@ -41,6 +41,7 @@ import type {
 } from "../lang";
 import type {
   BuiltinSpec,
+  DataEditSpec,
   Pack,
   ProgramEntry,
   Reducer,
@@ -70,6 +71,8 @@ export type ForkRunOptions = {
   readonly reducers?: Partial<Record<EventType, Reducer>>;
   readonly rangeParams?: readonly [string, string] | null;
   readonly limits?: Partial<Limits>;
+  /** Pack-specific "change a value" adapter (non-array packs). */
+  readonly dataEdit?: DataEditSpec;
 };
 
 /** The interpreter-facing setup retained per run so forks can resume. */
@@ -80,6 +83,7 @@ export type RunSetup = {
   readonly reducers?: Partial<Record<EventType, Reducer>>;
   readonly rangeParams: readonly [string, string] | null;
   readonly limits?: Partial<Limits>;
+  readonly dataEdit?: DataEditSpec;
 };
 
 /** A branch edit. `seq` comes from the `fork` call, except decision/code. */
@@ -157,6 +161,7 @@ function setupFrom(program: string, options: ForkRunOptions): RunSetup {
     reducers?: Partial<Record<EventType, Reducer>>;
     rangeParams: readonly [string, string] | null;
     limits?: Partial<Limits>;
+    dataEdit?: DataEditSpec;
   } = { algo, rangeParams };
   if (options.pack !== undefined) {
     setup.pack = options.pack;
@@ -169,6 +174,9 @@ function setupFrom(program: string, options: ForkRunOptions): RunSetup {
   }
   if (options.limits !== undefined) {
     setup.limits = options.limits;
+  }
+  if (options.dataEdit !== undefined) {
+    setup.dataEdit = options.dataEdit;
   }
   return setup;
 }
@@ -742,7 +750,14 @@ function forkData(
   seq: number,
   edit: Extract<Edit, { kind: "data" }>,
 ): RunTree {
-  const input = applyDataEdit(parent.input, edit.index, edit.value);
+  // Arrays keep the checkpoint-prefix path; other packs use their adapter and
+  // a fresh resumption on the edited input.
+  const adapter =
+    setup.pack?.id === "arrays" ? undefined : setup.dataEdit;
+  const input =
+    adapter === undefined
+      ? applyDataEdit(parent.input, edit.index, edit.value)
+      : adapter.apply(parent.input, edit.index, edit.value);
   const override: Override = {
     kind: "data",
     atSeq: seq,
@@ -750,15 +765,24 @@ function forkData(
     value: edit.value,
   };
   const overrides = [...parent.overrides, override];
-  const result = executeCheckpointFork(
-    tree,
-    parent,
-    setup,
-    input,
-    decisionOverrides(overrides),
-    seq,
-    edit,
-  );
+  const result =
+    adapter === undefined
+      ? executeCheckpointFork(
+          tree,
+          parent,
+          setup,
+          input,
+          decisionOverrides(overrides),
+          seq,
+          edit,
+        )
+      : executeResumed(
+          parent.program,
+          setup,
+          input,
+          decisionOverrides(overrides),
+          0,
+        );
   const run = toRun({
     program: parent.program,
     input,

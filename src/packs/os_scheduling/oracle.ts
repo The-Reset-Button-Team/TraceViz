@@ -14,12 +14,13 @@ import {
 } from "../util";
 import { schedInput, type SchedInput, type SchedProcess } from "./input";
 
-type Policy = "fcfs" | "sjf" | "rr";
+type Policy = "fcfs" | "sjf" | "rr" | "priority";
 
 const POLICY_BY_ALGO: Readonly<Record<string, Policy>> = {
   os_fcfs: "fcfs",
   os_sjf: "sjf",
   os_rr: "rr",
+  os_priority: "priority",
 };
 
 type Segment = { pid: number; start: number; end: number };
@@ -63,25 +64,28 @@ function choose(
   if (ready.length === 0) {
     return null;
   }
-  if (policy !== "sjf") {
+  if (policy !== "sjf" && policy !== "priority") {
     return ready[0] ?? null;
   }
   let best: number | null = null;
-  let bestRemaining = Number.POSITIVE_INFINITY;
+  let bestScore = Number.POSITIVE_INFINITY;
   let bestArrival = Number.POSITIVE_INFINITY;
   for (const pid of ready) {
-    const left = remaining.get(pid) ?? Number.POSITIVE_INFINITY;
     const process = input.processes.find((candidate) => candidate.id === pid);
+    const score =
+      policy === "sjf"
+        ? (remaining.get(pid) ?? Number.POSITIVE_INFINITY)
+        : (process?.priority ?? Number.POSITIVE_INFINITY);
     const arrival = process?.arrival ?? Number.POSITIVE_INFINITY;
     if (
-      left < bestRemaining ||
-      (left === bestRemaining && arrival < bestArrival) ||
-      (left === bestRemaining &&
+      score < bestScore ||
+      (score === bestScore && arrival < bestArrival) ||
+      (score === bestScore &&
         arrival === bestArrival &&
         (best === null || pid < best))
     ) {
       best = pid;
-      bestRemaining = left;
+      bestScore = score;
       bestArrival = arrival;
     }
   }

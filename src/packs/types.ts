@@ -56,6 +56,18 @@ export type PackTemplate =
   | "BTree"
   | "Transactions";
 
+/**
+ * How a learner can change one value in this pack. The adapter is used by the
+ * fork engine to create a data branch on a pack-specific input, without
+ * pretending every pack has an array. `values` feeds the UI; `apply` must
+ * return a new input that the pack schema still accepts.
+ */
+export type DataEditSpec = {
+  readonly values: (input: Input) => readonly number[];
+  readonly labels?: (input: Input) => readonly string[];
+  readonly apply: (input: Input, index: number, value: number) => Input;
+};
+
 export type Pack = {
   id: string;
   title: string;
@@ -68,6 +80,8 @@ export type Pack = {
   /** Must not import src/lang. Judged per oracle class, not per algorithm. */
   oracle: (input: Input, run: Run) => OracleResult;
   programs: readonly ProgramEntry[];
+  /** Optional: lets "Change a value" work for non-array packs. */
+  dataEdit?: DataEditSpec;
 };
 
 export type PackStatus = "ready" | "soon";

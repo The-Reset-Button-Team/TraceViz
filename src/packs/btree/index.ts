@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { btreeKeyDataEdit } from "../data-edit";
 import { btreeInputSchema, generateBTreeInput } from "./input";
 import { btreeOracle } from "./oracle";
 import { btreePrograms } from "./programs";
@@ -22,6 +23,7 @@ export const btreePack: Pack = {
   reducers: btreeReducers,
   oracle: btreeOracle,
   programs: btreePrograms,
+  dataEdit: btreeKeyDataEdit(),
 };
 
 export { btreeBuiltins, btreeReducers, initBTreeState };

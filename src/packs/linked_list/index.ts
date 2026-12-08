@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { linkedListDataEdit } from "../data-edit";
 import { generateLinkedListInput, linkedListInputSchema } from "./input";
 import { linkedListOracle } from "./oracle";
 import { linkedListPrograms } from "./programs";
@@ -26,6 +27,7 @@ export const linkedListPack: Pack = {
   reducers: linkedListReducers,
   oracle: linkedListOracle,
   programs: linkedListPrograms,
+  dataEdit: linkedListDataEdit(),
 };
 
 export { initLinkedListState, linkedListBuiltins, linkedListReducers };

@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { pageReferenceDataEdit } from "../data-edit";
 import { generatePagingInput, pagingInputSchema } from "./input";
 import { pagingOracle } from "./oracle";
 import { pagingPrograms } from "./programs";
@@ -22,6 +23,7 @@ export const pageReplacementPack: Pack = {
   reducers: pagingReducers,
   oracle: pagingOracle,
   programs: pagingPrograms,
+  dataEdit: pageReferenceDataEdit(),
 };
 
 export { pagingBuiltins, pagingReducers, initPagingState };

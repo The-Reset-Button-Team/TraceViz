@@ -116,6 +116,8 @@ New files (all additive; existing tracked files were modified in place, none del
 - `renderer/scenes/geometry.py` gained Scheduler/Paging/BTree geometry;
   `renderer/schemas.py` gained the matching Pydantic scene models and template ids.
 - `src/narration/explain.ts` — the truthful "why this step matters" line.
+- `src/packs/data-edit.ts` — pack-specific "Change a value" adapters.
+- `scripts/metrics.ts` + `docs/METRICS.md` + `metrics-results.json` — paper metrics and definitions.
 - `scripts/cinema.mjs` + `npm run cinema:pillow|cinema:manim` — explicit local
   renderer backends. `auto` uses Manim when installed (semantic-step transforms)
   and falls back to Pillow; Manim 0.19.2 is installed locally and end-to-end
@@ -132,7 +134,7 @@ Changed:
 - `tests/packs/pack-contract.test.ts`, `src/packs/packs.test.ts`, `src/library/search.test.ts`
   updated for the new packs and pure-query builtins.
 
-Verification at time of writing: `corepack pnpm test` 977 passed; full typecheck clean;
+Verification at time of writing: `corepack pnpm test` 981 passed; full typecheck clean;
 design/architecture lint clean; `python -m pytest -q renderer/tests` 58 passed; Playwright
 screenshots in `.artifacts/screens/` for the new topics with the Cinema service online
 (Pillow backend and a small Manim-backed segment) and offline.

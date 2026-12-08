@@ -832,3 +832,14 @@ one telemetry instance, and keep the SVG path running when `health()` is offline
 - `[design -> all]` `--data-1..5` are golden-angle categorical identity tokens
   (blue, teal, ochre, berry, ink); they never mean pass/fail. Labels always
   accompany them. `--phi` is used only for display proportions, not dense data.
+
+- `[fork-engineer -> stage-ui / pack-author]` Data forks are now pack-specific:
+  `Pack.dataEdit` exposes `values/labels/apply`, and `forkData` creates a fresh
+  resumed run on the edited input when that adapter is present (the array path
+  keeps checkpoint prefix reuse). Every shipped pack defines one. The popover
+  shows the value's label. Decision forks are available where a comparison is
+  meaningful (arrays, graph, B+ tree, SJF, page victim); other systems topics
+  use code/value edits.
+- `[orchestrator -> paper]` `npm run metrics` is the reproducible reference
+  corpus measurement. It reports completion/replay/oracle acceptance, not
+  learning. `docs/METRICS.md` separates learnt outcomes from corpus validity.

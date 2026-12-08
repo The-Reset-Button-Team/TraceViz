@@ -127,7 +127,13 @@ function TransactionsImpl(props: TransactionsProps): React.ReactElement {
               shape="box"
               width={40}
               height={26}
-              state={scene.active === txn.id ? "active" : "idle"}
+              state={
+                scene.active === txn.id
+                  ? "active"
+                  : scene.active === null
+                    ? "idle"
+                    : "dimmed"
+              }
               color={color}
               reducedMotion={reducedMotion}
               ariaLabel={`Transaction ${txn.id}`}
@@ -166,7 +172,13 @@ function TransactionsImpl(props: TransactionsProps): React.ReactElement {
                   shape="box"
                   width={58}
                   height={22}
-                  state={isLast ? "active" : "idle"}
+                  state={
+                    isLast
+                      ? "active"
+                      : scene.active === null || scene.active === txn.id
+                        ? "idle"
+                        : "dimmed"
+                  }
                   color={color}
                   reducedMotion={reducedMotion}
                   ariaLabel={`Transaction ${txn.id} ${opText(op)}`}
@@ -204,7 +216,13 @@ function TransactionsImpl(props: TransactionsProps): React.ReactElement {
             shape="box"
             width={32}
             height={22}
-            state={index === lastIndex ? "active" : "idle"}
+            state={
+              index === lastIndex
+                ? "active"
+                : scene.active !== null && op.txn !== scene.active
+                  ? "dimmed"
+                  : "idle"
+            }
             color={dataColor(op.txn - 1)}
             reducedMotion={reducedMotion}
             ariaLabel={`Operation ${index + 1}: transaction ${op.txn} ${opText(op)}`}

@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { stackQueueDataEdit } from "../data-edit";
 import {
   generateStackQueueInput,
   stackQueueInputSchema,
@@ -29,6 +30,7 @@ export const stackQueuePack: Pack = {
   reducers: stackQueueReducers,
   oracle: stackQueueOracle,
   programs: stackQueuePrograms,
+  dataEdit: stackQueueDataEdit(),
 };
 
 export { initStackQueueState, stackQueueBuiltins, stackQueueReducers };

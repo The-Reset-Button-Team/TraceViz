@@ -185,6 +185,7 @@ export function optionsFor(pack: Pack, program: ProgramEntry): ForkRunOptions {
     builtins: pack.builtins,
     reducers: pack.reducers,
     rangeParams: program.rangeParams ?? null,
+    ...(pack.dataEdit === undefined ? {} : { dataEdit: pack.dataEdit }),
   };
 }
 
@@ -225,7 +226,13 @@ function validationAwareLabel(
   if (validation.ok) {
     return label;
   }
-  if (label !== "Reference" && !label.startsWith("Passes checks")) {
+  // Validation is evidence too: a replay/oracle failure must downgrade any
+  // non-failure label, including the neutral "Not checked".
+  if (
+    label.startsWith("Fails:") ||
+    label.startsWith("Error:") ||
+    label.startsWith("Stopped:")
+  ) {
     return label;
   }
   return failureLabel({
@@ -263,7 +270,12 @@ function labelOf(
   }
   // A data fork of the unchanged reference source has no source-level check
   // evidence. Say that plainly instead of "Passes checks (0 inputs)".
-  if (checks === null && !reference && run.program === program.source) {
+  if (
+    checks === null &&
+    !reference &&
+    run.program === program.source &&
+    validation.ok
+  ) {
     return "Reference code, edited input";
   }
   if (checks !== null && checks.ok && checks.total === 0) {
@@ -723,7 +735,9 @@ export function inputTextFor(packId: string, input: Input): string {
             return [
               `${String(record["id"] ?? "")} ${String(
                 record["arrival"] ?? "",
-              )} ${String(record["burst"] ?? "")}`,
+              )} ${String(record["burst"] ?? "")} ${String(
+                record["priority"] ?? 0,
+              )}`,
             ];
           })
         : [];
@@ -838,16 +852,19 @@ export function parseInputText(
           .map((piece) => piece.trim())
           .filter((piece) => piece.length > 0)
           .map((piece) => {
-            const match = /^(\d+)\s+(\d+)\s+(\d+)$/.exec(piece);
+            const match = /^(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/.exec(
+              piece,
+            );
             if (match === null) {
               throw new Error(
-                `'${piece}' is not a process (use id arrival burst)`,
+                `'${piece}' is not a process (use id arrival burst priority)`,
               );
             }
             return {
               id: Number(match[1]),
               arrival: Number(match[2]),
               burst: Number(match[3]),
+              priority: match[4] === undefined ? 0 : Number(match[4]),
             };
           });
         const quantumMatch = /quantum\s+(\d+)/i.exec(metaPart);
@@ -945,9 +962,9 @@ export function exampleInput(pack: Pack, program: ProgramEntry): Input {
     case "os_scheduling":
       return {
         processes: [
-          { id: 1, arrival: 0, burst: 4 },
-          { id: 2, arrival: 1, burst: 3 },
-          { id: 3, arrival: 2, burst: 1 },
+          { id: 1, arrival: 0, burst: 4, priority: 2 },
+          { id: 2, arrival: 1, burst: 3, priority: 1 },
+          { id: 3, arrival: 2, burst: 1, priority: 3 },
         ],
         quantum: 2,
       };
@@ -1120,6 +1137,8 @@ export type DataTarget = {
   readonly array: readonly number[];
   readonly index: number;
   readonly value: number;
+  /** Optional human labels for pack-specific values (burst, reference, key…). */
+  readonly labels?: readonly string[];
 };
 
 /** The numeric array a "Change a value" fork can edit, from replay state. */
@@ -1128,6 +1147,22 @@ export function dataTargetFor(
   cursor: number,
 ): DataTarget | null {
   const run = requireRun(session.tree, session.currentId);
+  const spec = session.pack.dataEdit;
+  if (spec !== undefined && session.pack.id !== "arrays") {
+    const values = spec.values(run.input);
+    if (values.length === 0) {
+      return null;
+    }
+    const first = values[0];
+    return {
+      array: values,
+      index: 0,
+      value: typeof first === "number" ? first : 0,
+      ...(spec.labels === undefined
+        ? {}
+        : { labels: spec.labels(run.input) }),
+    };
+  }
   const raw = run.input["arr"] ?? run.input["array"];
   if (!Array.isArray(raw) || raw.length === 0) {
     return null;
@@ -1243,6 +1278,30 @@ export function decisionTargetFor(
   const event = run.events[eventIndex];
   if (event === undefined) {
     return null;
+  }
+  if (event.type === "found" && session.pack.id === "page_replacement") {
+    const original = event.payload["index"];
+    const frames = run.input["frames"];
+    if (
+      typeof original !== "number" ||
+      !Number.isInteger(original) ||
+      typeof frames !== "number" ||
+      !Number.isInteger(frames) ||
+      frames < 1
+    ) {
+      return null;
+    }
+    const atBuiltinCall = builtinCallIndex(session, run, eventIndex);
+    if (atBuiltinCall === null) {
+      return null;
+    }
+    return {
+      eventIndex,
+      eventType: "found",
+      original,
+      atBuiltinCall,
+      returnValue: (original + 1) % frames,
+    };
   }
   if (
     event.type !== "compare" &&

@@ -21,6 +21,8 @@ export type SchedProcess = {
   id: number;
   arrival: number;
   burst: number;
+  /** Lower number = higher priority; optional for older inputs. */
+  priority: number;
 };
 
 export type SchedInput = {
@@ -33,6 +35,10 @@ function parseProcess(value: unknown, index: number): SchedProcess {
   const id = asInteger(record["id"], `processes[${index}].id`);
   const arrival = asInteger(record["arrival"], `processes[${index}].arrival`);
   const burst = asInteger(record["burst"], `processes[${index}].burst`);
+  const priority =
+    record["priority"] === undefined
+      ? 0
+      : asInteger(record["priority"], `processes[${index}].priority`);
   if (id < 1) {
     throw new Error(`processes[${index}].id must be >= 1`);
   }
@@ -46,7 +52,10 @@ function parseProcess(value: unknown, index: number): SchedProcess {
       `processes[${index}].burst must be between 1 and ${String(SCHED_BURST_LIMIT)}`,
     );
   }
-  return { id, arrival, burst };
+  if (priority < 0 || priority > 9) {
+    throw new Error(`processes[${index}].priority must be between 0 and 9`);
+  }
+  return { id, arrival, burst, priority };
 }
 
 export function schedInput(value: Input): SchedInput {
@@ -99,6 +108,7 @@ export function generateSchedInput(seed: number): Input {
       id,
       arrival,
       burst: randomInt(random, 1, 6),
+      priority: randomInt(random, 1, 3),
     });
   }
   return { processes, quantum: randomInt(random, 2, 3) };

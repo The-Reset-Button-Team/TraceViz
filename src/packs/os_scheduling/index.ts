@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { schedulingDataEdit } from "../data-edit";
 import { generateSchedInput, schedInputSchema } from "./input";
 import { schedOracle } from "./oracle";
 import { schedPrograms } from "./programs";
@@ -22,6 +23,7 @@ export const osSchedulingPack: Pack = {
   reducers: schedReducers,
   oracle: schedOracle,
   programs: schedPrograms,
+  dataEdit: schedulingDataEdit(),
 };
 
 export { schedBuiltins, schedReducers, initSchedState };

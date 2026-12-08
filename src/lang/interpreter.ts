@@ -872,6 +872,11 @@ class InterpreterMachine implements Interpreter {
       if (Object.prototype.hasOwnProperty.call(payload, "result")) {
         payload = { ...payload, result: override.returnValue };
       }
+      // Page replacement's victim event carries the chosen frame in `index`;
+      // a decision fork must move that evidence with the overridden result.
+      if (Object.prototype.hasOwnProperty.call(payload, "index")) {
+        payload = { ...payload, index: override.returnValue };
+      }
     }
 
     if (builtin.eventType !== null) {

@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { arrayDataEdit } from "../data-edit";
 import { arraysInputSchema, generateArraysInput } from "./input";
 import { arraysOracle } from "./oracle";
 import { arraysPrograms } from "./programs";
@@ -26,6 +27,7 @@ export const arraysPack: Pack = {
   reducers: arraysReducers,
   oracle: arraysOracle,
   programs: arraysPrograms,
+  dataEdit: arrayDataEdit(),
 };
 
 export { arraysBuiltins, arraysReducers, initArraysState };

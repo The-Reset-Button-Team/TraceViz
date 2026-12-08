@@ -531,6 +531,7 @@ export function btreeSceneFromState(state: State): BTreeScene {
     const id = readNumber(entry["id"]) ?? index;
     const keys = numberArray(entry["keys"]);
     const children = numberArray(entry["children"]);
+    const onPath = visited.includes(id) || id === activeNode;
     const stateOfNode: PrimitiveState =
       id === activeNode
         ? "active"
@@ -542,7 +543,9 @@ export function btreeSceneFromState(state: State): BTreeScene {
               ? "found"
               : visited.includes(id)
                 ? "visit"
-                : "idle";
+                : activeNode !== null && !onPath
+                  ? "dimmed"
+                  : "idle";
     nodes.push({
       id,
       keys,
@@ -564,7 +567,10 @@ export function btreeSceneFromState(state: State): BTreeScene {
             ? "active"
             : visited.includes(node.id) && visited.includes(child)
               ? "visit"
-              : "idle",
+              : activeNode !== null &&
+                  !(visited.includes(node.id) && visited.includes(child))
+                ? "dimmed"
+                : "idle",
       });
     }
   }

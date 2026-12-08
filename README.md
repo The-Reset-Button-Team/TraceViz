@@ -9,7 +9,7 @@
 > Cinema presenter (Manim when installed, Pillow fallback). The UI is the Calm Glass
 > workbench; the SVG stage is authoritative. The older M1–M7 monorepo in `packages/*` and `apps/*`
 > remains as the legacy practice lab. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
-> [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/CINEMA.md`](docs/CINEMA.md) and
+> [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/CINEMA.md`](docs/CINEMA.md), [`docs/METRICS.md`](docs/METRICS.md) and
 > [`docs/research/novelty-and-gaps.md`](docs/research/novelty-and-gaps.md). The Python/Manim
 > sections below describe the original prototype, archived under `archive/python-vta/`.
 

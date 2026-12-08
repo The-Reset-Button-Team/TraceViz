@@ -188,12 +188,17 @@ defined once in `src/render/primitives`.
   transforms, cached); `npm run cinema:pillow` is the fastest deterministic fallback.
 - The novelty/gaps panel is reachable from the welcome page and workbench; it
   now names forkable concurrency as the unique claim.
+- "Change a value" now works on every pack through a pack-specific adapter. SJF
+  and page replacement also expose decision forks; the other systems topics use
+  code/schedule edits. A priority-scheduling program was added.
+- `npm run metrics` writes `metrics-results.json`; `docs/METRICS.md` defines the
+  accuracy, performance, learning and novelty parameters for the paper.
 - Every step shows what happened, why it matters, and what comes next. The
   transport has independent Speed (clock) and Motion (transition) controls.
 - A golden-angle categorical palette (`--data-1..5`) identifies processes,
   transactions and topics; Manim plays semantic `Transform`/`FadeIn`/`Circumscribe`
   animations rather than one still per 30fps frame.
-- Gates: 977 unit/property/fuzz/mutation tests passed; full typecheck clean;
+- Gates: 981 unit/property/fuzz/mutation tests passed; full typecheck clean;
   design/architecture lint clean; Python renderer tests 58 passed.
 
 Known limitation: the systems packs expose code forks and (where a comparison

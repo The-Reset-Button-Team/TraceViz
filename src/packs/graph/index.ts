@@ -6,6 +6,7 @@
  */
 
 import type { Pack } from "../types";
+import { graphDataEdit } from "../data-edit";
 import { generateGraphInput, graphInputSchema } from "./input";
 import { graphOracle } from "./oracle";
 import { graphPrograms } from "./programs";
@@ -22,6 +23,7 @@ export const graphPack: Pack = {
   reducers: graphReducers,
   oracle: graphOracle,
   programs: graphPrograms,
+  dataEdit: graphDataEdit(),
 };
 
 export { graphBuiltins, graphReducers, initGraphState };
