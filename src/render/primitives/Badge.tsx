@@ -27,7 +27,7 @@ export function Badge(props: BadgeProps): React.ReactElement {
       data-entity-id={id}
       data-primitive="Badge"
       data-tone={tone}
-      transform={`translate(${x - width / 2} ${y - height / 2})`}
+      style={{ transform: `translate(${x - width / 2}px, ${y - height / 2}px)` }}
       role="img"
       aria-label={ariaLabel ?? text}
     >

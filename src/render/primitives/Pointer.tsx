@@ -44,9 +44,11 @@ export function Pointer(props: PointerProps): React.ReactElement | null {
       data-primitive="Pointer"
       data-target={target}
       data-state={state}
-      transform={`translate(${anchor.x} ${anchor.y - offset})`}
       opacity={stateOpacity(state)}
-      style={{ transition: motionTransition(reducedMotion) }}
+      style={{
+        transform: `translate(${anchor.x}px, ${anchor.y - offset}px)`,
+        transition: motionTransition(reducedMotion),
+      }}
       role="img"
       aria-label={`pointer ${label} at ${target}`}
     >

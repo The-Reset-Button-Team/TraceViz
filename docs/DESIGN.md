@@ -4,7 +4,7 @@
 **Bar:** industry-standard product polish (think Linear, Vercel, Figma): calm, precise, fast. Simple first; captivating through motion that carries meaning.
 
 ## Welcome page (first screen)
-Claude-style and calm: one large centered input, "What do you want to learn?", Enter to go. The hero states the promise in one line and shows a compact proof strip (independent oracle, forkable trace, offline). Below: topic chips grouped by pack (Arrays, Linked lists, Stacks and queues, Graphs, OS scheduling, Page replacement, B+ tree); packs not built yet appear visibly disabled with "soon". A "Why this is different" pill opens the novelty/gaps panel. After submit: one honest status line ("Matched Merge Sort", or "No verified program for that yet. Closest: Linked list reversal"), then the Workbench opens with the trust label. No hero art, no marketing, no feature cards.
+Claude-style and calm: one large centered input, "What do you want to learn?", Enter to go. The hero states the promise in one line and shows a compact proof strip (independent oracle, forkable trace, offline). Below: topic chips grouped by pack (Arrays, Linked lists, Stacks and queues, Graphs, OS scheduling, Page replacement, B+ tree, Concurrency); packs not built yet appear visibly disabled with "soon". A "Why this is different" pill opens the novelty/gaps panel. After submit: one honest status line ("Matched Merge Sort", or "No verified program for that yet. Closest: Linked list reversal"), then the Workbench opens with the trust label. No hero art, no marketing, no feature cards.
 
 ## Information architecture (single screen: Workbench)
 ```
@@ -43,6 +43,8 @@ First-run guide: three dismissible steps (Run, Fork at a step, Edit a line) plus
   - Dark: surface `#0B0D10`, surface-subtle `#12151A`, border `#232830`, text `#F2F4F7`, text-muted `#9AA4B2`.
   - Accent (your branch): `#2D6BFF`. Danger (fails/tamper): `#D8432B`. Success (passes only): `#1F9D6B`. Baseline = neutral ink. No other hues.
   - AA contrast minimum in both themes; colour is never the only signal (use shape, label, icon).
+  - **Golden-angle identity palette:** `--data-1..--data-5` are categorical identity colours (blue, teal, ochre, berry, ink) used only for "which process / transaction / topic"; semantic accent/danger/success still mean branch/error/pass. Every data colour is paired with a label.
+  - **Spacing rhythm:** 4px base; the welcome hero and stage use `--phi` (1.618) for the large/small column relationship and display clamp, not for dense data.
 - **Calm Glass layer (2026 amendment):**
   - Allowed only in `src/app/glass.css` plus the tokens in `src/app/tokens.css`; the slop scanner exempts those two files.
   - Chrome may use `backdrop-filter`, a subtle ambient radial wash, one soft shadow token and a 1px inner highlight.
@@ -55,6 +57,11 @@ First-run guide: three dismissible steps (Run, Fork at a step, Edit a line) plus
 
 ## Motion
 Spring (stiffness ~220, damping ~26) for movement; 120-450 ms. The same element moves A to B (identity preserved). The split animation is the longest (~600 ms). No decorative motion. `prefers-reduced-motion` => cross-fade. Sound off by default.
+
+Two independent controls sit beside the transport:
+- **Speed** changes how fast the clock advances between semantic steps (0.5x–2x).
+- **Motion** scales the transition duration (0.5x–2x) without changing step pacing.
+Cinema uses the same semantic steps, but the Manim backend plays a real `Transform`/`FadeIn` per step with a `Circumscribe` focus cue (3b1b-style continuity), not a still per 1/30 s frame.
 
 ## Copy
 Plain, calm, specific. "Step 31: the array is no longer a permutation of the input." No exclamation marks, no "Awesome", no emoji.
@@ -72,5 +79,5 @@ Keyboard complete (Space, arrows, F, Ctrl/Cmd+Enter, Esc). Visible focus rings. 
 7. Works offline (library path).
 8. Typing "reverse a linked list" on the welcome page opens the matching program with label `Reference`; typing an unsupported topic shows the honest none-state, never a fabricated animation.
 9. Every step has a one-line narration whose numbers match the inspector.
-10. OS scheduling, page replacement and B+ tree open with their own template, a truthful trust label, and a legible narration; an offline Cinema service becomes a compact honest card rather than empty video boxes.
+10. OS scheduling, page replacement, B+ tree and concurrency open with their own template, a truthful trust label, and a legible narration; an offline Cinema service becomes a compact honest card rather than empty video boxes.
 11. Present mode hides the editor and inspector, enlarges the stage and Cinema, and Escape returns to the full workbench.

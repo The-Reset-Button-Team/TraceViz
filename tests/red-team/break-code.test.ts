@@ -187,6 +187,16 @@ function semanticResult(pack: Pack, run: Run): string {
     }
     return canonicalJson(run.final_state);
   }
+  if (pack.template === "Transactions") {
+    // A lock/operation reorder that preserves the final variables, statuses
+    // and conflict graph is a genuinely equivalent schedule; the exact op
+    // order is presentation, not semantics.
+    return canonicalJson({
+      variables: run.final_state["variables"],
+      transactions: run.final_state["transactions"],
+      conflicts: run.final_state["conflicts"],
+    });
+  }
   return canonicalJson(run.final_state);
 }
 

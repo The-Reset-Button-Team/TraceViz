@@ -28,6 +28,7 @@ describe("pack registry", () => {
       "Scheduler",
       "Paging",
       "BTree",
+      "Transactions",
     ]) {
       expect(templates, `missing pack template ${template}`).toContain(template);
     }

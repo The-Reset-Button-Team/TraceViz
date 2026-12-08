@@ -3,9 +3,10 @@
 **An interactive algorithm-practice lab that uses deterministic, replay-verified execution traces as the source of truth and LLMs only to paraphrase already-proven facts.**
 
 > **Current build (branch `feat/fork-and-break`).** The live product is the root Vite/React app in
-> `src/` (port 5174): a forkable, oracle-checked trace workbench with seven Topic Packs — arrays,
-> linked lists, stack/queue, graphs, OS scheduling, page replacement and B+ tree — plus an optional
-> Cinema presenter (Pillow by default, Manim via `npm run cinema:manim`). The UI is the Calm Glass
+> `src/` (port 5174): a forkable, oracle-checked trace workbench with eight Topic Packs — arrays,
+> linked lists, stack/queue, graphs, OS scheduling, page replacement, B+ tree and concurrency —
+> plus an optional
+> Cinema presenter (Manim when installed, Pillow fallback). The UI is the Calm Glass
 > workbench; the SVG stage is authoritative. The older M1–M7 monorepo in `packages/*` and `apps/*`
 > remains as the legacy practice lab. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 > [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/CINEMA.md`](docs/CINEMA.md) and
@@ -28,6 +29,21 @@ Adding an algorithm on an existing structure is a program + notes. Adding a subj
 (`src/packs/<id>/`: structure, builtins, reducers, one independent oracle, programs) plus, when the
 structure is new, one scene template. The renderer never computes algorithm state; oracles never
 import `src/lang`; the video never decides correctness. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+### What is different
+
+- **Forkable evidence.** Change a value, a decision, or the code; each branch keeps a real prefix and
+  is judged separately.
+- **Independent oracles.** The interpreter produces events; the pack oracle judges the result. A
+  failing trace is never repaired by the UI.
+- **Concurrency as a schedule.** Two transactions interleave on one trace; the conflict graph and
+  final values are rebuilt by an oracle. Fork the interleaving and watch serializability change.
+- **Complexity as packs.** OS scheduling, page replacement, B+ tree and concurrency use the same
+  fork tree, trust labels, SVG stage and Cinema path as arrays and graphs.
+- **Cinema downstream.** A semantic step becomes a Manim `Transform`/`FadeIn` with a focus cue; the
+  video is a presenter, the SVG trace is authoritative, and the prefix cache is content-addressed.
+
+Claims and closest prior work live in [`docs/research/novelty-and-gaps.md`](docs/research/novelty-and-gaps.md).
 
 ---
 

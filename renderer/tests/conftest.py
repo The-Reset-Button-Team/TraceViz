@@ -118,6 +118,27 @@ def scene_for(template: str) -> dict:
             "lastSplit": None,
             "visited": [2, 0],
         }
+    if template == "Transactions":
+        return {
+            "kind": "Transactions",
+            "variables": [
+                {"index": 0, "name": "x", "value": 11, "lockedBy": 1},
+                {"index": 1, "name": "y", "value": 20, "lockedBy": None},
+            ],
+            "transactions": [
+                {"id": 1, "status": "committed", "reads": 1, "writes": 1, "locks": []},
+                {"id": 2, "status": "active", "reads": 1, "writes": 0, "locks": [0]},
+            ],
+            "active": 2,
+            "schedule": [
+                {"txn": 1, "op": "read", "variable": 0, "value": 10},
+                {"txn": 1, "op": "write", "variable": 0, "value": 11},
+                {"txn": 2, "op": "read", "variable": 0, "value": 11},
+            ],
+            "conflicts": [{"from": 1, "to": 2, "variable": 0}],
+            "serializable": True,
+            "lastOp": {"txn": 2, "op": "read", "variable": 0, "value": 11},
+        }
     return {
         "kind": "ArrayRow",
         "items": [
@@ -138,6 +159,7 @@ CHANGED = {
     "Scheduler": "process:2",
     "Paging": "frame:1",
     "BTree": "node:0",
+    "Transactions": "txn:2",
 }
 
 EVENT = {
@@ -148,6 +170,7 @@ EVENT = {
     "Scheduler": "write",
     "Paging": "read",
     "BTree": "compare",
+    "Transactions": "read",
 }
 
 RECIPE = {
@@ -158,6 +181,7 @@ RECIPE = {
     "Scheduler": "pulse",
     "Paging": "lift",
     "BTree": "lift",
+    "Transactions": "lift",
 }
 
 

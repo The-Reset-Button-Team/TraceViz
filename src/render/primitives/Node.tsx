@@ -21,6 +21,8 @@ export type NodeProps = {
   width?: number | undefined;
   height?: number | undefined;
   state?: PrimitiveState | undefined;
+  /** Optional categorical identity colour (golden-angle data palette). */
+  color?: string | undefined;
   reducedMotion?: boolean | undefined;
   ariaLabel?: string | undefined;
 };
@@ -36,6 +38,7 @@ export function Node(props: NodeProps): React.ReactElement {
     width = 56,
     height = 36,
     state = "idle",
+    color,
     reducedMotion,
     ariaLabel,
   } = props;
@@ -43,6 +46,8 @@ export function Node(props: NodeProps): React.ReactElement {
   const display = value === null ? "" : String(value);
   const label = ariaLabel ?? `node ${display === "" ? id : display}`;
   const strokeWidth = stateStrokeWidth(state);
+  const stroke = color ?? toneStroke(tone);
+  const ink = color ?? toneText(tone);
 
   return (
     <g
@@ -51,9 +56,11 @@ export function Node(props: NodeProps): React.ReactElement {
       data-primitive="Node"
       data-shape={shape}
       data-state={state}
-      transform={`translate(${x} ${y})`}
       opacity={stateOpacity(state)}
-      style={{ transition: motionTransition(reducedMotion) }}
+      style={{
+        transform: `translate(${x}px, ${y}px)`,
+        transition: motionTransition(reducedMotion),
+      }}
       role="img"
       aria-label={label}
     >
@@ -61,7 +68,7 @@ export function Node(props: NodeProps): React.ReactElement {
         <circle
           r={width / 2}
           fill={COLORS.surface}
-          stroke={toneStroke(tone)}
+          stroke={stroke}
           strokeWidth={strokeWidth}
         />
       ) : (
@@ -72,7 +79,7 @@ export function Node(props: NodeProps): React.ReactElement {
           height={height}
           rx={RADIUS / 2}
           fill={COLORS.surface}
-          stroke={toneStroke(tone)}
+          stroke={stroke}
           strokeWidth={strokeWidth}
         />
       )}
@@ -81,7 +88,7 @@ export function Node(props: NodeProps): React.ReactElement {
         y={0}
         textAnchor="middle"
         dominantBaseline="central"
-        fill={toneText(tone)}
+        fill={ink}
         fontFamily={FONT.mono}
         fontSize={14}
       >

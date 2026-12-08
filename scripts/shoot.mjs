@@ -16,6 +16,7 @@ const TOPICS = [
   { query: "page lru", slug: "page-replacement" },
   { query: "btree search", slug: "btree-search" },
   { query: "btree insert", slug: "btree-insert" },
+  { query: "lost update", slug: "concurrency" },
 ];
 
 async function waitForServer(timeoutMs = 30_000) {

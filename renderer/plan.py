@@ -194,7 +194,8 @@ def build_frame_plan(script: CinemaScript | Mapping[str, Any]) -> FramePlan:
         )
 
     targets = [
-        scene_geometry(frame.get("scene") or {}, width, height) for frame in frames
+        scene_geometry(frame.get("scene") or {}, width, height, theme)
+        for frame in frames
     ]
     planned_frames: list[PlannedFrame] = []
     for scheduled in timing.frames:

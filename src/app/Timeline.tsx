@@ -39,6 +39,10 @@ export type TimelineProps = {
   readonly speed?: CinemaSpeed | undefined;
   readonly speeds?: readonly CinemaSpeed[] | undefined;
   readonly onSpeedChange?: ((speed: CinemaSpeed) => void) | undefined;
+  /** Visual transition length multiplier (independent of step pacing). */
+  readonly motion?: number | undefined;
+  readonly motions?: readonly number[] | undefined;
+  readonly onMotionChange?: ((motion: number) => void) | undefined;
   /** Popover anchors render inside the timeline canvas. */
   readonly children?: ReactNode | undefined;
 };
@@ -66,6 +70,9 @@ export function Timeline(props: TimelineProps): ReactElement {
     speed,
     speeds,
     onSpeedChange,
+    motion,
+    motions,
+    onMotionChange,
     children,
   } = props;
   const dragging = useRef(false);
@@ -346,6 +353,31 @@ export function Timeline(props: TimelineProps): ReactElement {
               aria-label="Playback speed"
             >
               {speeds.map((candidate) => (
+                <option key={candidate} value={candidate}>
+                  {candidate}x
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {motions === undefined || onMotionChange === undefined ? null : (
+          <label className="speed-control">
+            <span className="speed-label">Motion</span>
+            <select
+              className="control speed-select"
+              value={motion ?? 1}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                const match = motions.find((candidate) => candidate === next);
+                if (match !== undefined) {
+                  onMotionChange(match);
+                }
+              }}
+              data-testid="motion-control"
+              aria-label="Animation motion speed"
+            >
+              {motions.map((candidate) => (
                 <option key={candidate} value={candidate}>
                   {candidate}x
                 </option>

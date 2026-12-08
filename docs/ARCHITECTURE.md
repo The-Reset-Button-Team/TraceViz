@@ -45,6 +45,9 @@ The v1.2 event catalogue is unchanged. Systems packs reuse semantic events and a
 - B+ tree: `read` for a node visit, `compare` for a key comparison, `probe` for a child descent,
   `write` for the leaf insert; pure queries (`root`, `key_count`, `key_at`, `is_leaf`, `child_for`
   family) emit no event.
+- concurrency: `checkpoint` for `begin`/`focus`, `read`/`write` for shared-variable access,
+  `enqueue`/`dequeue` for lock/unlock, `visit` for commit. The pack reducer records the schedule;
+  the oracle rebuilds the conflict graph and final values independently.
 
 Pack reducers own the state shape and any rebalancing (the B+ tree split/promote). The oracles
 re-simulate the policy or validate the structure independently of `src/lang`.
@@ -55,7 +58,7 @@ Learner code is data. Own parser and interpreter. No `eval`, `Function`, dynamic
 ## Not in MVP
 LLM-drafted programs (stubbed interface only), accounts, mandatory backend, generic trees (BST/heap),
 edit-and-continue for code changes. Manim video is an optional Cinema layer, not required for the
-core Workbench. DBMS (B+ tree) and OS (scheduling, page replacement) packs are now shipped; a new
+core Workbench. DBMS (B+ tree, concurrency) and OS (scheduling, page replacement) packs are now shipped; a new
 subject still needs only data + one oracle + (optionally) one template.
 
 ## Welcome flow

@@ -116,7 +116,7 @@ A **pack** is the unit of a new subject. The engine (interpreter, validator, for
 type Pack = {
   id: 'arrays' | 'linked_list' | 'stack_queue' | 'graph' | string;
   title: string;
-  template: 'ArrayRow' | 'LinkedList' | 'StackQueue' | 'Graph' | 'Scheduler' | 'Paging' | 'BTree';  // renderer layout id, not code
+  template: 'ArrayRow' | 'LinkedList' | 'StackQueue' | 'Graph' | 'Scheduler' | 'Paging' | 'BTree' | 'Transactions';  // renderer layout id, not code
   inputSchema: Schema; generateInput(seed: number): Input;        // for fuzz and checks
   initState(input: Input): State;
   builtins: BuiltinSpec[];     // { name, arity, eventType, compute(state,args) => { payload, returnValue } }  (read-only on state)
@@ -138,6 +138,7 @@ Rules: builtins never mutate state; state changes only through reducers applied 
 | os_scheduling | process table + ready queue + Gantt | enqueue/dequeue, write (tick), visit (finish), found (choose) | policy reference: Gantt, completion order, finish time |
 | page_replacement | frames + reference string | read (access), not_found (fault), found (victim), write (load) | FIFO/LRU/Optimal reference: frames, fault count, evictions |
 | btree | ordered B+ tree nodes | read (visit), compare, probe (child), write (insert) | tree invariants, leaf key set, search/insert result |
+| concurrency | shared variables + two transactions | checkpoint (begin/focus), read/write, enqueue/dequeue (lock), visit (commit) | conflict graph, serializability, lock discipline, final values |
 Builtins for linked_list: `newNode(v)`, `next(n)`, `value(n)`, `setNext(n,m)`, `setHead(n)`, `head()`; `null` is a literal.
 Example (reverse a singly linked list):
 ```
@@ -154,7 +155,7 @@ setHead(prev)
 Break-the-Code payoff: deleting `let nxt = next(cur)` yields "Step N: nodes 3 and 4 are now unreachable."
 
 ### Not-yet packs (shown disabled on the welcome page)
-trees (BST, heap), OS scheduling, page replacement, B-tree. Each needs its own oracle before being enabled. Never fake them.
+generic trees (BST, heap) remain soon; OS scheduling, page replacement, B+ tree and concurrency are shipped. Each new subject needs its own oracle before being enabled. Never fake them.
 
 ## 11. Narration (one line per step)
 `src/narration`: a template per event type, filled from the event payload, plus optional per-program-line notes with `{placeholders}` bound to payload fields.

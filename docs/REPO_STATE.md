@@ -109,15 +109,17 @@ New files (all additive; existing tracked files were modified in place, none del
 - `docs/PLAN-cinema-v2.md` — this build's plan and acceptance.
 - `src/app/glass.css` — the approved Calm Glass layer; the only stylesheet allowed to use blur,
   gradients and soft shadows. `src/app/WhyDialog.tsx` — novelty/gaps panel.
-- `src/packs/os_scheduling/`, `src/packs/page_replacement/`, `src/packs/btree/` — new Topic Packs
+- `src/packs/os_scheduling/`, `src/packs/page_replacement/`, `src/packs/btree/`, `src/packs/concurrency/` — new Topic Packs
   (input, runtime, oracle, programs, index).
-- `src/render/templates/Scheduler.tsx`, `Paging.tsx`, `BTree.tsx` and the new scene view types;
+- `src/render/templates/Scheduler.tsx`, `Paging.tsx`, `BTree.tsx`, `Transactions.tsx` and the new scene view types;
   `src/render/primitives/Bar.tsx`.
 - `renderer/scenes/geometry.py` gained Scheduler/Paging/BTree geometry;
   `renderer/schemas.py` gained the matching Pydantic scene models and template ids.
+- `src/narration/explain.ts` — the truthful "why this step matters" line.
 - `scripts/cinema.mjs` + `npm run cinema:pillow|cinema:manim` — explicit local
-  renderer backends. `auto` prefers Pillow for interactive latency; Manim 0.19.2
-  is installed locally and an end-to-end tiny segment was rendered with it.
+  renderer backends. `auto` uses Manim when installed (semantic-step transforms)
+  and falls back to Pillow; Manim 0.19.2 is installed locally and end-to-end
+  segments, including Scheduler and Transactions, were rendered with it.
 - `renderer/tests/test_systems_templates.py` — FramePlan coverage for the three
   systems templates; `renderer/tests/conftest.py` gained their sample scenes.
 
@@ -130,7 +132,7 @@ Changed:
 - `tests/packs/pack-contract.test.ts`, `src/packs/packs.test.ts`, `src/library/search.test.ts`
   updated for the new packs and pure-query builtins.
 
-Verification at time of writing: `corepack pnpm test` 962 passed; full typecheck clean;
-design/architecture lint clean; `python -m pytest -q renderer/tests` 57 passed; Playwright
+Verification at time of writing: `corepack pnpm test` 977 passed; full typecheck clean;
+design/architecture lint clean; `python -m pytest -q renderer/tests` 58 passed; Playwright
 screenshots in `.artifacts/screens/` for the new topics with the Cinema service online
 (Pillow backend and a small Manim-backed segment) and offline.

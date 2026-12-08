@@ -51,6 +51,12 @@ const CLAIMS: readonly Claim[] = [
     gap: "Gap G1 / N6 — generated-animation errors",
   },
   {
+    title: "Concurrency is a schedule you can fork.",
+    detail:
+      "Interleave two transactions, remove a lock, or flip a decision. The conflict graph and an independent serializability oracle tell you whether the result is still explainable by a serial order.",
+    gap: "Gap G9 / N8 — concurrency is static",
+  },
+  {
     title: "Complex systems are packs, not bespoke visualisers.",
     detail:
       "A new subject supplies structure, builtins, reducers, programs and one oracle. DBMS and OS topics use the same engine as arrays and graphs.",

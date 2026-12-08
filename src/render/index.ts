@@ -11,6 +11,8 @@ export * from "./scene-diff";
 export { stableStringify, deepEqual } from "./stable";
 export {
   COLORS,
+  DATA_COLORS,
+  dataColor,
   FONT,
   MOTION,
   RADIUS,

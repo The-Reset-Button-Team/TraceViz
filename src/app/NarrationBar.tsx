@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
-import { narrate } from "../narration";
+import { narrate, whyFor } from "../narration";
 import {
+  currentRun,
   eventForCursor,
   narrationNotes,
   type Session,
@@ -14,6 +15,9 @@ export type NarrationBarProps = {
 export function NarrationBar(props: NarrationBarProps): ReactElement {
   const { session, cursor } = props;
   const current = eventForCursor(session, cursor);
+  const run = currentRun(session);
+  const nextEvent = cursor < run.events.length ? run.events[cursor] : undefined;
+  const notes = narrationNotes(session);
   let sentence: string;
   let muted = false;
 
@@ -29,8 +33,10 @@ export function NarrationBar(props: NarrationBarProps): ReactElement {
         : "No event at this step.";
     muted = cursor === 0;
   } else {
-    sentence = narrate(current.event, narrationNotes(session));
+    sentence = narrate(current.event, notes);
   }
+
+  const why = whyFor(current?.event, session.pack.template);
 
   return (
     <div
@@ -38,11 +44,21 @@ export function NarrationBar(props: NarrationBarProps): ReactElement {
       aria-live="polite"
       aria-atomic="true"
       data-lane={current?.lane ?? "challenger"}
+      data-event={current?.event.type ?? "none"}
     >
       <span className="narration-step">Step {cursor}</span>
-      <p className="narration-text" data-muted={muted}>
-        {sentence}
-      </p>
+      <div className="narration-copy">
+        <p className="narration-text" data-muted={muted}>
+          {sentence}
+        </p>
+        <p className="narration-why">{why}</p>
+        {nextEvent === undefined ? null : (
+          <p className="narration-next">
+            <span>Next</span>
+            {narrate(nextEvent, notes)}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

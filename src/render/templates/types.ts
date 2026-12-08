@@ -13,7 +13,8 @@ export type TemplateKind =
   | "Graph"
   | "Scheduler"
   | "Paging"
-  | "BTree";
+  | "BTree"
+  | "Transactions";
 
 export type CellValue = number | string | null;
 
@@ -166,6 +167,45 @@ export type BTreeScene = {
   visited: readonly number[];
 };
 
+export type TransactionOpView = {
+  txn: number;
+  op: "begin" | "read" | "write" | "lock" | "unlock" | "commit";
+  variable: number | null;
+  value: number | null;
+};
+
+export type TransactionParticipantView = {
+  id: number;
+  status: string;
+  reads: number;
+  writes: number;
+  locks: readonly number[];
+};
+
+export type VariableView = {
+  index: number;
+  name: string;
+  value: number;
+  lockedBy: number | null;
+};
+
+export type ConflictView = {
+  from: number;
+  to: number;
+  variable: number;
+};
+
+export type TransactionsScene = {
+  kind: "Transactions";
+  variables: readonly VariableView[];
+  transactions: readonly TransactionParticipantView[];
+  active: number | null;
+  schedule: readonly TransactionOpView[];
+  conflicts: readonly ConflictView[];
+  serializable: boolean;
+  lastOp: TransactionOpView | null;
+};
+
 export type SceneView =
   | ArrayScene
   | LinkedListScene
@@ -173,4 +213,5 @@ export type SceneView =
   | GraphScene
   | SchedulerScene
   | PagingScene
-  | BTreeScene;
+  | BTreeScene
+  | TransactionsScene;

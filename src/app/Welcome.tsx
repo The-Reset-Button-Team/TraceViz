@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
   ArrowRight,
   CornerDownLeft,
   Cpu,
@@ -29,6 +30,7 @@ const PACK_ICONS: Readonly<Record<string, React.ReactNode>> = {
   stack_queue: <Layers size={14} strokeWidth={1.5} aria-hidden />,
   graph: <Network size={14} strokeWidth={1.5} aria-hidden />,
   btree: <Database size={14} strokeWidth={1.5} aria-hidden />,
+  concurrency: <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden />,
   os_scheduling: <Cpu size={14} strokeWidth={1.5} aria-hidden />,
   page_replacement: <MemoryStick size={14} strokeWidth={1.5} aria-hidden />,
   trees: <TreeDeciduous size={14} strokeWidth={1.5} aria-hidden />,
@@ -130,7 +132,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
     if (closest === null) {
       setStatus({
         tone: "none",
-        text: "No verified program for that yet. Try arrays, linked lists, stacks and queues, graphs, OS scheduling, page replacement, or B+ tree.",
+        text: "No verified program for that yet. Try arrays, linked lists, stacks and queues, graphs, OS scheduling, page replacement, B+ tree, or concurrency.",
       });
       return;
     }
@@ -292,7 +294,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
               }
               return (
                 <div className="pack-group" key={summary.id}>
-                  <h2 className="pack-title">
+                  <h2 className="pack-title" data-pack={summary.id}>
                     {packIcon(summary.id)}
                     {pack.title}
                   </h2>
@@ -327,6 +329,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
                       className="chip"
                       key={summary.id}
                       disabled
+                      data-pack={summary.id}
                       title="No verified program for this pack yet"
                     >
                       {packIcon(summary.id)}

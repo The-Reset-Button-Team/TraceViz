@@ -12,7 +12,7 @@ from renderer.plan import build_frame_plan
 from renderer.schemas import CinemaScript
 
 
-@pytest.mark.parametrize("template", ["Scheduler", "Paging", "BTree"])
+@pytest.mark.parametrize("template", ["Scheduler", "Paging", "BTree", "Transactions"])
 def test_systems_scene_produces_elements(make_script, template):
     script = CinemaScript.model_validate(make_script(template, frame_count=2))
     plan = build_frame_plan(script)
@@ -23,8 +23,10 @@ def test_systems_scene_produces_elements(make_script, template):
         assert any(element_id.startswith("sched:") for element_id in ids)
     elif template == "Paging":
         assert any(element_id.startswith("paging:") for element_id in ids)
-    else:
+    elif template == "BTree":
         assert any(element_id.startswith("btree:") for element_id in ids)
+    else:
+        assert any(element_id.startswith("txn:") for element_id in ids)
 
 
 def test_scheduler_gantt_bar_is_drawn(make_script):

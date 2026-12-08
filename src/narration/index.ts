@@ -1,3 +1,4 @@
+export { whyFor } from "./explain";
 export { formatValue } from "./format";
 export { narrate } from "./narrate";
 export {

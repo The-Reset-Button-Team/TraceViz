@@ -172,6 +172,22 @@ function semanticResult(pack: Pack, run: Run): string {
       return canonicalJson(field.value);
     }
   }
+  if (pack.template === "Transactions") {
+    const transactions = Array.isArray(run.final_state["transactions"])
+      ? run.final_state["transactions"].map((entry) => {
+          if (entry === null || typeof entry !== "object") {
+            return entry;
+          }
+          const record = entry as Record<string, unknown>;
+          return { id: record["id"], status: record["status"] };
+        })
+      : run.final_state["transactions"];
+    return canonicalJson({
+      variables: run.final_state["variables"],
+      transactions,
+      conflicts: run.final_state["conflicts"],
+    });
+  }
   return canonicalJson(run.final_state);
 }
 

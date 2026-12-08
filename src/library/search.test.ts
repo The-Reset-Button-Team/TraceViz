@@ -68,6 +68,7 @@ describe("library search", () => {
     expectProgram("btree insert", "btree", "btree_insert");
     expectProgram("fcfs", "os_scheduling", "os_fcfs");
     expectProgram("page lru", "page_replacement", "page_lru");
+    expectProgram("lost update", "concurrency", "txn_lost_update");
   });
 
   it("returns none for an unsupported topic", () => {

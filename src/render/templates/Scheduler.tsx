@@ -3,7 +3,7 @@ import { Badge } from "../primitives/Badge";
 import { Bar } from "../primitives/Bar";
 import { Label } from "../primitives/Label";
 import { Node } from "../primitives/Node";
-import { COLORS } from "../tokens";
+import { COLORS, dataColor } from "../tokens";
 import type { Tone } from "../primitives/types";
 import type { Layout } from "./layout";
 import type { SchedulerScene } from "./types";
@@ -35,7 +35,7 @@ function SchedulerImpl(props: SchedulerProps): React.ReactElement {
   const timelineH = 44;
   const scale = (width - 8) / makespan;
   const readyY = timelineY + timelineH + 44;
-  const tableY = readyY + 54;
+  const tableY = readyY + 60;
 
   const cards: Array<{
     process: SchedulerScene["processes"][number];
@@ -104,6 +104,7 @@ function SchedulerImpl(props: SchedulerProps): React.ReactElement {
             height={timelineH}
             label={`P${bar.pid}`}
             state={bar.state}
+            color={dataColor(bar.pid - 1)}
             reducedMotion={reducedMotion}
             ariaLabel={`Process ${bar.pid} ran from time ${start} to ${end}`}
           />
@@ -167,6 +168,7 @@ function SchedulerImpl(props: SchedulerProps): React.ReactElement {
               width={32}
               height={22}
               state={process.state}
+              color={dataColor(process.id - 1)}
               reducedMotion={reducedMotion}
               ariaLabel={`Process ${process.id}`}
             />

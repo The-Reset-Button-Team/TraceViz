@@ -25,6 +25,11 @@ import type {
   StackQueueItemView,
   StackQueueScene,
   TemplateKind,
+  ConflictView,
+  TransactionOpView,
+  TransactionParticipantView,
+  TransactionsScene,
+  VariableView,
 } from "./types";
 
 /**
@@ -580,6 +585,123 @@ export function btreeSceneFromState(state: State): BTreeScene {
   };
 }
 
+function transactionCycles(
+  ids: readonly number[],
+  conflicts: readonly ConflictView[],
+): boolean {
+  const edges = new Map<number, number[]>();
+  for (const id of ids) {
+    edges.set(id, []);
+  }
+  for (const conflict of conflicts) {
+    edges.get(conflict.from)?.push(conflict.to);
+  }
+  const color = new Map<number, 0 | 1 | 2>();
+  for (const id of ids) {
+    color.set(id, 0);
+  }
+  const visit = (id: number): boolean => {
+    color.set(id, 1);
+    for (const next of edges.get(id) ?? []) {
+      if (color.get(next) === 1) {
+        return true;
+      }
+      if (color.get(next) === 0 && visit(next)) {
+        return true;
+      }
+    }
+    color.set(id, 2);
+    return false;
+  };
+  return ids.some((id) => color.get(id) === 0 && visit(id));
+}
+
+function transactionOp(value: unknown): TransactionOpView | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const txn = readNumber(value["txn"]);
+  const op = readString(value["op"]);
+  if (
+    txn === undefined ||
+    (op !== "begin" &&
+      op !== "read" &&
+      op !== "write" &&
+      op !== "lock" &&
+      op !== "unlock" &&
+      op !== "commit")
+  ) {
+    return null;
+  }
+  const variable = readNumber(value["variable"]);
+  const opValue = readNumber(value["value"]);
+  return {
+    txn,
+    op,
+    variable: variable === undefined ? null : variable,
+    value: opValue === undefined ? null : opValue,
+  };
+}
+
+export function transactionsSceneFromState(state: State): TransactionsScene {
+  const rawLocks = Array.isArray(state["locks"]) ? state["locks"] : [];
+  const variables: VariableView[] = numberArray(state["variables"]).map(
+    (value, index) => ({
+      index,
+      name: index === 0 ? "x" : index === 1 ? "y" : `v${String(index)}`,
+      value,
+      lockedBy: readNumber(rawLocks[index]) ?? null,
+    }),
+  );
+  const transactionsRaw = Array.isArray(state["transactions"])
+    ? state["transactions"]
+    : [];
+  const transactions: TransactionParticipantView[] = [];
+  transactionsRaw.forEach((entry, index) => {
+    if (!isRecord(entry)) {
+      return;
+    }
+    transactions.push({
+      id: readNumber(entry["id"]) ?? index,
+      status: readString(entry["status"]) ?? "new",
+      reads: Array.isArray(entry["reads"]) ? entry["reads"].length : 0,
+      writes: Array.isArray(entry["writes"]) ? entry["writes"].length : 0,
+      locks: numberArray(entry["locks"]),
+    });
+  });
+  const scheduleRaw = Array.isArray(state["schedule"]) ? state["schedule"] : [];
+  const schedule = scheduleRaw.flatMap((entry) => {
+    const op = transactionOp(entry);
+    return op === null ? [] : [op];
+  });
+  const conflictRaw = Array.isArray(state["conflicts"])
+    ? state["conflicts"]
+    : [];
+  const conflicts: ConflictView[] = [];
+  for (const entry of conflictRaw) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const from = readNumber(entry["from"]);
+    const to = readNumber(entry["to"]);
+    const variable = readNumber(entry["variable"]);
+    if (from !== undefined && to !== undefined && variable !== undefined) {
+      conflicts.push({ from, to, variable });
+    }
+  }
+  const ids = transactions.map((txn) => txn.id);
+  return {
+    kind: "Transactions",
+    variables,
+    transactions,
+    active: readNumber(state["active"]) ?? null,
+    schedule,
+    conflicts,
+    serializable: !transactionCycles(ids, conflicts),
+    lastOp: schedule.length === 0 ? null : (schedule[schedule.length - 1] ?? null),
+  };
+}
+
 export function sceneFromState(
   template: TemplateKind,
   state: State,
@@ -600,6 +722,8 @@ export function sceneFromState(
       return pagingSceneFromState(state);
     case "BTree":
       return btreeSceneFromState(state);
+    case "Transactions":
+      return transactionsSceneFromState(state);
   }
 }
 
@@ -619,5 +743,7 @@ export function sceneCount(scene: SceneView): number {
       return scene.frames.length;
     case "BTree":
       return scene.nodes.length;
+    case "Transactions":
+      return scene.schedule.length;
   }
 }

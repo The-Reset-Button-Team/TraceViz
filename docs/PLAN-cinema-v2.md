@@ -174,21 +174,27 @@ defined once in `src/render/primitives`.
 - Calm Glass shipped in `src/app/glass.css`; the slop scanner exempts only the
   glass layer and tokens. Welcome, workbench, dialogs, Cinema, and present mode
   use it; data viz remains flat.
-- `os_scheduling`, `page_replacement` and `btree` packs ship with reference
-  programs and independent oracles. All pass 200 seeded inputs; the break-code
-  sweep flags their mutants.
-- `Scheduler`, `Paging` and `BTree` templates ship in SVG and Cinema
+- `os_scheduling`, `page_replacement`, `btree` and `concurrency` packs ship with
+  reference programs and independent oracles. All pass 200 seeded inputs; the
+  break-code sweep flags their mutants.
+- `Scheduler`, `Paging`, `BTree` and `Transactions` templates ship in SVG and Cinema
   (Pillow + Manim scene geometry). The stage has Diagram / Cinema / Split views;
   dashboard templates scale to the lane and keep lane titles in HTML; present
   mode hides chrome and gives the active view the full width.
 - The Cinema palette now mirrors the app semantic tokens, and the in-app video
   no longer duplicates the burned-in caption with a VTT track.
 - Manim 0.19.2 was installed locally and a tiny segment rendered successfully
-  through the Manim backend. `auto` still prefers Pillow for interactive speed;
-  `npm run cinema:manim` starts the Manim presenter.
-- The novelty/gaps panel is reachable from the welcome page and workbench.
-- Gates: 962 unit/property/fuzz/mutation tests passed; full typecheck clean;
-  design/architecture lint clean; Python renderer tests 57 passed.
+  through the Manim backend. `auto` uses Manim when installed (semantic-step
+  transforms, cached); `npm run cinema:pillow` is the fastest deterministic fallback.
+- The novelty/gaps panel is reachable from the welcome page and workbench; it
+  now names forkable concurrency as the unique claim.
+- Every step shows what happened, why it matters, and what comes next. The
+  transport has independent Speed (clock) and Motion (transition) controls.
+- A golden-angle categorical palette (`--data-1..5`) identifies processes,
+  transactions and topics; Manim plays semantic `Transform`/`FadeIn`/`Circumscribe`
+  animations rather than one still per 30fps frame.
+- Gates: 977 unit/property/fuzz/mutation tests passed; full typecheck clean;
+  design/architecture lint clean; Python renderer tests 58 passed.
 
 Known limitation: the systems packs expose code forks and (where a comparison
 exists) decision forks; the data-fork popover stays array-specific because the

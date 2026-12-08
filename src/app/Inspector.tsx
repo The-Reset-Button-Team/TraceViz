@@ -52,6 +52,7 @@ const TEMPLATE_STATE_KEYS: Readonly<Record<PackTemplate, readonly string[]>> = {
   Scheduler: ["time", "quantum", "quantumLeft", "ready", "current", "completed"],
   Paging: ["frames", "cursor", "hits", "faults", "lastPage", "evicted"],
   BTree: ["root", "visited", "foundKey", "lastInserted", "lastSplit"],
+  Transactions: ["active", "variables", "locks"],
 };
 
 const GRAPH_ALIASES = new Set(["graph", "adjacency"]);

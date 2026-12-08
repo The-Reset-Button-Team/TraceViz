@@ -16,6 +16,7 @@ const READY_IDS = [
   "os_scheduling",
   "page_replacement",
   "btree",
+  "concurrency",
 ];
 const SOON_IDS = ["trees"];
 

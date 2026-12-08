@@ -51,9 +51,11 @@ export function Cell(props: CellProps): React.ReactElement {
       data-entity-id={id}
       data-primitive="Cell"
       data-state={state}
-      transform={`translate(${x} ${y})`}
       opacity={stateOpacity(state)}
-      style={{ transition: motionTransition(reducedMotion) }}
+      style={{
+        transform: `translate(${x}px, ${y}px)`,
+        transition: motionTransition(reducedMotion),
+      }}
       role="img"
       aria-label={label}
     >

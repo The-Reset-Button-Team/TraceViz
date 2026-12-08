@@ -24,6 +24,7 @@ class Palette:
     accent: str
     danger: str
     success: str
+    data: tuple[str, ...]
 
 
 PALETTES: Mapping[str, Palette] = {
@@ -38,6 +39,7 @@ PALETTES: Mapping[str, Palette] = {
         accent="#2D6BFF",
         danger="#D8432B",
         success="#1F9D6B",
+        data=("#2D6BFF", "#0B6F71", "#8C5A00", "#A23E48", "#5B6573"),
     ),
     "dark": Palette(
         paper="#0B0D10",
@@ -48,6 +50,7 @@ PALETTES: Mapping[str, Palette] = {
         accent="#2D6BFF",
         danger="#D8432B",
         success="#1F9D6B",
+        data=("#8DB0FF", "#5FD6A6", "#F0B35B", "#F08A9A", "#9AA4B2"),
     ),
 }
 
@@ -77,6 +80,7 @@ class Element:
     state: str = "idle"
     opacity: float = 1.0
     role: str = "value"  # value | index | label | pointer | edge | badge
+    color: str | None = None  # categorical identity override (data palette)
     shape: str = "rect"
     mono: bool = False
     size: float = 0.0
@@ -572,7 +576,7 @@ def _graph(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
 
 
 def _scheduler(
-    scene: Mapping[str, Any], width: int, height: int
+    scene: Mapping[str, Any], width: int, height: int, theme: str = "light"
 ) -> list[Element]:
     left, top, right, bottom = (
         width * 0.07,
@@ -580,6 +584,7 @@ def _scheduler(
         width * 0.93,
         height * 0.86,
     )
+    palette = palette_for(theme)
     elements: list[Element] = []
     x0 = left
     usable = right - left
@@ -644,6 +649,7 @@ def _scheduler(
                 role="value",
                 mono=True,
                 size=_font(bar_h * 0.38),
+                color=palette.data[(int(bar.get("pid", 1)) - 1) % len(palette.data)],
             )
         )
 
@@ -692,13 +698,13 @@ def _scheduler(
             )
         )
 
-    table_y = ready_y + 64
+    table_y = ready_y + 80
     elements.append(
         Element(
             id="sched:table-title",
             kind="text",
             x=x0,
-            y=table_y - 12,
+            y=table_y - 24,
             text="Processes",
             role="label",
             mono=True,
@@ -1134,8 +1140,210 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
     return elements
 
 
+def _transactions(
+    scene: Mapping[str, Any], width: int, height: int, theme: str = "light"
+) -> list[Element]:
+    left, top, right, bottom = (
+        width * 0.07,
+        height * 0.17,
+        width * 0.93,
+        height * 0.86,
+    )
+    palette = palette_for(theme)
+    elements: list[Element] = []
+    x0 = left
+    usable = right - left
+    y0 = top
+    label_size = _font(height * 0.024)
+
+    elements.append(
+        Element(
+            id="txn:title",
+            kind="text",
+            x=x0,
+            y=y0,
+            text="Shared variables",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    serializable = bool(scene.get("serializable", True))
+    elements.append(
+        Element(
+            id="txn:serializable",
+            kind="text",
+            x=right - 60,
+            y=y0,
+            text="Serializable" if serializable else "Conflict cycle",
+            state="found" if serializable else "unreachable",
+            role="badge",
+            size=_font(height * 0.021),
+        )
+    )
+    for variable in scene.get("variables") or []:
+        index = int(variable.get("index", 0))
+        vx = x0 + 46 + index * 108
+        elements.append(
+            Element(
+                id=f"txn:var:{index}",
+                kind="box",
+                x=vx,
+                y=y0 + 38,
+                w=82,
+                h=30,
+                text=f"{variable.get('name', 'x')}={_format_value(variable.get('value'))}",
+                state="active" if variable.get("lockedBy") is not None else "idle",
+                mono=True,
+                size=_font(height * 0.022),
+            )
+        )
+        if variable.get("lockedBy") is not None:
+            elements.append(
+                Element(
+                    id=f"txn:lock:{index}",
+                    kind="text",
+                    x=vx,
+                    y=y0 + 64,
+                    text=f"locked by T{variable.get('lockedBy')}",
+                    role="badge",
+                    state="active",
+                    size=_font(height * 0.018),
+                )
+            )
+
+    schedule = scene.get("schedule") or []
+    transactions = scene.get("transactions") or []
+    rows = {int(txn.get("id", 0)): top + 104 + index * 54 for index, txn in enumerate(transactions)}
+    for index, txn in enumerate(transactions):
+        txn_id = int(txn.get("id", 0))
+        y = rows[txn_id]
+        color = palette.data[(txn_id - 1) % len(palette.data)]
+        elements.append(
+            Element(
+                id=f"txn:actor:{txn_id}",
+                kind="box",
+                x=x0 + 24,
+                y=y,
+                w=42,
+                h=26,
+                text=f"T{txn_id}",
+                state="active" if scene.get("active") == txn_id else "idle",
+                mono=True,
+                size=_font(height * 0.021),
+                color=color,
+            )
+        )
+        elements.append(
+            Element(
+                id=f"txn:status:{txn_id}",
+                kind="text",
+                x=x0 + 82,
+                y=y,
+                text=str(txn.get("status", "new")),
+                state="found" if txn.get("status") == "committed" else "active",
+                role="badge",
+                size=_font(height * 0.019),
+            )
+        )
+        ops = [op for op in schedule if int(op.get("txn", 0)) == txn_id]
+        for op_index, op in enumerate(ops):
+            variable = op.get("variable")
+            suffix = "" if variable is None else ("x" if int(variable) == 0 else "y")
+            text = {
+                "read": f"r {suffix}",
+                "write": f"w {suffix}",
+                "lock": f"lock {suffix}",
+                "unlock": f"unlock {suffix}",
+                "begin": "begin",
+                "commit": "commit",
+            }.get(str(op.get("op", "")), str(op.get("op", "")))
+            elements.append(
+                Element(
+                    id=f"txn:op:{txn_id}:{op_index}",
+                    kind="box",
+                    x=x0 + 196 + op_index * 62,
+                    y=y,
+                    w=58,
+                    h=22,
+                    text=_ellipsize(text, 54, _font(height * 0.018)),
+                    state="idle",
+                    mono=True,
+                    size=_font(height * 0.018),
+                    color=color,
+                )
+            )
+
+    schedule_y = top + 228
+    elements.append(
+        Element(
+            id="txn:schedule-title",
+            kind="text",
+            x=x0,
+            y=schedule_y - 14,
+            text="Interleaved schedule",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    for index, op in enumerate(schedule):
+        variable = op.get("variable")
+        suffix = "" if variable is None else ("x" if int(variable) == 0 else "y")
+        short = {
+            "read": f"r{suffix}",
+            "write": f"w{suffix}",
+            "lock": f"L{suffix}",
+            "unlock": f"U{suffix}",
+            "begin": "B",
+            "commit": "C",
+        }.get(str(op.get("op", "")), "?")
+        elements.append(
+            Element(
+                id=f"txn:sched:{index}",
+                kind="box",
+                x=x0 + 20 + index * 38,
+                y=schedule_y + 10,
+                w=32,
+                h=22,
+                text=short,
+                state="active" if index == len(schedule) - 1 else "idle",
+                mono=True,
+                size=_font(height * 0.018),
+                color=palette.data[(int(op.get("txn", 1)) - 1) % len(palette.data)],
+            )
+        )
+
+    conflicts = scene.get("conflicts") or []
+    if conflicts:
+        text = "conflicts: " + "  ".join(
+            f"T{conflict.get('from')}→T{conflict.get('to')} "
+            f"{'x' if int(conflict.get('variable', 0)) == 0 else 'y'}"
+            for conflict in conflicts[:3]
+        )
+        state = "unreachable"
+    else:
+        text = "conflict graph has no cycle"
+        state = "found"
+    elements.append(
+        Element(
+            id="txn:conflicts",
+            kind="text",
+            x=x0,
+            y=schedule_y + 54,
+            text=_ellipsize(text, usable, _font(height * 0.02)),
+            state=state,
+            role="badge",
+            size=_font(height * 0.02),
+        )
+    )
+    return elements
+
+
 def scene_geometry(
-    scene: Mapping[str, Any], width: int, height: int
+    scene: Mapping[str, Any], width: int, height: int, theme: str = "light"
 ) -> list[Element]:
     kind: TemplateKind | str = scene.get("kind", "ArrayRow")
     if kind == "ArrayRow":
@@ -1147,9 +1355,11 @@ def scene_geometry(
     if kind == "Graph":
         return _graph(scene, width, height)
     if kind == "Scheduler":
-        return _scheduler(scene, width, height)
+        return _scheduler(scene, width, height, theme)
     if kind == "Paging":
         return _paging(scene, width, height)
     if kind == "BTree":
         return _btree(scene, width, height)
+    if kind == "Transactions":
+        return _transactions(scene, width, height, theme)
     return []

@@ -17,6 +17,8 @@ export { Paging } from "./Paging";
 export type { PagingProps } from "./Paging";
 export { BTree } from "./BTree";
 export type { BTreeProps } from "./BTree";
+export { Transactions } from "./Transactions";
+export type { TransactionsProps } from "./Transactions";
 
 export { CallStackStrip } from "./CallStackStrip";
 export type { CallStackStripProps } from "./CallStackStrip";
@@ -50,4 +52,9 @@ export type {
   StackQueueItemView,
   StackQueueScene,
   TemplateKind,
+  ConflictView,
+  TransactionOpView,
+  TransactionParticipantView,
+  TransactionsScene,
+  VariableView,
 } from "./types";

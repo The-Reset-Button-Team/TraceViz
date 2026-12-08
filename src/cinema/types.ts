@@ -160,6 +160,8 @@ export type SegmentKeyInput = {
   readonly height: number;
   readonly stateBefore: unknown;
   readonly events: readonly unknown[];
+  /** Narration is burned into the video, so a note change must miss the cache. */
+  readonly narrationHash?: string;
 };
 
 export type CinemaTelemetryEvent =

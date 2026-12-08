@@ -23,6 +23,14 @@
   --success: #1f9d6b;
   --success-strong: #13734d;
   --success-weak: #e9f7f1;
+
+  /* Golden-angle categorical identity. Identity only, never correctness. */
+  --data-1: #2d6bff;
+  --data-2: #0b6f71;
+  --data-3: #8c5a00;
+  --data-4: #a23e48;
+  --data-5: #5b6573;
+  --phi: 1.618;
   --overlay: rgba(15, 20, 25, 0.34);
   --code-keyword: #1c4fd6;
   --code-number: #13734d;
@@ -58,6 +66,9 @@
   --motion-split: 600ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Multiplier for primitive transitions. Workbench sets this from the
+     Motion speed control; 0.5 means twice as fast, 2 means half speed. */
+  --motion-scale: 1;
 
   --topbar-height: 56px;
   --editor-width: 380px;
@@ -105,6 +116,11 @@
   --success: #1f9d6b;
   --success-strong: #5fd6a6;
   --success-weak: #10251d;
+  --data-1: #8db0ff;
+  --data-2: #5fd6a6;
+  --data-3: #f0b35b;
+  --data-4: #f08a9a;
+  --data-5: #9aa4b2;
   --overlay: rgba(0, 0, 0, 0.58);
   --code-keyword: #8db0ff;
   --code-number: #5fd6a6;

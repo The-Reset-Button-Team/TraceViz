@@ -807,3 +807,28 @@ one telemetry instance, and keep the SVG path running when `health()` is offline
   rather than "change a value" for those packs. If data forks are wanted for
   systems, extend `src/fork` with a pack-provided data edit adapter rather than
   faking an `arr` alias that the replay state does not use.
+
+## Phase P3 — concurrency, per-step explanation, motion controls
+
+- `[concurrency -> vta-core / stage-ui]` The concurrency pack reuses
+  `checkpoint` (`snapshot_id` `begin:<id>` / `focus:<id>`), `read`, `write`,
+  `enqueue`/`dequeue` (lock/unlock) and `visit` (commit). The reducer records
+  the schedule; `focus` emits no separate schedule op. The oracle rebuilds the
+  conflict graph and final values independently and also checks the program's
+  intended read/write/lock shape.
+- `[concurrency -> validator-tester / red-team]` A lock or focus reorder that
+  preserves final variables, commit statuses and conflict graph is treated as a
+  semantically equivalent mutant in the mutation sweeps; schedule order alone
+  is presentation. If the trace contract later makes lock order semantic, remove
+  that normalization and tighten the oracle.
+- `[stage-ui -> pack-author]` The step panel now shows what happened (`narrate`),
+  why it matters (`whyFor` in `src/narration/explain.ts`) and the next event. Pack
+  line notes should cover control lines (`focus`, `begin`, unlock) so the
+  generic event template is not used where it would mislead.
+- `[stage-ui -> renderer]` Speed = clock cadence; Motion = transition duration
+  (`--motion-scale`). Primitives animate CSS transforms so identity is preserved
+  across steps. The Manim scene groups planned frames by `step_index` and plays
+  `Transform`/`FadeIn`/`Circumscribe` per semantic step.
+- `[design -> all]` `--data-1..5` are golden-angle categorical identity tokens
+  (blue, teal, ochre, berry, ink); they never mean pass/fail. Labels always
+  accompany them. `--phi` is used only for display proportions, not dense data.

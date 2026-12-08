@@ -12,6 +12,7 @@ import { LinkedList } from "../templates/LinkedList";
 import { Paging } from "../templates/Paging";
 import { Scheduler } from "../templates/Scheduler";
 import { StackQueue } from "../templates/StackQueue";
+import { Transactions } from "../templates/Transactions";
 import { layoutFor } from "../templates/layout";
 import type { LayoutOptions } from "../templates/layout";
 import { sceneCount, sceneFromState } from "../templates/scene";
@@ -74,6 +75,14 @@ function renderScene(
       return <Paging scene={view} layout={layout} reducedMotion={reducedMotion} />;
     case "BTree":
       return <BTree scene={view} layout={layout} reducedMotion={reducedMotion} />;
+    case "Transactions":
+      return (
+        <Transactions
+          scene={view}
+          layout={layout}
+          reducedMotion={reducedMotion}
+        />
+      );
   }
 }
 
@@ -134,7 +143,10 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
   // Dashboard templates (scheduler, paging, tree) are wider than a lane. Let
   // the SVG scale to its container instead of clipping the right half.
   const fluid =
-    view.kind === "Scheduler" || view.kind === "Paging" || view.kind === "BTree";
+    view.kind === "Scheduler" ||
+    view.kind === "Paging" ||
+    view.kind === "BTree" ||
+    view.kind === "Transactions";
 
   const svg = (
     <svg

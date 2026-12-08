@@ -1,5 +1,5 @@
 import * as React from "react";
-import { COLORS, FONT, RADIUS, motionTransition } from "../tokens";
+import { COLORS, FONT, MOTION, RADIUS, motionTransition } from "../tokens";
 import {
   stateOpacity,
   stateStrokeWidth,
@@ -18,6 +18,8 @@ export type BarProps = {
   height: number;
   label?: string | undefined;
   state?: PrimitiveState | undefined;
+  /** Optional categorical identity colour (golden-angle data palette). */
+  color?: string | undefined;
   reducedMotion?: boolean | undefined;
   ariaLabel?: string | undefined;
 };
@@ -35,19 +37,28 @@ export function Bar(props: BarProps): React.ReactElement {
     height,
     label = "",
     state = "idle",
+    color,
     reducedMotion,
     ariaLabel,
   } = props;
   const tone = stateTone(state);
+  const stroke = color ?? toneStroke(tone);
+  const ink = color ?? toneText(tone);
+  const widthTransition =
+    reducedMotion === true
+      ? "none"
+      : `width calc(var(--motion-scale, 1) * ${MOTION.durationMs}ms) ${MOTION.easing}`;
   return (
     <g
       id={`tv-${id}`}
       data-entity-id={id}
       data-primitive="Bar"
       data-state={state}
-      transform={`translate(${x} ${y})`}
       opacity={stateOpacity(state)}
-      style={{ transition: motionTransition(reducedMotion) }}
+      style={{
+        transform: `translate(${x}px, ${y}px)`,
+        transition: motionTransition(reducedMotion),
+      }}
       role="img"
       aria-label={ariaLabel ?? label}
     >
@@ -56,8 +67,9 @@ export function Bar(props: BarProps): React.ReactElement {
         height={height}
         rx={Math.min(RADIUS / 2, height / 2)}
         fill={state === "idle" ? COLORS.surfaceSubtle : COLORS.surface}
-        stroke={toneStroke(tone)}
+        stroke={stroke}
         strokeWidth={stateStrokeWidth(state)}
+        style={{ width: `${width}px`, transition: widthTransition }}
       />
       {label === "" || width < 18 ? null : (
         <text
@@ -65,7 +77,7 @@ export function Bar(props: BarProps): React.ReactElement {
           y={height / 2}
           textAnchor="middle"
           dominantBaseline="central"
-          fill={toneText(tone)}
+          fill={ink}
           fontFamily={FONT.mono}
           fontSize={Math.max(9, Math.min(12, height * 0.45))}
         >

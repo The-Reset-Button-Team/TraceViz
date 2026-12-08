@@ -233,12 +233,11 @@ def _draw_element(
     opacity = _state_opacity(element)
     if opacity <= 0.01:
         return
-    stroke_ink = _state_ink(element.state, palette)
+    ink = element.color or _state_ink(element.state, palette)
+    stroke_ink = ink
     stroke = _scaled_color(stroke_ink, opacity, palette.paper)
     text_color = _scaled_color(
-        _state_ink(element.state, palette)
-        if element.role in {"value", "pointer", "badge"}
-        else palette.muted,
+        ink if element.role in {"value", "pointer", "badge"} else palette.muted,
         opacity,
         palette.paper,
     )

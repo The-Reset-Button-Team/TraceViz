@@ -249,6 +249,8 @@ function build(kind: TemplateKind, size: number, options: LayoutOptions): Layout
       return dashboard(kind, size, options, 600, 240);
     case "BTree":
       return dashboard(kind, size, options, 760, 400);
+    case "Transactions":
+      return dashboard(kind, size, options, 760, 280);
   }
 }
 

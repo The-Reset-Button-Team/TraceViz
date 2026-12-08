@@ -32,16 +32,17 @@ class RenderResult:
 def choose_backend(settings: Settings) -> str:
     """Pick the segment backend.
 
-    ``auto`` prefers Pillow because it renders the shared FramePlan in
-    milliseconds and keeps the interactive fork loop responsive. Manim is a
-    deliberate presentation backend: set ``CINEMA_RENDERER=manim`` (or use the
-    ``cinema:manim`` npm script) when quality matters more than latency.
+    ``auto`` uses Manim when it is installed because the semantic-step scene
+    (one ``Transform`` per step, not one still per frame) gives the 3b1b-style
+    continuity while staying fast enough for cached segments. Pillow is the
+    deterministic fallback and can be requested explicitly with
+    ``CINEMA_RENDERER=pillow`` for the fastest local loop.
     """
     if settings.renderer == "pillow":
         return "pillow"
     if settings.renderer == "manim":
         return "manim" if manim_backend.manim_available() else "pillow"
-    return "pillow"
+    return "manim" if manim_backend.manim_available() else "pillow"
 
 
 def _atomic_write_json(path: Path, value: object) -> None:

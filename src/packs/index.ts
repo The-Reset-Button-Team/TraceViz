@@ -28,3 +28,4 @@ export { graphPack } from "./graph";
 export { osSchedulingPack } from "./os_scheduling";
 export { pageReplacementPack } from "./page_replacement";
 export { btreePack } from "./btree";
+export { concurrencyPack } from "./concurrency";

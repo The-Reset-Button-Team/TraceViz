@@ -53,7 +53,8 @@ export type PackTemplate =
   | "Graph"
   | "Scheduler"
   | "Paging"
-  | "BTree";
+  | "BTree"
+  | "Transactions";
 
 export type Pack = {
   id: string;

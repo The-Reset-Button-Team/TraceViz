@@ -13,6 +13,7 @@ import { graphPack } from "./graph";
 import { osSchedulingPack } from "./os_scheduling";
 import { pageReplacementPack } from "./page_replacement";
 import { btreePack } from "./btree";
+import { concurrencyPack } from "./concurrency";
 
 export const PACKS: readonly Pack[] = [
   arraysPack,
@@ -22,6 +23,7 @@ export const PACKS: readonly Pack[] = [
   osSchedulingPack,
   pageReplacementPack,
   btreePack,
+  concurrencyPack,
 ];
 
 export const PACKS_BY_ID: Readonly<Record<string, Pack>> = Object.freeze(
@@ -142,6 +144,21 @@ const READY_PACK_TAGS: Readonly<Record<string, readonly string[]>> = {
     "indexes",
     "search tree",
     "insert",
+  ],
+  concurrency: [
+    "database",
+    "databases",
+    "dbms",
+    "transaction",
+    "transactions",
+    "concurrency",
+    "serializable",
+    "serializability",
+    "lost update",
+    "two phase locking",
+    "2pl",
+    "locks",
+    "isolation",
   ],
 };
 

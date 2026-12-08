@@ -748,6 +748,8 @@ export function inputTextFor(packId: string, input: Input): string {
       }
       return parts.join(" | ");
     }
+    case "concurrency":
+      return `x ${String(input["x"] ?? "")} | y ${String(input["y"] ?? "")}`;
     default:
       return JSON.stringify(input);
   }
@@ -893,6 +895,14 @@ export function parseInputText(
         };
         break;
       }
+      case "concurrency": {
+        const sections = sectionMap(text);
+        candidate = {
+          x: Number((sections["x"] ?? "0").trim()),
+          y: Number((sections["y"] ?? "0").trim()),
+        };
+        break;
+      }
       default: {
         const parsed: unknown = JSON.parse(text);
         if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -952,6 +962,8 @@ export function exampleInput(pack: Pack, program: ProgramEntry): Input {
         target: 30,
         insert: 25,
       };
+    case "concurrency":
+      return { x: 10, y: 20 };
     default:
       return pack.generateInput(7);
   }

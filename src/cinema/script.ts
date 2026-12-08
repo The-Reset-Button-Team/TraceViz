@@ -148,6 +148,27 @@ function sceneEntities(scene: SceneView): readonly SceneEntity[] {
           state: edge.state,
         })),
       ];
+    case "Transactions":
+      return [
+        ...scene.variables.map((variable) => ({
+          id: `var:${variable.index}`,
+          value: variable.value,
+          lockedBy: variable.lockedBy,
+        })),
+        ...scene.transactions.map((txn) => ({
+          id: `txn:${txn.id}`,
+          status: txn.status,
+          reads: txn.reads,
+          writes: txn.writes,
+        })),
+        ...scene.schedule.map((op, index) => ({
+          id: `schedule:${index}`,
+          txn: op.txn,
+          op: op.op,
+          variable: op.variable,
+          value: op.value,
+        })),
+      ];
   }
 }
 

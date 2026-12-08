@@ -8,6 +8,7 @@
  * timeline with `segment.startMs`.
  */
 
+import { canonicalHashSync } from "../vta/canonical";
 import { segmentKey } from "./keys";
 import { CINEMA_SEGMENT_EVENTS, CINEMA_SEGMENT_MS } from "./types";
 import type { CinemaEvent, CinemaFrame, CinemaScript, CinemaSegment } from "./types";
@@ -85,6 +86,11 @@ function buildSegment(
     // full state; it is stable across runs and forks.
     stateBefore: source.stateHash,
     events: eventsFor(script, startSeq, endSeq),
+    // The source frame is a zero-duration state snapshot; only transition
+    // captions are burned into the segment, so they are the key inputs.
+    narrationHash: canonicalHashSync(
+      segmentFrames.slice(1).map((frame) => frame.narration),
+    ),
   });
 
   return {

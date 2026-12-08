@@ -22,6 +22,23 @@ export const COLORS = {
   successStrong: "var(--success-strong)",
 } as const;
 
+/**
+ * Categorical identity colours (golden-angle hue steps). These say "which
+ * transaction/process", never "correct" or "wrong". Labels remain mandatory.
+ */
+export const DATA_COLORS = [
+  "var(--data-1)",
+  "var(--data-2)",
+  "var(--data-3)",
+  "var(--data-4)",
+  "var(--data-5)",
+] as const;
+
+export function dataColor(index: number): string {
+  const safe = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
+  return DATA_COLORS[safe % DATA_COLORS.length] ?? DATA_COLORS[0];
+}
+
 export const FONT = {
   ui: "var(--font-ui, Inter, system-ui, sans-serif)",
   mono: "var(--font-mono, 'JetBrains Mono', ui-monospace, monospace)",
@@ -56,5 +73,6 @@ export function motionTransition(
   if (reducedMotion === true) {
     return "none";
   }
-  return `transform ${durationMs}ms ${MOTION.easing}, opacity ${durationMs}ms ${MOTION.easing}`;
+  const scaled = `calc(var(--motion-scale, 1) * ${durationMs}ms)`;
+  return `transform ${scaled} ${MOTION.easing}, opacity ${scaled} ${MOTION.easing}`;
 }

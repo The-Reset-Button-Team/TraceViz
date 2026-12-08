@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Code2,
@@ -143,6 +143,7 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const [forkRatio, setForkRatio] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [speed, setSpeed] = useState<CinemaSpeed>(1);
+  const [motionSpeed, setMotionSpeed] = useState(1);
   const compact = useCompactLayout();
   const reducedMotion = usePrefersReducedMotion();
   const cinema = useMemo(() => cinemaConfig(), []);
@@ -275,6 +276,11 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   function changeSpeed(next: CinemaSpeed): void {
     setSpeed(next);
     setAnnouncement(`Playback speed ${String(next)}x.`);
+  }
+
+  function changeMotion(next: number): void {
+    setMotionSpeed(next);
+    setAnnouncement(`Animation motion ${String(next)}x.`);
   }
 
   function togglePlay(): void {
@@ -549,9 +555,12 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           reducedMotion={reducedMotion}
         />
       ) : null}
+    </>
+  );
 
+  const explainBlock = (
+    <>
       <NarrationBar session={session} cursor={cursor} />
-
       {sentence === null ? null : (
         <div className="failure-banner" role="status">
           <p className="failure-sentence">{sentence}</p>
@@ -586,7 +595,15 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   ) : null;
 
   return (
-    <main className="workbench" data-present={present ? "true" : "false"}>
+    <main
+      className="workbench"
+      data-present={present ? "true" : "false"}
+      style={
+        {
+          "--motion-scale": String(1 / motionSpeed),
+        } as CSSProperties
+      }
+    >
       <h1 className="sr-only">
         TraceViz Workbench: {session.program.title}
       </h1>
@@ -815,6 +832,8 @@ export function Workbench(props: WorkbenchProps): ReactElement {
             )}
           </div>
 
+          <div className="explain-panel">{explainBlock}</div>
+
           <Timeline
             cursor={cursor}
             eventCount={eventCount}
@@ -829,9 +848,12 @@ export function Workbench(props: WorkbenchProps): ReactElement {
             onStep={onStep}
             onFirst={onFirst}
             onLast={onLast}
-            speed={cinemaEnabled ? speed : undefined}
-            speeds={cinemaEnabled ? CINEMA_SPEEDS : undefined}
-            onSpeedChange={cinemaEnabled ? changeSpeed : undefined}
+            speed={speed}
+            speeds={CINEMA_SPEEDS}
+            onSpeedChange={changeSpeed}
+            motion={motionSpeed}
+            motions={CINEMA_SPEEDS}
+            onMotionChange={changeMotion}
           >
             <ForkPopover
               open={forkOpen}

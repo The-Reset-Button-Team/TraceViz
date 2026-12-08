@@ -7,6 +7,7 @@ import {
   pagingSceneFromState,
   sceneFromState,
   schedulerSceneFromState,
+  transactionsSceneFromState,
 } from "./templates/scene";
 import { ArrayRow } from "./templates/ArrayRow";
 import { LinkedList } from "./templates/LinkedList";
@@ -15,6 +16,7 @@ import { Graph } from "./templates/Graph";
 import { Scheduler } from "./templates/Scheduler";
 import { Paging } from "./templates/Paging";
 import { BTree } from "./templates/BTree";
+import { Transactions } from "./templates/Transactions";
 import { BufferRow } from "./templates/BufferRow";
 import { RangeBracket } from "./templates/RangeBracket";
 import { CallStackStrip } from "./templates/CallStackStrip";
@@ -241,8 +243,8 @@ describe("StackQueue and Graph", () => {
       }),
     );
     expect(html).toContain("empty stack");
-    expect(html).toContain("translate(120 48)");
-    expect(html).not.toContain("translate(0 0)");
+    expect(html).toContain("translate(120px, 48px)");
+    expect(html).not.toContain("translate(0px, 0px)");
   });
 
   it("omits index labels for compact array rows", () => {
@@ -396,6 +398,38 @@ describe("systems templates", () => {
     expect(html).toContain('data-template="Paging"');
     expect(html).toContain("Reference string");
     expect(html).toContain("frame 0");
+  });
+
+  it("renders a transaction schedule and its conflict verdict", () => {
+    const state = {
+      variables: [10, 20],
+      active: 2,
+      transactions: [
+        { id: 1, status: "committed", reads: [], writes: [], locks: [] },
+        { id: 2, status: "active", reads: [], writes: [], locks: [0] },
+      ],
+      locks: [2, null],
+      schedule: [
+        { txn: 1, op: "read", variable: 0, value: 10 },
+        { txn: 2, op: "read", variable: 0, value: 10 },
+        { txn: 1, op: "write", variable: 0, value: 11 },
+        { txn: 2, op: "write", variable: 0, value: 11 },
+      ],
+      conflicts: [
+        { from: 1, to: 2, variable: 0 },
+        { from: 2, to: 1, variable: 0 },
+      ],
+    };
+    const scene = transactionsSceneFromState(state);
+    const html = renderToStaticMarkup(
+      createElement(Transactions, {
+        scene,
+        layout: layoutFor("Transactions", 4),
+      }),
+    );
+    expect(html).toContain('data-template="Transactions"');
+    expect(html).toContain("Interleaved schedule");
+    expect(html).toContain("Conflict cycle");
   });
 
   it("renders B+ tree nodes and child edges", () => {

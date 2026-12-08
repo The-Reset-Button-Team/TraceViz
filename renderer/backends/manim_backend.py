@@ -82,6 +82,7 @@ def _plan_payload(plan: FramePlan) -> dict:
         "frames": [
             {
                 "index": frame.index,
+                "step_index": frame.step_index,
                 "seq": frame.seq,
                 "ts_ms": frame.ts_ms,
                 "caption": frame.caption,

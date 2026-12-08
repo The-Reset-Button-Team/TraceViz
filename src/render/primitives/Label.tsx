@@ -31,7 +31,7 @@ export function Label(props: LabelProps): React.ReactElement {
       id={`tv-${id}`}
       data-entity-id={id}
       data-primitive="Label"
-      transform={`translate(${x} ${y})`}
+      style={{ transform: `translate(${x}px, ${y}px)` }}
     >
       <text
         x={0}

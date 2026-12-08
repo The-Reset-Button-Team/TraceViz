@@ -6,9 +6,10 @@ authoritative and must work offline. Manim is an optional presenter.
 ## Promise
 
 Pause at a semantic step, change the world, and only the affected video suffix is
-rendered. The prefix is content-addressed and reused. SVG and Manim video sit side
-by side, start together, share one speed control, mark the divergence, and the
-video can be exported.
+rendered. The prefix is content-addressed and reused. The Diagram view shows the
+authoritative SVG, the Cinema view plays the videos large, and Split shows both;
+they start together, share one speed control, mark the divergence, and the video
+can be exported.
 
 ## Trust boundary
 
@@ -39,12 +40,14 @@ The TS side computes all view decisions; Python only interpolates and encodes.
 This prevents duplicated visual logic between SVG and video.
 
 Templates: `ArrayRow`, `LinkedList`, `StackQueue`, `Graph`, `Scheduler`, `Paging`,
-`BTree`. The systems templates are drawn by both backends from the same
+`BTree`, `Transactions`. The systems templates are drawn by both backends from the same
 `SceneView`; the scheduler shows a Gantt timeline, the paging view shows frames
 and the reference string, and the B+ tree view lays out multi-key nodes by level.
 The video palette mirrors `src/app/tokens.css` (neutral baseline, blue accent,
 semantic danger/success) so the video and the SVG stage speak one colour
-language.
+language. The Manim backend groups the plan by semantic step and plays real
+`Transform`/`FadeIn`/`Circumscribe` animations; the SVG primitives animate CSS
+transforms, so both views preserve identity instead of snapping.
 
 ## Segments and cache
 
@@ -52,7 +55,9 @@ language.
   `CINEMA_SEGMENT_MS` (default 5000), whichever first.
 - Cache key = SHA-256 of canonical:
   `{schema, rendererVersion, manimVersion, template, themeTokensHash,
-  layoutVersion, recipesHash, fps, size, fontsHash, stateBefore, events[start:end]}`.
+  layoutVersion, recipesHash, fps, size, fontsHash, stateBefore,
+  narrationHash, events[start:end]}`. Narration is burned into the video, so a
+  note edit must miss the cache.
   It excludes run id/parent so equal prefixes are shared.
 - Data/decision forks reuse all segments before the fork; the segment containing
   the fork and later segments render. Code forks miss from the first divergent
@@ -101,12 +106,13 @@ fallback; pixel goldens run on CPU/llvmpipe because drivers vary.
 ## Local demo (no Docker)
 
 `npm run dev` starts the FastAPI renderer and Vite on 5174. The default
-`CINEMA_RENDERER=auto` chooses the deterministic Pillow backend so the
-interactive fork loop stays fast; `npm run cinema:manim` (or
-`CINEMA_RENDERER=manim python -m renderer`) starts the same service with Manim.
-Both consume the identical `FramePlan`; either way the browser plays the same
-segments. Manim is an optional presenter, not a requirement for the workbench.
-`GET /healthz` reports which backend is active.
+`CINEMA_RENDERER=auto` uses Manim when it is installed (the semantic-step scene
+keeps the 3b1b-style continuity and is cached), otherwise Pillow.
+`npm run cinema:pillow` requests the fastest deterministic backend;
+`npm run cinema:manim` forces Manim explicitly. Both consume the identical
+`FramePlan`; either way the browser plays the same segments. Manim is an
+optional presenter, not a requirement for the workbench. `GET /healthz` reports
+which backend is active.
 
 ## Export
 

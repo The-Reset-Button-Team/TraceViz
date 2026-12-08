@@ -10,6 +10,7 @@
 | N5 | **Topic Packs**: subjects as data with a per-class independent oracle, so new topics (and later AI-drafted programs) are judged without trusting the author | #8, #9 (execute then check), #4 (spatial only), #26 (single AV benchmark) | Oracle-class verification extends to learner-edited and AI-drafted code | Oracle acceptance/rejection tests; cross-pack fuzz |
 | N6 | **Step-forkable, content-addressed Manim cinema** synchronized to an oracle-checked trace, with honest divergence and prefix reuse | #1/#2 (Manim generation), #4 (layout verification), #26 (trace/render decoupling), #24 (linear trace), #22 (trace questions) | Learner changes the world mid-video; only the segment containing the edit and its suffix render; cache keys are state+events, not run ids; the video marks the divergence and carries the per-run trust label | Partial-render latency/cache-hit metrics; video-step fidelity; study with the four Cinema arms |
 | N7 | **Complex systems topics are data packs, not bespoke visualisers** | #26 (single AV benchmark); course-specific OS/DBMS visualisers | Scheduling, page replacement and B+ tree use the same interpreter, fork tree, trust labels and Cinema path as arrays; the subject supplies one oracle and one scene adapter | Cross-pack contract tests; oracle acceptance/rejection; renderer parity between SVG and video |
+| N8 | **Forkable concurrent transaction schedules** with an independent serializability oracle and a synchronized Manim cinema | Transaction/isolation demos; database visualisers; #24 linear traces | The learner edits or forks the interleaving, the oracle rebuilds a conflict graph and final values, and the same schedule feeds the SVG stage and the video; a lost update is a first-class, labelled trace rather than a slide | Conflict-graph oracle tests; fork/edit mutants; comparison against serial reference; study |
 Caution: none of these is established until prior-art search and evaluation are done.
 
 Update 2026-12-01: ALGOGEN (#26) was verified and added as the closest prior art for trace/render
@@ -26,6 +27,7 @@ aggregate task success and does not support learner-driven forks or per-run trus
 | G5 Claims without evidence | evidence-notes.md | Report observed results only |
 | G7 One-subject tools; adding a topic means new custom code | #24 (programs only), #1-#3 (per-request generation), #26 (single AV benchmark) | Pack interface: data + one oracle |
 | G8 OS/DBMS animation is usually course-specific and hand-built | OS/DBMS visualisers in teaching tools; #26's single AV benchmark | Scheduling, paging and B+ tree as packs with one oracle and shared render primitives; adding a subject does not add an engine |
+| G9 Concurrency is taught as a static slide or a simulator with no forked evidence | transaction/isolation demos; textbook schedules | Editable/forkable interleavings, conflict-graph oracle, final-value oracle and a shared SVG/Manim presentation |
 | G6 No honest signal of how much a run was checked | #4 (spatial only), #26 (aggregate success only) | Per-run trust label |
 
 ## Evaluation plan (proposal)

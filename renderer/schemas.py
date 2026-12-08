@@ -66,7 +66,14 @@ EventType: TypeAlias = Literal[
     "pop",
 ]
 TemplateKind: TypeAlias = Literal[
-    "ArrayRow", "LinkedList", "StackQueue", "Graph", "Scheduler", "Paging", "BTree"
+    "ArrayRow",
+    "LinkedList",
+    "StackQueue",
+    "Graph",
+    "Scheduler",
+    "Paging",
+    "BTree",
+    "Transactions",
 ]
 PrimitiveState: TypeAlias = Literal[
     "idle",
@@ -339,6 +346,57 @@ class BTreeScene(BaseModel):
     visited: list[int] = Field(default_factory=list, max_length=512)
 
 
+class VariableView(BaseModel):
+    model_config = _MODEL
+
+    index: int = Field(ge=0, le=16)
+    name: SceneString
+    value: int
+    lockedBy: int | None = None
+
+
+class TransactionOpView(BaseModel):
+    model_config = _MODEL
+
+    txn: int = Field(ge=1, le=1_000)
+    op: Literal["begin", "read", "write", "lock", "unlock", "commit"]
+    variable: int | None = None
+    value: int | None = None
+
+
+class TransactionParticipantView(BaseModel):
+    model_config = _MODEL
+
+    id: int = Field(ge=1, le=1_000)
+    status: Literal["new", "active", "committed"]
+    reads: int = Field(ge=0, le=1_000)
+    writes: int = Field(ge=0, le=1_000)
+    locks: list[int] = Field(default_factory=list, max_length=16)
+
+
+class ConflictView(BaseModel):
+    model_config = _MODEL
+
+    from_: int = Field(alias="from")
+    to: int
+    variable: int
+
+
+class TransactionsScene(BaseModel):
+    model_config = _MODEL
+
+    kind: Literal["Transactions"]
+    variables: list[VariableView] = Field(default_factory=list, max_length=16)
+    transactions: list[TransactionParticipantView] = Field(
+        default_factory=list, max_length=32
+    )
+    active: int | None = None
+    schedule: list[TransactionOpView] = Field(default_factory=list, max_length=512)
+    conflicts: list[ConflictView] = Field(default_factory=list, max_length=256)
+    serializable: bool
+    lastOp: TransactionOpView | None = None
+
+
 SceneView: TypeAlias = Annotated[
     Union[
         ArrayScene,
@@ -348,6 +406,7 @@ SceneView: TypeAlias = Annotated[
         SchedulerScene,
         PagingScene,
         BTreeScene,
+        TransactionsScene,
     ],
     Field(discriminator="kind"),
 ]
