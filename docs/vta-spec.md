@@ -116,10 +116,11 @@ A **pack** is the unit of a new subject. The engine (interpreter, validator, for
 type Pack = {
   id: 'arrays' | 'linked_list' | 'stack_queue' | 'graph' | string;
   title: string;
-  template: 'ArrayRow' | 'LinkedList' | 'StackQueue' | 'Graph';  // renderer layout id, not code
+  template: 'ArrayRow' | 'LinkedList' | 'StackQueue' | 'Graph' | 'Scheduler' | 'Paging' | 'BTree';  // renderer layout id, not code
   inputSchema: Schema; generateInput(seed: number): Input;        // for fuzz and checks
   initState(input: Input): State;
   builtins: BuiltinSpec[];     // { name, arity, eventType, compute(state,args) => { payload, returnValue } }  (read-only on state)
+                               // eventType may be null: a pure query that emits no event.
   reducers: Record<EventType, (state: State, e: TraceEvent) => State>;   // single source of truth for state
   oracle(input: Input, run: Run): OracleResult;                    // MUST NOT import src/lang
   programs: ProgramEntry[];    // { id, title, aliases[], tags[], source, notes: Record<line, string>, rangeParams?: [string,string] }
@@ -134,6 +135,9 @@ Rules: builtins never mutate state; state changes only through reducers applied 
 | linked_list | nodes `{id,value,next}` + `head` | `alloc{node,value}`, `set_next{node,to\|null}`, `set_head{node\|null}`, `read_next{node,to\|null}`, `read_value{node,value}` | traversal from head equals the model (plain array replay of the intended operation); no cycles; **no lost nodes** (every alloc'd, still-intended node reachable) |
 | stack_queue | list-backed | `push`, `pop`, `enqueue`, `dequeue` | LIFO/FIFO order equals plain model |
 | graph | nodes/edges | enqueue, dequeue, visit, discover | BFS/DFS visit rules; distances equal reference |
+| os_scheduling | process table + ready queue + Gantt | enqueue/dequeue, write (tick), visit (finish), found (choose) | policy reference: Gantt, completion order, finish time |
+| page_replacement | frames + reference string | read (access), not_found (fault), found (victim), write (load) | FIFO/LRU/Optimal reference: frames, fault count, evictions |
+| btree | ordered B+ tree nodes | read (visit), compare, probe (child), write (insert) | tree invariants, leaf key set, search/insert result |
 Builtins for linked_list: `newNode(v)`, `next(n)`, `value(n)`, `setNext(n,m)`, `setHead(n)`, `head()`; `null` is a literal.
 Example (reverse a singly linked list):
 ```

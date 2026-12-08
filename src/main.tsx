@@ -7,6 +7,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "./app/tokens.css";
 import "./app/app.css";
+import "./app/glass.css";
 import { App } from "./app/App";
 import { applyTheme, initialTheme } from "./app/theme";
 

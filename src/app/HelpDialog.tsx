@@ -73,6 +73,22 @@ export function HelpDialog(props: HelpDialogProps): ReactElement {
               lane branches.
             </p>
           </div>
+
+          <div className="help-section">
+            <h3>How the proof flows</h3>
+            <p>
+              TraceScript runs in the interpreter and emits events. The
+              validator replays those events; the pack oracle judges the result
+              independently. The renderer only draws replayed states, and the
+              Cinema video is built from the same scene data. The SVG stage is
+              authoritative; the video never decides correctness.
+            </p>
+            <p>
+              Adding a subject means a Topic Pack (structure, builtins, reducers,
+              one oracle, programs), not a new engine. Arrays, graphs, OS
+              scheduling, page replacement and B+ tree all use this path.
+            </p>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

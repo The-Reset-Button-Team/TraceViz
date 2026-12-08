@@ -17,9 +17,9 @@ export const CINEMA_SEGMENT_EVENTS = 10;
 export const CINEMA_SEGMENT_MS = 5_000;
 
 /** Bumped whenever the TS-side script/scene output changes shape. */
-export const CINEMA_RENDERER_VERSION = "traceviz-cinema/1" as const;
+export const CINEMA_RENDERER_VERSION = "traceviz-cinema/4" as const;
 /** Bumped whenever the layout adapter changes. */
-export const CINEMA_LAYOUT_VERSION = "layout/v1" as const;
+export const CINEMA_LAYOUT_VERSION = "layout/v4" as const;
 /** Fixed 16:9 canvas; the service never chooses its own size. */
 export const CINEMA_CANVAS_WIDTH = 1_280;
 export const CINEMA_CANVAS_HEIGHT = 720;

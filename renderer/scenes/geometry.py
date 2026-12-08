@@ -27,26 +27,27 @@ class Palette:
 
 
 PALETTES: Mapping[str, Palette] = {
-    # Warm off-white paper, near-black ink, one vermilion signal (DESIGN.md).
+    # Mirrors the semantic tokens in src/app/tokens.css so the video and the
+    # authoritative SVG stage speak the same colour language.
     "light": Palette(
-        paper="#F6F2E9",
-        surface="#FBF8F1",
-        ink="#1E1B16",
-        muted="#6B655B",
-        border="#C9C2B4",
-        accent="#C8401C",
-        danger="#A32020",
-        success="#2F6B3A",
+        paper="#F6F7F9",
+        surface="#FFFFFF",
+        ink="#0F1419",
+        muted="#5B6573",
+        border="#E4E6EB",
+        accent="#2D6BFF",
+        danger="#D8432B",
+        success="#1F9D6B",
     ),
     "dark": Palette(
-        paper="#161514",
-        surface="#1E1C19",
-        ink="#EDE8DE",
-        muted="#9A9388",
-        border="#4A463F",
-        accent="#F26B3A",
-        danger="#E45757",
-        success="#6FBF7B",
+        paper="#0B0D10",
+        surface="#12151A",
+        ink="#F2F4F7",
+        muted="#9AA4B2",
+        border="#232830",
+        accent="#2D6BFF",
+        danger="#D8432B",
+        success="#1F9D6B",
     ),
 }
 
@@ -570,6 +571,569 @@ def _graph(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
     return elements
 
 
+def _scheduler(
+    scene: Mapping[str, Any], width: int, height: int
+) -> list[Element]:
+    left, top, right, bottom = (
+        width * 0.07,
+        height * 0.17,
+        width * 0.93,
+        height * 0.86,
+    )
+    elements: list[Element] = []
+    x0 = left
+    usable = right - left
+    makespan = max(1, int(scene.get("makespan", 1)))
+    scale = (usable - 8) / makespan
+    bar_y = top + 34
+    bar_h = min(48.0, (bottom - top) * 0.18)
+    label_size = _font(height * 0.024)
+
+    elements.append(
+        Element(
+            id="sched:title",
+            kind="text",
+            x=x0,
+            y=top + 8,
+            text="CPU timeline",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    elements.append(
+        Element(
+            id="sched:clock",
+            kind="text",
+            x=right,
+            y=top + 8,
+            text=f"time {scene.get('time', 0)}  ·  quantum {scene.get('quantum', 0)}",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.7,
+        )
+    )
+    elements.append(
+        Element(
+            id="sched:axis",
+            kind="line",
+            x=x0 + 4,
+            y=bar_y + bar_h + 8,
+            x2=right - 4,
+            y2=bar_y + bar_h + 8,
+            role="edge",
+            opacity=0.55,
+        )
+    )
+    for index, bar in enumerate(scene.get("gantt") or []):
+        start = max(0, int(bar.get("start", 0)))
+        end = max(start, int(bar.get("end", start)))
+        bar_w = max(4.0, (end - start) * scale)
+        elements.append(
+            Element(
+                id=f"sched:gantt:{index}:{bar.get('pid', 0)}",
+                kind="box",
+                x=x0 + 4 + start * scale + bar_w / 2,
+                y=bar_y + bar_h / 2,
+                w=bar_w,
+                h=bar_h,
+                text=f"P{bar.get('pid', 0)}",
+                state=str(bar.get("state", "idle")),
+                role="value",
+                mono=True,
+                size=_font(bar_h * 0.38),
+            )
+        )
+
+    ready_y = bar_y + bar_h + 48
+    elements.append(
+        Element(
+            id="sched:ready-title",
+            kind="text",
+            x=x0,
+            y=ready_y - 12,
+            text="Ready queue",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    ready = scene.get("ready") or []
+    if not ready:
+        elements.append(
+            Element(
+                id="sched:ready-empty",
+                kind="text",
+                x=x0 + 4,
+                y=ready_y + 10,
+                text="empty",
+                role="label",
+                mono=True,
+                size=_font(height * 0.022),
+                opacity=0.6,
+            )
+        )
+    for index, pid in enumerate(ready):
+        elements.append(
+            Element(
+                id=f"sched:ready:{pid}",
+                kind="box",
+                x=x0 + 30 + index * 44,
+                y=ready_y + 10,
+                w=38,
+                h=24,
+                text=f"P{pid}",
+                state="active" if scene.get("current") == pid else "idle",
+                mono=True,
+                size=_font(height * 0.022),
+            )
+        )
+
+    table_y = ready_y + 64
+    elements.append(
+        Element(
+            id="sched:table-title",
+            kind="text",
+            x=x0,
+            y=table_y - 12,
+            text="Processes",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    processes = scene.get("processes") or []
+    columns = 2 if len(processes) > 4 else 1
+    card_w = usable / columns - 8
+    for index, process in enumerate(processes):
+        column = index % columns
+        row = index // columns
+        cx = x0 + column * (card_w + 8)
+        cy = table_y + row * 34
+        pid = int(process.get("id", 0))
+        burst = max(1, int(process.get("burst", 1)))
+        remaining = max(0, int(process.get("remaining", 0)))
+        state = str(process.get("state", "idle"))
+        elements.append(
+            Element(
+                id=f"sched:process:{pid}",
+                kind="box",
+                x=cx + 18,
+                y=cy,
+                w=32,
+                h=22,
+                text=f"P{pid}",
+                state=state,
+                mono=True,
+                size=_font(height * 0.021),
+            )
+        )
+        remaining_w = max(2.0, (card_w - 110) * (remaining / burst))
+        elements.append(
+            Element(
+                id=f"sched:remaining:{pid}",
+                kind="box",
+                x=cx + 42 + remaining_w / 2,
+                y=cy,
+                w=remaining_w,
+                h=10,
+                state=state,
+                role="value",
+            )
+        )
+        elements.append(
+            Element(
+                id=f"sched:remaining-label:{pid}",
+                kind="text",
+                x=cx + card_w - 48,
+                y=cy,
+                text=f"{remaining}/{burst}",
+                role="label",
+                mono=True,
+                size=_font(height * 0.021),
+                opacity=0.8,
+            )
+        )
+        elements.append(
+            Element(
+                id=f"sched:phase:{pid}",
+                kind="text",
+                x=cx + card_w - 14,
+                y=cy,
+                text=str(process.get("phase", "")),
+                state=state,
+                role="badge",
+                size=_font(height * 0.019),
+            )
+        )
+    return elements
+
+
+def _paging(
+    scene: Mapping[str, Any], width: int, height: int
+) -> list[Element]:
+    left, top, right, bottom = (
+        width * 0.07,
+        height * 0.17,
+        width * 0.93,
+        height * 0.86,
+    )
+    elements: list[Element] = []
+    x0 = left
+    usable = right - left
+    label_size = _font(height * 0.024)
+    frames = scene.get("frames") or []
+    frame_size = _clamp(min(usable / max(1, len(frames)) * 0.55, 54.0), 24.0, 54.0)
+    frame_gap = min(12.0, frame_size * 0.25)
+    frame_y = top + 36
+
+    elements.append(
+        Element(
+            id="paging:title",
+            kind="text",
+            x=x0,
+            y=top + 8,
+            text="Frames",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    elements.append(
+        Element(
+            id="paging:hits",
+            kind="text",
+            x=right - 150,
+            y=top + 8,
+            text=f"hits {scene.get('hits', 0)}",
+            state="found",
+            role="badge",
+            size=_font(height * 0.021),
+        )
+    )
+    elements.append(
+        Element(
+            id="paging:faults",
+            kind="text",
+            x=right - 54,
+            y=top + 8,
+            text=f"faults {scene.get('faults', 0)}",
+            state="unreachable" if int(scene.get("faults", 0)) > 0 else "idle",
+            role="badge",
+            size=_font(height * 0.021),
+        )
+    )
+    for index, frame in enumerate(frames):
+        fx = x0 + index * (frame_size + frame_gap)
+        page = frame.get("page")
+        elements.append(
+            Element(
+                id=f"paging:frame:{index}",
+                kind="box",
+                x=fx + frame_size / 2,
+                y=frame_y + frame_size / 2,
+                w=frame_size,
+                h=frame_size,
+                text="empty" if page is None else _format_value(page),
+                state=str(frame.get("state", "idle")),
+                mono=True,
+                size=_font(frame_size * 0.32),
+            )
+        )
+        elements.append(
+            Element(
+                id=f"paging:frame-label:{index}",
+                kind="text",
+                x=fx + frame_size / 2,
+                y=frame_y + frame_size + 14,
+                text=f"frame {index}",
+                role="index",
+                mono=True,
+                size=_font(height * 0.019),
+                opacity=0.7,
+            )
+        )
+
+    references = scene.get("references") or []
+    ref_y = frame_y + frame_size + 62
+    cell = _clamp(usable / max(1, len(references)) - 4, 14.0, 26.0)
+    gap = 4.0
+    total = len(references) * cell + max(0, len(references) - 1) * gap
+    strip_x = x0 + max(0, (usable - total) / 2)
+    elements.append(
+        Element(
+            id="paging:ref-title",
+            kind="text",
+            x=strip_x,
+            y=ref_y - 22,
+            text="Reference string",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    cursor = int(scene.get("cursor", 0))
+    for index, page in enumerate(references):
+        current = index == cursor - 1
+        elements.append(
+            Element(
+                id=f"paging:ref:{index}",
+                kind="box",
+                x=strip_x + index * (cell + gap) + cell / 2,
+                y=ref_y,
+                w=cell,
+                h=cell,
+                text=_format_value(page),
+                state="active" if current else ("visit" if index < cursor else "idle"),
+                mono=True,
+                size=_font(cell * 0.48),
+            )
+        )
+    last_page = scene.get("lastPage")
+    if last_page is not None:
+        evicted = scene.get("evicted")
+        text = f"last page {_format_value(last_page)}"
+        if evicted is not None:
+            text += f"  ·  evicted {_format_value(evicted)}"
+        elements.append(
+            Element(
+                id="paging:last-page",
+                kind="text",
+                x=x0,
+                y=ref_y + cell + 26,
+                text=text,
+                role="label",
+                mono=True,
+                size=_font(height * 0.02),
+                opacity=0.8,
+            )
+        )
+    return elements
+
+
+def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
+    left, top, right, bottom = (
+        width * 0.07,
+        height * 0.17,
+        width * 0.93,
+        height * 0.86,
+    )
+    elements: list[Element] = []
+    nodes = scene.get("nodes") or []
+    if not nodes:
+        elements.append(
+            Element(
+                id="btree:empty",
+                kind="text",
+                x=width / 2,
+                y=(top + bottom) / 2,
+                text="empty tree",
+                role="label",
+                size=_font(height * 0.035),
+                opacity=0.8,
+            )
+        )
+        return elements
+
+    by_id = {int(node.get("id", 0)): node for node in nodes}
+    root = int(scene.get("root", 0))
+    key_width = 32.0
+    node_height = 32.0
+    level_gap = 86.0
+    sibling_gap = 18.0
+
+    def node_width(node: Mapping[str, Any]) -> float:
+        return max(52.0, len(node.get("keys") or []) * key_width + 12)
+
+    width_memo: dict[int, float] = {}
+
+    def width_of(node_id: int) -> float:
+        if node_id in width_memo:
+            return width_memo[node_id]
+        node = by_id.get(node_id)
+        if node is None:
+            return 0.0
+        own = node_width(node)
+        children = node.get("children") or []
+        if not children:
+            width_memo[node_id] = own
+            return own
+        child_width = sum(
+            width_of(int(child)) + (0 if index == 0 else sibling_gap)
+            for index, child in enumerate(children)
+        )
+        total = max(own, child_width)
+        width_memo[node_id] = total
+        return total
+
+    placements: dict[int, tuple[float, float, float]] = {}
+
+    def place(node_id: int, start: float, depth: int) -> None:
+        node = by_id.get(node_id)
+        if node is None:
+            return
+        total = width_of(node_id)
+        own = node_width(node)
+        cx = start + total / 2
+        cy = top + 40 + depth * level_gap
+        placements[node_id] = (cx, cy, own)
+        children = node.get("children") or []
+        if not children:
+            return
+        children_width = sum(
+            width_of(int(child)) + (0 if index == 0 else sibling_gap)
+            for index, child in enumerate(children)
+        )
+        cursor = start + (total - children_width) / 2
+        for index, child in enumerate(children):
+            if index > 0:
+                cursor += sibling_gap
+            place(int(child), cursor, depth + 1)
+            cursor += width_of(int(child))
+
+    place(root, left + max(0, (right - left - width_of(root)) / 2), 0)
+
+    label_size = _font(height * 0.024)
+    elements.append(
+        Element(
+            id="btree:title",
+            kind="text",
+            x=left,
+            y=top + 8,
+            text="B+ tree index",
+            role="label",
+            mono=True,
+            size=label_size,
+            opacity=0.8,
+        )
+    )
+    target = scene.get("target")
+    if scene.get("foundKey") is not None:
+        elements.append(
+            Element(
+                id="btree:found",
+                kind="text",
+                x=right - 40,
+                y=top + 8,
+                text=f"found {_format_value(scene.get('foundKey'))}",
+                state="found",
+                role="badge",
+                size=_font(height * 0.021),
+            )
+        )
+    elif target is not None:
+        elements.append(
+            Element(
+                id="btree:target",
+                kind="text",
+                x=right,
+                y=top + 8,
+                text=f"target {_format_value(target)}",
+                role="label",
+                mono=True,
+                size=_font(height * 0.021),
+                opacity=0.75,
+            )
+        )
+    elif scene.get("lastInserted") is not None:
+        elements.append(
+            Element(
+                id="btree:inserted",
+                kind="text",
+                x=right,
+                y=top + 8,
+                text=f"inserted {_format_value(scene.get('lastInserted'))}",
+                role="label",
+                mono=True,
+                size=_font(height * 0.021),
+                opacity=0.75,
+            )
+        )
+
+    for edge in scene.get("edges") or []:
+        source = int(edge.get("from", -1))
+        target_id = int(edge.get("to", -1))
+        a = placements.get(source)
+        b = placements.get(target_id)
+        if a is None or b is None:
+            continue
+        elements.append(
+            Element(
+                id=f"btree:edge:{source}->{target_id}",
+                kind="line",
+                x=a[0],
+                y=a[1] + node_height / 2 + 2,
+                x2=b[0],
+                y2=b[1] - node_height / 2 - 4,
+                state=str(edge.get("state", "idle")),
+                role="edge",
+                arrow=True,
+            )
+        )
+
+    split = scene.get("lastSplit") or {}
+    for node in nodes:
+        node_id = int(node.get("id", 0))
+        placement = placements.get(node_id)
+        if placement is None:
+            continue
+        cx, cy, own = placement
+        keys = node.get("keys") or []
+        state = str(node.get("state", "idle"))
+        elements.append(
+            Element(
+                id=f"btree:node:{node_id}",
+                kind="box",
+                x=cx,
+                y=cy,
+                w=own,
+                h=node_height,
+                state=state,
+            )
+        )
+        active_key = scene.get("activeKey") if scene.get("activeNode") == node_id else None
+        for index, key in enumerate(keys):
+            key_state = (
+                "compare"
+                if active_key == index
+                else state
+            )
+            elements.append(
+                Element(
+                    id=f"btree:key:{node_id}:{index}",
+                    kind="box",
+                    x=cx - own / 2 + 6 + index * key_width + key_width / 2,
+                    y=cy,
+                    w=key_width,
+                    h=node_height - 2,
+                    text=_format_value(key),
+                    state=key_state,
+                    mono=True,
+                    size=_font(node_height * 0.40),
+                )
+            )
+        if node_id in {split.get("node"), split.get("sibling")}:
+            elements.append(
+                Element(
+                    id=f"btree:split:{node_id}",
+                    kind="text",
+                    x=cx,
+                    y=cy - node_height / 2 - 12,
+                    text="split" if node_id == split.get("node") else "new",
+                    state="active",
+                    role="badge",
+                    size=_font(height * 0.019),
+                )
+            )
+    return elements
+
+
 def scene_geometry(
     scene: Mapping[str, Any], width: int, height: int
 ) -> list[Element]:
@@ -582,4 +1146,10 @@ def scene_geometry(
         return _stack_queue(scene, width, height)
     if kind == "Graph":
         return _graph(scene, width, height)
+    if kind == "Scheduler":
+        return _scheduler(scene, width, height)
+    if kind == "Paging":
+        return _paging(scene, width, height)
+    if kind == "BTree":
+        return _btree(scene, width, height)
     return []

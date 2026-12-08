@@ -713,6 +713,41 @@ export function inputTextFor(packId: string, input: Input): string {
         input["start"] ?? "",
       )}`;
     }
+    case "os_scheduling": {
+      const processes = Array.isArray(input["processes"])
+        ? input["processes"].flatMap((entry) => {
+            if (entry === null || typeof entry !== "object") {
+              return [];
+            }
+            const record = entry as Record<string, unknown>;
+            return [
+              `${String(record["id"] ?? "")} ${String(
+                record["arrival"] ?? "",
+              )} ${String(record["burst"] ?? "")}`,
+            ];
+          })
+        : [];
+      return `${processes.join(", ")} | quantum ${String(
+        input["quantum"] ?? "",
+      )}`;
+    }
+    case "page_replacement": {
+      const references = Array.isArray(input["references"])
+        ? input["references"].join(", ")
+        : "";
+      return `frames ${String(input["frames"] ?? "")} | refs ${references}`;
+    }
+    case "btree": {
+      const keys = Array.isArray(input["keys"]) ? input["keys"].join(", ") : "";
+      const parts = [`keys ${keys}`];
+      if (input["target"] !== undefined) {
+        parts.push(`target ${String(input["target"])}`);
+      }
+      if (input["insert"] !== undefined) {
+        parts.push(`insert ${String(input["insert"])}`);
+      }
+      return parts.join(" | ");
+    }
     default:
       return JSON.stringify(input);
   }
@@ -794,6 +829,70 @@ export function parseInputText(
         };
         break;
       }
+      case "os_scheduling": {
+        const [processPart = "", metaPart = ""] = text.split("|");
+        const processes = processPart
+          .split(",")
+          .map((piece) => piece.trim())
+          .filter((piece) => piece.length > 0)
+          .map((piece) => {
+            const match = /^(\d+)\s+(\d+)\s+(\d+)$/.exec(piece);
+            if (match === null) {
+              throw new Error(
+                `'${piece}' is not a process (use id arrival burst)`,
+              );
+            }
+            return {
+              id: Number(match[1]),
+              arrival: Number(match[2]),
+              burst: Number(match[3]),
+            };
+          });
+        const quantumMatch = /quantum\s+(\d+)/i.exec(metaPart);
+        const quantum = quantumMatch === null ? 2 : Number(quantumMatch[1]);
+        candidate = { processes, quantum };
+        break;
+      }
+      case "page_replacement": {
+        const framesMatch = /frames\s+(\d+)/i.exec(text);
+        if (framesMatch === null) {
+          throw new Error("input needs frames <n>");
+        }
+        const refsMatch = /(?:refs|references)\s+([\d,\s]+)/i.exec(text);
+        const references = (refsMatch?.[1] ?? "")
+          .split(",")
+          .map((piece) => piece.trim())
+          .filter((piece) => piece.length > 0)
+          .map((piece) => Number(piece));
+        candidate = {
+          frames: Number(framesMatch[1]),
+          references,
+        };
+        break;
+      }
+      case "btree": {
+        const keysMatch = /keys\s+([\d,\s]+)/i.exec(text);
+        if (keysMatch === null) {
+          throw new Error("input needs keys <values>");
+        }
+        const keys = (keysMatch[1] ?? "")
+          .split(",")
+          .map((piece) => piece.trim())
+          .filter((piece) => piece.length > 0)
+          .map((piece) => Number(piece));
+        const targetMatch = /target\s+(-?\d+)/i.exec(text);
+        const insertMatch = /insert\s+(-?\d+)/i.exec(text);
+        candidate = {
+          keys,
+          ...(targetMatch === null
+            ? {}
+            : { target: Number(targetMatch[1]) }),
+          ...(insertMatch === null
+            ? {}
+            : { insert: Number(insertMatch[1]) }),
+        };
+        break;
+      }
       default: {
         const parsed: unknown = JSON.parse(text);
         if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -832,6 +931,26 @@ export function exampleInput(pack: Pack, program: ProgramEntry): Input {
           ["C", "D"],
         ],
         start: "A",
+      };
+    case "os_scheduling":
+      return {
+        processes: [
+          { id: 1, arrival: 0, burst: 4 },
+          { id: 2, arrival: 1, burst: 3 },
+          { id: 3, arrival: 2, burst: 1 },
+        ],
+        quantum: 2,
+      };
+    case "page_replacement":
+      return {
+        frames: 3,
+        references: [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5],
+      };
+    case "btree":
+      return {
+        keys: [10, 20, 30, 40, 50, 60, 70],
+        target: 30,
+        insert: 25,
       };
     default:
       return pack.generateInput(7);

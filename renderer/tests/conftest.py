@@ -48,6 +48,76 @@ def scene_for(template: str) -> dict:
                 {"from": "a", "to": "c", "state": "idle"},
             ],
         }
+    if template == "Scheduler":
+        return {
+            "kind": "Scheduler",
+            "time": 4,
+            "quantum": 2,
+            "processes": [
+                {
+                    "id": 1,
+                    "arrival": 0,
+                    "burst": 4,
+                    "remaining": 2,
+                    "phase": "ready",
+                    "state": "idle",
+                },
+                {
+                    "id": 2,
+                    "arrival": 1,
+                    "burst": 3,
+                    "remaining": 1,
+                    "phase": "running",
+                    "state": "active",
+                },
+            ],
+            "ready": [1],
+            "current": 2,
+            "gantt": [
+                {"id": "g0", "pid": 1, "start": 0, "end": 2, "state": "sorted"},
+                {"id": "g1", "pid": 2, "start": 2, "end": 3, "state": "active"},
+            ],
+            "completed": [],
+            "makespan": 3,
+        }
+    if template == "Paging":
+        return {
+            "kind": "Paging",
+            "frames": [
+                {"index": 0, "page": 1, "state": "idle"},
+                {"index": 1, "page": 2, "state": "active"},
+                {"index": 2, "page": None, "state": "idle"},
+            ],
+            "references": [1, 2, 3],
+            "cursor": 2,
+            "hits": 1,
+            "faults": 1,
+            "lastPage": 2,
+            "evicted": None,
+            "lastFrame": None,
+        }
+    if template == "BTree":
+        return {
+            "kind": "BTree",
+            "root": 2,
+            "nodes": [
+                {"id": 0, "keys": [10, 20], "children": [], "leaf": True, "state": "visit", "activeKey": 1},
+                {"id": 1, "keys": [30], "children": [], "leaf": True, "state": "idle", "activeKey": None},
+                {"id": 2, "keys": [30], "children": [0, 1], "leaf": False, "state": "active", "activeKey": None},
+            ],
+            "edges": [
+                {"from": 2, "to": 0, "state": "visit"},
+                {"from": 2, "to": 1, "state": "idle"},
+            ],
+            "activeNode": 2,
+            "activeKey": None,
+            "activeChild": 0,
+            "foundKey": None,
+            "target": 20,
+            "lastInserted": None,
+            "lastSplit": None,
+            "visited": [2, 0],
+        }
     return {
         "kind": "ArrayRow",
         "items": [
@@ -65,6 +135,9 @@ CHANGED = {
     "LinkedList": "node:b",
     "StackQueue": "item:s1",
     "Graph": "node:b",
+    "Scheduler": "process:2",
+    "Paging": "frame:1",
+    "BTree": "node:0",
 }
 
 EVENT = {
@@ -72,6 +145,9 @@ EVENT = {
     "LinkedList": "set_next",
     "StackQueue": "push",
     "Graph": "visit",
+    "Scheduler": "write",
+    "Paging": "read",
+    "BTree": "compare",
 }
 
 RECIPE = {
@@ -79,6 +155,9 @@ RECIPE = {
     "LinkedList": "reassign",
     "StackQueue": "shift",
     "Graph": "pulse",
+    "Scheduler": "pulse",
+    "Paging": "lift",
+    "BTree": "lift",
 }
 
 

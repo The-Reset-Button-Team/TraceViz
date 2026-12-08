@@ -25,3 +25,6 @@ export { arraysPack } from "./arrays";
 export { linkedListPack } from "./linked_list";
 export { stackQueuePack } from "./stack_queue";
 export { graphPack } from "./graph";
+export { osSchedulingPack } from "./os_scheduling";
+export { pageReplacementPack } from "./page_replacement";
+export { btreePack } from "./btree";

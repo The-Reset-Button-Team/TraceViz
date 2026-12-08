@@ -26,7 +26,8 @@ export type BuiltinResult = {
 export type BuiltinSpec = {
   name: string;
   arity: number;
-  eventType: EventType;
+  /** null = a pure query: it returns a value and emits no event. */
+  eventType: EventType | null;
   compute: (state: State, args: readonly unknown[]) => BuiltinResult;
 };
 
@@ -45,7 +46,14 @@ export type ProgramEntry = {
   rangeParams?: readonly [string, string];
 };
 
-export type PackTemplate = "ArrayRow" | "LinkedList" | "StackQueue" | "Graph";
+export type PackTemplate =
+  | "ArrayRow"
+  | "LinkedList"
+  | "StackQueue"
+  | "Graph"
+  | "Scheduler"
+  | "Paging"
+  | "BTree";
 
 export type Pack = {
   id: string;

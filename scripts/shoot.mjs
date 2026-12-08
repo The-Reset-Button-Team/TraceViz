@@ -12,6 +12,10 @@ const TOPICS = [
   { query: "reverse a linked list", slug: "linked-list" },
   { query: "stack", slug: "stack-queue" },
   { query: "graph bfs", slug: "graph" },
+  { query: "os round robin", slug: "os-scheduling" },
+  { query: "page lru", slug: "page-replacement" },
+  { query: "btree search", slug: "btree-search" },
+  { query: "btree insert", slug: "btree-insert" },
 ];
 
 async function waitForServer(timeoutMs = 30_000) {
@@ -111,8 +115,11 @@ try {
 
       await capture(context, `welcome-none-${scheme}`, async (page) => {
         await page.goto(BASE, { waitUntil: "domcontentloaded" });
-        await page.locator(".welcome-input").fill("quantum computing");
+        await page.locator(".welcome-input").fill("protein folding");
         await page.keyboard.press("Enter");
+        await page.locator('.status-line[data-tone="none"]').waitFor({
+          timeout: 5_000,
+        });
         await page.waitForTimeout(500);
       });
 

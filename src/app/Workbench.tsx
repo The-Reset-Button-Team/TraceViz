@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Tabs from "@radix-ui/react-tabs";
 import {
   Code2,
   GitBranch,
   HelpCircle,
+  Info,
   Moon,
   PanelRight,
   Play,
+  Presentation,
   RotateCcw,
   Sun,
   X,
@@ -33,14 +34,11 @@ import { StudyBar } from "./StudyBar";
 import { StudyPanel } from "./StudyPanel";
 import { Timeline } from "./Timeline";
 import { CodeEditor } from "./CodeEditor";
+import { WhyDialog } from "./WhyDialog";
 import { ForkPopover } from "./ForkPopover";
 import type { ForkRunOutcome } from "./ForkPopover";
 import { Button, IconButton, TrustBadge } from "./ui";
-import {
-  useCompactLayout,
-  useNarrowStage,
-  usePrefersReducedMotion,
-} from "./hooks";
+import { useCompactLayout, usePrefersReducedMotion } from "./hooks";
 import {
   studyModeFromEnv,
   studySaltFromEnv,
@@ -122,6 +120,11 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const [inputError, setInputError] = useState<string | null>(null);
   const [showInspector, setShowInspector] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [present, setPresent] = useState(false);
+  const [stageView, setStageView] = useState<"diagram" | "cinema" | "split">(
+    "diagram",
+  );
   const [editorSheet, setEditorSheet] = useState(false);
   const [inspectorSheet, setInspectorSheet] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(() => {
@@ -141,7 +144,6 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const [announcement, setAnnouncement] = useState("");
   const [speed, setSpeed] = useState<CinemaSpeed>(1);
   const compact = useCompactLayout();
-  const narrowStage = useNarrowStage();
   const reducedMotion = usePrefersReducedMotion();
   const cinema = useMemo(() => cinemaConfig(), []);
   const cinemaEnabled = cinema.enabled;
@@ -220,6 +222,8 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       if (event.key === "Escape") {
         setForkOpen(false);
         setHelpOpen(false);
+        setWhyOpen(false);
+        setPresent(false);
         setEditorSheet(false);
         setInspectorSheet(false);
         return;
@@ -577,11 +581,12 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       onSeek={seekFromClock}
       onPlaybackEnd={() => setPlaying(false)}
       onAnnounce={setAnnouncement}
+      onPresent={() => setPresent(true)}
     />
   ) : null;
 
   return (
-    <main className="workbench">
+    <main className="workbench" data-present={present ? "true" : "false"}>
       <h1 className="sr-only">
         TraceViz Workbench: {session.program.title}
       </h1>
@@ -642,11 +647,11 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           >
             <RotateCcw size={16} strokeWidth={1.5} aria-hidden />
           </IconButton>
+          <Button variant="primary" onClick={runCode}>
+            <Play size={14} strokeWidth={1.5} aria-hidden />
+            Run
+          </Button>
         </div>
-        <Button variant="primary" onClick={runCode}>
-          <Play size={14} strokeWidth={1.5} aria-hidden />
-          Run
-        </Button>
         <TrustBadge
           label={session.label}
           zeroEvidence={
@@ -657,6 +662,20 @@ export function Workbench(props: WorkbenchProps): ReactElement {
         />
 
         <span className="topbar-spacer" />
+
+        <IconButton
+          label="Why this is different"
+          onClick={() => setWhyOpen(true)}
+        >
+          <Info size={16} strokeWidth={1.5} aria-hidden />
+        </IconButton>
+        <IconButton
+          label={present ? "Exit presentation mode" : "Present the stage"}
+          onClick={() => setPresent((current) => !current)}
+          pressed={present}
+        >
+          <Presentation size={16} strokeWidth={1.5} aria-hidden />
+        </IconButton>
 
         {compact ? (
           <>
@@ -741,13 +760,18 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           </div>
         </aside>
 
-        <section className="stage-pane" aria-label="Two-lane stage">
+        <section
+          className="stage-pane"
+          aria-label="Two-lane stage"
+          data-template={session.pack.template}
+        >
           {guideDismissed ? null : (
             <GuideBar
               progress={progress}
               onPlay={togglePlay}
               onFork={openForkAtCursor}
               onEdit={focusEditor}
+              onPresent={() => setPresent(true)}
               onDismiss={dismissGuide}
             />
           )}
@@ -755,43 +779,38 @@ export function Workbench(props: WorkbenchProps): ReactElement {
           <div className="stage-scroll">
             {!cinemaEnabled ? (
               diagramBlock
-            ) : narrowStage ? (
-              <Tabs.Root className="stage-tabs" defaultValue="diagram">
-                <Tabs.List className="stage-tab-list" aria-label="Stage view">
-                  <Tabs.Trigger
-                    className="stage-tab-trigger"
-                    value="diagram"
-                    data-testid="stage-tab-diagram"
-                  >
-                    Diagram
-                  </Tabs.Trigger>
-                  <Tabs.Trigger
-                    className="stage-tab-trigger"
-                    value="cinema"
-                    data-testid="stage-tab-cinema"
-                  >
-                    Cinema
-                  </Tabs.Trigger>
-                </Tabs.List>
-                <Tabs.Content
-                  className="stage-tab-content"
-                  value="diagram"
-                  forceMount
-                >
-                  {diagramBlock}
-                </Tabs.Content>
-                <Tabs.Content
-                  className="stage-tab-content"
-                  value="cinema"
-                  forceMount
-                >
-                  {cinemaPane}
-                </Tabs.Content>
-              </Tabs.Root>
             ) : (
-              <div className="stage-split">
-                <div className="stage-canvas">{diagramBlock}</div>
-                {cinemaPane}
+              <div className="stage-view" data-view={stageView}>
+                <div
+                  className="stage-view-tabs"
+                  role="tablist"
+                  aria-label="Stage view"
+                >
+                  {(
+                    [
+                      ["diagram", "Diagram"],
+                      ["cinema", "Cinema"],
+                      ["split", "Split"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={stageView === value}
+                      className="stage-view-tab"
+                      data-active={stageView === value ? "true" : "false"}
+                      data-testid={`stage-view-${value}`}
+                      onClick={() => setStageView(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="stage-stage">
+                  <div className="stage-canvas">{diagramBlock}</div>
+                  {cinemaPane}
+                </div>
               </div>
             )}
           </div>
@@ -821,6 +840,10 @@ export function Workbench(props: WorkbenchProps): ReactElement {
               session={session}
               seq={forkSeq}
               onFork={handleFork}
+              onEditCode={() => {
+                setForkOpen(false);
+                focusEditor();
+              }}
             />
           </Timeline>
         </section>
@@ -841,6 +864,7 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       </div>
 
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <WhyDialog open={whyOpen} onOpenChange={setWhyOpen} />
 
       {studyMode ? (
         <Dialog.Root open={studyOpen} onOpenChange={setStudyOpen}>

@@ -2,11 +2,32 @@
 
 **An interactive algorithm-practice lab that uses deterministic, replay-verified execution traces as the source of truth and LLMs only to paraphrase already-proven facts.**
 
-> **Status (M1–M7 implemented).** The live system is the TypeScript monorepo in `packages/*` and
-> `apps/*`: nine algorithms, Watch / Predict / Simulate / Bug-Hunt, a Fastify + Postgres API with
-> auth and class reports, a guardrailed Socratic tutor, study mode, dark mode, and Docker/CI. The
-> Python/Manim sections below describe the original prototype, archived under `archive/python-vta/`.
-> See [`CLAUDE.md`](CLAUDE.md) and [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md).
+> **Current build (branch `feat/fork-and-break`).** The live product is the root Vite/React app in
+> `src/` (port 5174): a forkable, oracle-checked trace workbench with seven Topic Packs — arrays,
+> linked lists, stack/queue, graphs, OS scheduling, page replacement and B+ tree — plus an optional
+> Cinema presenter (Pillow by default, Manim via `npm run cinema:manim`). The UI is the Calm Glass
+> workbench; the SVG stage is authoritative. The older M1–M7 monorepo in `packages/*` and `apps/*`
+> remains as the legacy practice lab. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+> [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/CINEMA.md`](docs/CINEMA.md) and
+> [`docs/research/novelty-and-gaps.md`](docs/research/novelty-and-gaps.md). The Python/Manim
+> sections below describe the original prototype, archived under `archive/python-vta/`.
+
+### Current architecture (root app)
+
+```
+TraceScript + input
+  -> src/lang       events (deterministic interpreter)
+  -> src/vta        validate + replay + independent oracle
+  -> src/fork       run tree, checkpoints, data/decision/code forks
+  -> src/render     stateAt -> SceneView -> SVG primitives + recipes
+  -> src/cinema     CinemaScript -> cached segments -> Pillow / Manim -> video
+  -> src/app        Workbench + Calm Glass chrome + present mode
+```
+
+Adding an algorithm on an existing structure is a program + notes. Adding a subject is a Topic Pack
+(`src/packs/<id>/`: structure, builtins, reducers, one independent oracle, programs) plus, when the
+structure is new, one scene template. The renderer never computes algorithm state; oracles never
+import `src/lang`; the video never decides correctness. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 

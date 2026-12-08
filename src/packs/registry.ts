@@ -10,12 +10,18 @@ import { arraysPack } from "./arrays";
 import { linkedListPack } from "./linked_list";
 import { stackQueuePack } from "./stack_queue";
 import { graphPack } from "./graph";
+import { osSchedulingPack } from "./os_scheduling";
+import { pageReplacementPack } from "./page_replacement";
+import { btreePack } from "./btree";
 
 export const PACKS: readonly Pack[] = [
   arraysPack,
   linkedListPack,
   stackQueuePack,
   graphPack,
+  osSchedulingPack,
+  pageReplacementPack,
+  btreePack,
 ];
 
 export const PACKS_BY_ID: Readonly<Record<string, Pack>> = Object.freeze(
@@ -49,49 +55,6 @@ export const SOON_PACKS: readonly PackSummary[] = [
       "inorder",
       "preorder",
       "postorder",
-    ],
-  },
-  {
-    id: "os_scheduling",
-    title: "OS Scheduling",
-    status: "soon",
-    tags: [
-      "operating systems",
-      "os",
-      "scheduling",
-      "cpu scheduling",
-      "round robin",
-      "first come first served",
-      "shortest job first",
-    ],
-  },
-  {
-    id: "page_replacement",
-    title: "Page Replacement",
-    status: "soon",
-    tags: [
-      "operating systems",
-      "os",
-      "memory",
-      "paging",
-      "page replacement",
-      "lru",
-      "fifo",
-      "optimal",
-    ],
-  },
-  {
-    id: "btree",
-    title: "B-tree",
-    status: "soon",
-    tags: [
-      "b-tree",
-      "btree",
-      "database",
-      "databases",
-      "index",
-      "indexes",
-      "search tree",
     ],
   },
 ];
@@ -142,6 +105,43 @@ const READY_PACK_TAGS: Readonly<Record<string, readonly string[]>> = {
     "shortest path",
     "nodes",
     "edges",
+  ],
+  os_scheduling: [
+    "operating systems",
+    "os",
+    "scheduling",
+    "cpu scheduling",
+    "gantt",
+    "round robin",
+    "fcfs",
+    "first come first served",
+    "sjf",
+    "shortest job first",
+    "quantum",
+  ],
+  page_replacement: [
+    "operating systems",
+    "os",
+    "memory",
+    "paging",
+    "page replacement",
+    "frames",
+    "fifo",
+    "lru",
+    "optimal",
+    "belady",
+  ],
+  btree: [
+    "database",
+    "databases",
+    "dbms",
+    "b-tree",
+    "btree",
+    "b+ tree",
+    "index",
+    "indexes",
+    "search tree",
+    "insert",
   ],
 };
 

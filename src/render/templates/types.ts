@@ -6,7 +6,14 @@ import type { PrimitiveState } from "../primitives/types";
  * computed here — only presentation fields are read.
  */
 
-export type TemplateKind = "ArrayRow" | "LinkedList" | "StackQueue" | "Graph";
+export type TemplateKind =
+  | "ArrayRow"
+  | "LinkedList"
+  | "StackQueue"
+  | "Graph"
+  | "Scheduler"
+  | "Paging"
+  | "BTree";
 
 export type CellValue = number | string | null;
 
@@ -74,8 +81,96 @@ export type GraphScene = {
   edges: readonly GraphEdgeView[];
 };
 
+export type SchedulerPhase = "new" | "ready" | "running" | "done";
+
+export type SchedulerProcessView = {
+  id: number;
+  arrival: number;
+  burst: number;
+  remaining: number;
+  phase: SchedulerPhase;
+  state: PrimitiveState;
+};
+
+export type GanttBarView = {
+  id: string;
+  pid: number;
+  start: number;
+  end: number;
+  state: PrimitiveState;
+};
+
+export type SchedulerScene = {
+  kind: "Scheduler";
+  time: number;
+  quantum: number;
+  processes: readonly SchedulerProcessView[];
+  ready: readonly number[];
+  current: number | null;
+  gantt: readonly GanttBarView[];
+  completed: readonly number[];
+  makespan: number;
+};
+
+export type PagingFrameView = {
+  index: number;
+  page: number | null;
+  state: PrimitiveState;
+};
+
+export type PagingScene = {
+  kind: "Paging";
+  frames: readonly PagingFrameView[];
+  references: readonly number[];
+  cursor: number;
+  hits: number;
+  faults: number;
+  lastPage: number | null;
+  evicted: number | null;
+  lastFrame: number | null;
+};
+
+export type BTreeNodeView = {
+  id: number;
+  keys: readonly number[];
+  children: readonly number[];
+  leaf: boolean;
+  state: PrimitiveState;
+  activeKey: number | null;
+};
+
+export type BTreeEdgeView = {
+  from: number;
+  to: number;
+  state: PrimitiveState;
+};
+
+export type BTreeSplitView = {
+  node: number;
+  sibling: number;
+  promoted: number;
+};
+
+export type BTreeScene = {
+  kind: "BTree";
+  root: number;
+  nodes: readonly BTreeNodeView[];
+  edges: readonly BTreeEdgeView[];
+  activeNode: number | null;
+  activeKey: number | null;
+  activeChild: number | null;
+  foundKey: number | null;
+  target: number | null;
+  lastInserted: number | null;
+  lastSplit: BTreeSplitView | null;
+  visited: readonly number[];
+};
+
 export type SceneView =
   | ArrayScene
   | LinkedListScene
   | StackQueueScene
-  | GraphScene;
+  | GraphScene
+  | SchedulerScene
+  | PagingScene
+  | BTreeScene;

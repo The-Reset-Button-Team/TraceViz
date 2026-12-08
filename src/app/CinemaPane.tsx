@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, Presentation, RefreshCw } from "lucide-react";
 import {
   CINEMA_DRIFT_RESYNC_MS,
   cinemaConfig,
@@ -27,7 +27,6 @@ import type {
   CinemaTheme,
 } from "../cinema";
 import {
-  buildSegmentVtt,
   cinemaStatusText,
   exportDownloadUrl,
   exportFilename,
@@ -84,6 +83,7 @@ export type CinemaPaneProps = {
   readonly onSeek: (seq: number) => void;
   readonly onPlaybackEnd: () => void;
   readonly onAnnounce?: ((message: string) => void) | undefined;
+  readonly onPresent?: (() => void) | undefined;
   readonly renderUrl?: string | undefined;
 };
 
@@ -114,28 +114,6 @@ type FrameCallbackVideo = {
 /** The frame callback lets a newly active slot show only once it has pixels. */
 function frameVideo(video: HTMLVideoElement): FrameCallbackVideo {
   return video as unknown as FrameCallbackVideo;
-}
-
-/** Blob URL for a WebVTT sidecar; `undefined` when the runtime cannot blobs. */
-function useVttUrl(text: string): string | undefined {
-  const [url, setUrl] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    if (
-      text.length === 0 ||
-      typeof Blob === "undefined" ||
-      typeof URL === "undefined" ||
-      typeof URL.createObjectURL !== "function"
-    ) {
-      setUrl(undefined);
-      return;
-    }
-    const objectUrl = URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
-    setUrl(objectUrl);
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [text]);
-  return url;
 }
 
 export function CinemaPane(props: CinemaPaneProps): ReactElement {
@@ -553,6 +531,16 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
         >
           {statusText}
         </span>
+        {props.onPresent === undefined ? null : (
+          <Button
+            variant="quiet"
+            onClick={props.onPresent}
+            ariaLabel="Present the stage and Cinema"
+          >
+            <Presentation size={14} strokeWidth={1.5} aria-hidden />
+            Present
+          </Button>
+        )}
         {health.state === "offline" ? (
           <Button
             variant="quiet"
@@ -583,7 +571,22 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
         </div>
       )}
 
-      {plans === null ? null : (
+      {plans === null ? null : health.state === "offline" ? (
+        <div className="cinema-offline-card" role="status">
+          <span>
+            Cinema is offline. The SVG stage above is authoritative and remains
+            fully interactive.
+          </span>
+          <Button
+            variant="quiet"
+            onClick={() => setHealthAttempt((attempt) => attempt + 1)}
+            ariaLabel="Retry the Cinema service"
+          >
+            <RefreshCw size={14} strokeWidth={1.5} aria-hidden />
+            Retry
+          </Button>
+        </div>
+      ) : (
         <>
           <div className="cinema-rails">
             <CinemaRail
@@ -875,10 +878,6 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
     startToken,
   ]);
 
-  const captionUrl = useVttUrl(
-    active === null ? "" : buildSegmentVtt(active.segment),
-  );
-
   let overlay: string | null = null;
   if (service === "offline") {
     overlay = "Cinema unavailable; SVG only";
@@ -966,16 +965,7 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
               preload="auto"
               onLoadedData={() => markPresented(slot)}
               onCanPlay={() => markPresented(slot)}
-            >
-              {isActive && captionUrl !== undefined ? (
-                <track
-                  kind="captions"
-                  src={captionUrl}
-                  default
-                  label={`${laneLabel} narration`}
-                />
-              ) : null}
-            </video>
+            />
           );
         })}
         {overlay === null ? null : (

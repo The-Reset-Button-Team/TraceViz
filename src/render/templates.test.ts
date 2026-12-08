@@ -2,11 +2,19 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { layoutFor, clearLayoutCache } from "./templates/layout";
-import { sceneFromState } from "./templates/scene";
+import {
+  btreeSceneFromState,
+  pagingSceneFromState,
+  sceneFromState,
+  schedulerSceneFromState,
+} from "./templates/scene";
 import { ArrayRow } from "./templates/ArrayRow";
 import { LinkedList } from "./templates/LinkedList";
 import { StackQueue } from "./templates/StackQueue";
 import { Graph } from "./templates/Graph";
+import { Scheduler } from "./templates/Scheduler";
+import { Paging } from "./templates/Paging";
+import { BTree } from "./templates/BTree";
 import { BufferRow } from "./templates/BufferRow";
 import { RangeBracket } from "./templates/RangeBracket";
 import { CallStackStrip } from "./templates/CallStackStrip";
@@ -335,5 +343,87 @@ describe("recursion visuals", () => {
     expect(html).toContain('data-entity-id="buffer:0"');
     expect(html).toContain('data-entity-id="buffer:3"');
     expect(html).toContain("merge buffer");
+  });
+});
+
+describe("systems templates", () => {
+  it("renders the scheduler from replayed state", () => {
+    const state = {
+      time: 4,
+      quantum: 2,
+      processes: [
+        { id: 1, arrival: 0, burst: 4, remaining: 2, state: "ready" },
+        { id: 2, arrival: 1, burst: 3, remaining: 1, state: "running" },
+      ],
+      ready: [1],
+      current: 2,
+      gantt: [
+        { pid: 1, start: 0, end: 2 },
+        { pid: 2, start: 2, end: 3 },
+      ],
+      completed: [],
+    };
+    const scene = schedulerSceneFromState(state);
+    const html = renderToStaticMarkup(
+      createElement(Scheduler, {
+        scene,
+        layout: layoutFor("Scheduler", 2),
+      }),
+    );
+    expect(html).toContain('data-template="Scheduler"');
+    expect(html).toContain("CPU timeline");
+    expect(html).toContain("P1");
+  });
+
+  it("renders paging frames and the reference strip", () => {
+    const state = {
+      frames: [1, 2, null],
+      references: [1, 2, 3],
+      cursor: 2,
+      hits: 1,
+      faults: 1,
+      lastPage: 2,
+      evicted: null,
+      history: [{ page: 2, hit: true, frame: 1, evicted: null }],
+    };
+    const scene = pagingSceneFromState(state);
+    const html = renderToStaticMarkup(
+      createElement(Paging, {
+        scene,
+        layout: layoutFor("Paging", 3),
+      }),
+    );
+    expect(html).toContain('data-template="Paging"');
+    expect(html).toContain("Reference string");
+    expect(html).toContain("frame 0");
+  });
+
+  it("renders B+ tree nodes and child edges", () => {
+    const state = {
+      root: 2,
+      nodes: [
+        { id: 0, keys: [10, 20], children: [], leaf: true },
+        { id: 1, keys: [30], children: [], leaf: true },
+        { id: 2, keys: [30], children: [0, 1], leaf: false },
+      ],
+      visited: [2, 0],
+      activeNode: 0,
+      activeKey: 1,
+      activeChild: null,
+      foundKey: null,
+      target: 20,
+      lastInserted: null,
+      lastSplit: null,
+    };
+    const scene = btreeSceneFromState(state);
+    const html = renderToStaticMarkup(
+      createElement(BTree, {
+        scene,
+        layout: layoutFor("BTree", 3),
+      }),
+    );
+    expect(html).toContain('data-template="BTree"');
+    expect(html).toContain("B+ tree index");
+    expect(html).toContain("btree:node:0");
   });
 });

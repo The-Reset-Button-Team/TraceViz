@@ -5,13 +5,23 @@ import type {
   ArrayItemView,
   ArrayPointerView,
   ArrayScene,
+  BTreeEdgeView,
+  BTreeNodeView,
+  BTreeScene,
+  BTreeSplitView,
   CellValue,
+  GanttBarView,
   GraphEdgeView,
   GraphNodeView,
   GraphScene,
   LinkedListNodeView,
   LinkedListScene,
+  PagingFrameView,
+  PagingScene,
   SceneView,
+  SchedulerPhase,
+  SchedulerProcessView,
+  SchedulerScene,
   StackQueueItemView,
   StackQueueScene,
   TemplateKind,
@@ -371,6 +381,205 @@ export function graphSceneFromState(state: State): GraphScene {
   return { kind: "Graph", nodes, edges: graphEdges(state["edges"]) };
 }
 
+export function schedulerSceneFromState(state: State): SchedulerScene {
+  const processesRaw = Array.isArray(state["processes"]) ? state["processes"] : [];
+  const completed = numberArray(state["completed"]);
+  const current = readNumber(state["current"]) ?? null;
+  const processes: SchedulerProcessView[] = [];
+  processesRaw.forEach((entry, index) => {
+    if (!isRecord(entry)) {
+      return;
+    }
+    const id = readNumber(entry["id"]) ?? index;
+    const phaseRaw = readString(entry["state"]);
+    const phase: SchedulerPhase =
+      phaseRaw === "new" ||
+      phaseRaw === "ready" ||
+      phaseRaw === "running" ||
+      phaseRaw === "done"
+        ? phaseRaw
+        : "ready";
+    processes.push({
+      id,
+      arrival: readNumber(entry["arrival"]) ?? 0,
+      burst: readNumber(entry["burst"]) ?? 0,
+      remaining: readNumber(entry["remaining"]) ?? 0,
+      phase,
+      state:
+        phase === "running"
+          ? "active"
+          : phase === "done"
+            ? "sorted"
+            : phase === "new"
+              ? "dimmed"
+              : "idle",
+    });
+  });
+
+  const ganttRaw = Array.isArray(state["gantt"]) ? state["gantt"] : [];
+  const gantt: GanttBarView[] = [];
+  ganttRaw.forEach((entry, index) => {
+    if (!isRecord(entry)) {
+      return;
+    }
+    const pid = readNumber(entry["pid"]);
+    const start = readNumber(entry["start"]);
+    const end = readNumber(entry["end"]);
+    if (pid === undefined || start === undefined || end === undefined) {
+      return;
+    }
+    gantt.push({
+      id: `gantt:${index}:${pid}`,
+      pid,
+      start,
+      end,
+      state:
+        current === pid
+          ? "active"
+          : completed.includes(pid)
+            ? "sorted"
+            : "idle",
+    });
+  });
+
+  return {
+    kind: "Scheduler",
+    time: readNumber(state["time"]) ?? 0,
+    quantum: readNumber(state["quantum"]) ?? 0,
+    processes,
+    ready: numberArray(state["ready"]),
+    current,
+    gantt,
+    completed,
+    makespan: Math.max(
+      readNumber(state["time"]) ?? 0,
+      ...gantt.map((bar) => bar.end),
+      0,
+    ),
+  };
+}
+
+export function pagingSceneFromState(state: State): PagingScene {
+  const framesRaw = Array.isArray(state["frames"]) ? state["frames"] : [];
+  const lastPage = readNumber(state["lastPage"]) ?? null;
+  const history = Array.isArray(state["history"]) ? state["history"] : [];
+  const lastEntry = history[history.length - 1];
+  const lastFrame =
+    isRecord(lastEntry) && lastEntry["hit"] !== true
+      ? (readNumber(lastEntry["frame"]) ?? null)
+      : null;
+  const frames: PagingFrameView[] = framesRaw.map((entry, index) => {
+    const page = entry === null ? null : readNumber(entry);
+    return {
+      index,
+      page: page ?? null,
+      state:
+        page !== null && page === lastPage
+          ? "active"
+          : index === lastFrame
+            ? "swap"
+            : "idle",
+    };
+  });
+  return {
+    kind: "Paging",
+    frames,
+    references: numberArray(state["references"]),
+    cursor: readNumber(state["cursor"]) ?? 0,
+    hits: readNumber(state["hits"]) ?? 0,
+    faults: readNumber(state["faults"]) ?? 0,
+    lastPage,
+    evicted: readNumber(state["evicted"]) ?? null,
+    lastFrame,
+  };
+}
+
+function splitOf(value: unknown): BTreeSplitView | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const node = readNumber(value["node"]);
+  const sibling = readNumber(value["sibling"]);
+  const promoted = readNumber(value["promoted"]);
+  if (node === undefined || sibling === undefined || promoted === undefined) {
+    return null;
+  }
+  return { node, sibling, promoted };
+}
+
+export function btreeSceneFromState(state: State): BTreeScene {
+  const raw = Array.isArray(state["nodes"]) ? state["nodes"] : [];
+  const visited = numberArray(state["visited"]);
+  const activeNode = readNumber(state["activeNode"]) ?? null;
+  const activeKeyRaw = readNumber(state["activeKey"]);
+  const activeKey = activeKeyRaw === undefined ? null : activeKeyRaw;
+  const activeChild = readNumber(state["activeChild"]) ?? null;
+  const foundKey = readNumber(state["foundKey"]) ?? null;
+  const lastInserted = readNumber(state["lastInserted"]) ?? null;
+  const lastSplit = splitOf(state["lastSplit"]);
+
+  const nodes: BTreeNodeView[] = [];
+  raw.forEach((entry, index) => {
+    if (!isRecord(entry)) {
+      return;
+    }
+    const id = readNumber(entry["id"]) ?? index;
+    const keys = numberArray(entry["keys"]);
+    const children = numberArray(entry["children"]);
+    const stateOfNode: PrimitiveState =
+      id === activeNode
+        ? "active"
+        : lastSplit !== null && id === lastSplit.sibling
+          ? "swap"
+          : lastSplit !== null && id === lastSplit.node
+            ? "swap"
+            : foundKey !== null && keys.includes(foundKey)
+              ? "found"
+              : visited.includes(id)
+                ? "visit"
+                : "idle";
+    nodes.push({
+      id,
+      keys,
+      children,
+      leaf: entry["leaf"] === true,
+      state: stateOfNode,
+      activeKey: id === activeNode ? activeKey : null,
+    });
+  });
+
+  const edges: BTreeEdgeView[] = [];
+  for (const node of nodes) {
+    for (const child of node.children) {
+      edges.push({
+        from: node.id,
+        to: child,
+        state:
+          node.id === activeNode && child === activeChild
+            ? "active"
+            : visited.includes(node.id) && visited.includes(child)
+              ? "visit"
+              : "idle",
+      });
+    }
+  }
+
+  return {
+    kind: "BTree",
+    root: readNumber(state["root"]) ?? 0,
+    nodes,
+    edges,
+    activeNode,
+    activeKey,
+    activeChild,
+    foundKey,
+    target: readNumber(state["target"]) ?? null,
+    lastInserted,
+    lastSplit,
+    visited,
+  };
+}
+
 export function sceneFromState(
   template: TemplateKind,
   state: State,
@@ -385,6 +594,12 @@ export function sceneFromState(
       return stackQueueSceneFromState(state);
     case "Graph":
       return graphSceneFromState(state);
+    case "Scheduler":
+      return schedulerSceneFromState(state);
+    case "Paging":
+      return pagingSceneFromState(state);
+    case "BTree":
+      return btreeSceneFromState(state);
   }
 }
 
@@ -397,6 +612,12 @@ export function sceneCount(scene: SceneView): number {
     case "StackQueue":
       return scene.items.length;
     case "Graph":
+      return scene.nodes.length;
+    case "Scheduler":
+      return scene.processes.length;
+    case "Paging":
+      return scene.frames.length;
+    case "BTree":
       return scene.nodes.length;
   }
 }

@@ -4,7 +4,7 @@
 **Bar:** industry-standard product polish (think Linear, Vercel, Figma): calm, precise, fast. Simple first; captivating through motion that carries meaning.
 
 ## Welcome page (first screen)
-Claude-style and calm: one large centered input, "What do you want to learn?", Enter to go. Below: topic chips grouped by pack (Arrays, Linked lists, Stacks and queues, Graphs); packs not built yet appear visibly disabled with "soon". After submit: one honest status line ("Matched Merge Sort", or "No verified program for that yet. Closest: Linked list reversal"), then the Workbench opens with the trust label. No hero art, no marketing, no feature cards.
+Claude-style and calm: one large centered input, "What do you want to learn?", Enter to go. The hero states the promise in one line and shows a compact proof strip (independent oracle, forkable trace, offline). Below: topic chips grouped by pack (Arrays, Linked lists, Stacks and queues, Graphs, OS scheduling, Page replacement, B+ tree); packs not built yet appear visibly disabled with "soon". A "Why this is different" pill opens the novelty/gaps panel. After submit: one honest status line ("Matched Merge Sort", or "No verified program for that yet. Closest: Linked list reversal"), then the Workbench opens with the trust label. No hero art, no marketing, no feature cards.
 
 ## Information architecture (single screen: Workbench)
 ```
@@ -30,20 +30,28 @@ At a chosen step the single timeline splits into two rails, then the lanes diver
 1. **Fork at a step** — click/drag timeline, press F. Popover: "Change a value" · "Flip this decision". One-line prediction prompt before it runs ("Will it still sort?").
 2. **Edit the code** — edit TraceScript, Ctrl/Cmd+Enter. Challenger lane runs against baseline. Parse errors appear inline with line and column.
 3. **Scrub and step** — Space, arrows, drag.
-First-run guide: three dismissible steps (Run, Fork at a step, Edit a line). Never blocking.
+Stage views: Diagram (full-width authoritative SVG), Cinema (full-width video), Split (side by side). Present hides the editor and inspector and enlarges the active view.
+First-run guide: three dismissible steps (Run, Fork at a step, Edit a line) plus a Present action. Never blocking.
 
 ## Visual system
-- **Style:** flat, hairline 1px borders, 8px radius, no shadows, no gradients, no glass, no emoji. Depth comes from surface contrast and spacing.
-- **Grid/spacing:** 4px base; layout on 8px steps. Consistent paddings (12/16/24).
-- **Type:** Inter (UI) + JetBrains Mono (code, values). Sizes: 12, 14, 16, 24 only. Tabular numbers for data.
+- **Style:** flat data, calm glass chrome. Hairline 1px borders and 8px radius on data; glass panels, ambient light and one soft elevation on the frame. No neumorphism, no neon, no decorative glow, no emoji.
+- **Grid/spacing:** 4px base; layout on 8px steps. Consistent paddings (12/16/24). Floating panes use 12px gaps.
+- **Type:** Inter (UI) + JetBrains Mono (code, values). Sizes: 12, 14, 16, 24 for dense UI; display sizes 40/56 for the welcome hero only. Tabular numbers for data.
 - **Icons:** Lucide, one set, 1.5px stroke.
 - **Colour (semantic tokens, in `src/app/tokens.*` only):**
   - Light: surface `#FFFFFF`, surface-subtle `#F6F7F9`, border `#E4E6EB`, text `#0F1419`, text-muted `#5B6573`.
   - Dark: surface `#0B0D10`, surface-subtle `#12151A`, border `#232830`, text `#F2F4F7`, text-muted `#9AA4B2`.
   - Accent (your branch): `#2D6BFF`. Danger (fails/tamper): `#D8432B`. Success (passes only): `#1F9D6B`. Baseline = neutral ink. No other hues.
   - AA contrast minimum in both themes; colour is never the only signal (use shape, label, icon).
+- **Calm Glass layer (2026 amendment):**
+  - Allowed only in `src/app/glass.css` plus the tokens in `src/app/tokens.css`; the slop scanner exempts those two files.
+  - Chrome may use `backdrop-filter`, a subtle ambient radial wash, one soft shadow token and a 1px inner highlight.
+  - Data viz (cells, edges, bars, keys) stays flat and high-contrast; glass never sits between the learner and a value.
+  - Depth is still communicated by contrast and spacing first; transparency is the last 10%.
+  - `prefers-reduced-motion` removes all entrance movement; highlights remain.
 - **Components:** Radix UI primitives for popover, dialog, tabs, tooltip (accessibility built in). Code editor: CodeMirror 6.
 - **Data viz:** elements are drawn with the shared primitives only. 48-element runs must stay at 60 fps.
+- **Presentation surfaces:** the welcome hero, workbench chrome, Cinema pane and dialogs are glass. The stage itself is a quiet glass card; the SVG data is flat. A "Present" mode hides the editor and inspector and enlarges the stage + Cinema.
 
 ## Motion
 Spring (stiffness ~220, damping ~26) for movement; 120-450 ms. The same element moves A to B (identity preserved). The split animation is the longest (~600 ms). No decorative motion. `prefers-reduced-motion` => cross-fade. Sound off by default.
@@ -60,7 +68,9 @@ Keyboard complete (Space, arrows, F, Ctrl/Cmd+Enter, Esc). Visible focus rings. 
 3. Changing `> 0` to `>= 0` in bubble sort still passes checks and the UI says so truthfully; deleting `swap` fails with a correct sentence at the correct step.
 4. An infinite loop ends cleanly with "Stopped: step limit".
 5. Baseline and challenger lanes are distinguishable without colour.
-6. No gradient, shadow, emoji or hex literal outside tokens appears in `src/`.
+6. No gradient, shadow, emoji or hex literal outside `src/app/tokens.*` and the approved `src/app/glass.css` layer appears in `src/`.
 7. Works offline (library path).
 8. Typing "reverse a linked list" on the welcome page opens the matching program with label `Reference`; typing an unsupported topic shows the honest none-state, never a fabricated animation.
 9. Every step has a one-line narration whose numbers match the inspector.
+10. OS scheduling, page replacement and B+ tree open with their own template, a truthful trust label, and a legible narration; an offline Cinema service becomes a compact honest card rather than empty video boxes.
+11. Present mode hides the editor and inspector, enlarges the stage and Cinema, and Escape returns to the full workbench.

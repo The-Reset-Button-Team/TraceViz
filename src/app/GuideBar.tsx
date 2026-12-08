@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Check, Circle, Pencil, Play, Split, X } from "lucide-react";
+import { Check, Circle, Pencil, Play, Presentation, Split, X } from "lucide-react";
 import { IconButton } from "./ui";
 
 export type GuideProgress = {
@@ -13,11 +13,12 @@ export type GuideBarProps = {
   readonly onPlay: () => void;
   readonly onFork: () => void;
   readonly onEdit: () => void;
+  readonly onPresent: () => void;
   readonly onDismiss: () => void;
 };
 
 export function GuideBar(props: GuideBarProps): ReactElement {
-  const { progress, onPlay, onFork, onEdit, onDismiss } = props;
+  const { progress, onPlay, onFork, onEdit, onPresent, onDismiss } = props;
   return (
     <div className="guide-bar" data-testid="guide">
       <GuideStep
@@ -42,6 +43,10 @@ export function GuideBar(props: GuideBarProps): ReactElement {
         icon={<Pencil size={12} strokeWidth={1.5} aria-hidden />}
       />
       <div className="guide-actions">
+        <button type="button" className="guide-action" onClick={onPresent}>
+          <Presentation size={12} strokeWidth={1.5} aria-hidden />
+          Present
+        </button>
         <IconButton label="Dismiss the guide" onClick={onDismiss}>
           <X size={14} strokeWidth={1.5} aria-hidden />
         </IconButton>

@@ -25,6 +25,8 @@
     "lint": "node scripts/lint.mjs",
     "shoot": "node scripts/shoot.mjs",
     "cinema:render": "python -m renderer",
+    "cinema:pillow": "node scripts/cinema.mjs pillow",
+    "cinema:manim": "node scripts/cinema.mjs manim",
     "cinema:test": "python -m pytest -q renderer/tests",
     "cinema:docker": "docker compose --profile cinema up --build",
     "dev:ui": "vite"

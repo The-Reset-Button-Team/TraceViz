@@ -213,6 +213,26 @@ function graph(size: number, options: LayoutOptions): Layout {
   };
 }
 
+function dashboard(
+  kind: TemplateKind,
+  size: number,
+  options: LayoutOptions,
+  width: number,
+  height: number,
+): Layout {
+  const origin = options.origin ?? ORIGIN;
+  return {
+    kind,
+    width,
+    height: height + Math.max(0, size - 4) * 4,
+    origin,
+    slots: [],
+    positions: {},
+    entityIds: [],
+    item: { width, height },
+  };
+}
+
 function build(kind: TemplateKind, size: number, options: LayoutOptions): Layout {
   switch (kind) {
     case "ArrayRow":
@@ -223,6 +243,12 @@ function build(kind: TemplateKind, size: number, options: LayoutOptions): Layout
       return stackQueue(size, options);
     case "Graph":
       return graph(size, options);
+    case "Scheduler":
+      return dashboard(kind, size, options, 640, 320);
+    case "Paging":
+      return dashboard(kind, size, options, 600, 240);
+    case "BTree":
+      return dashboard(kind, size, options, 760, 400);
   }
 }
 

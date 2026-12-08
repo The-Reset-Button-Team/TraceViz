@@ -11,6 +11,12 @@ export { StackQueue } from "./StackQueue";
 export type { StackQueueProps } from "./StackQueue";
 export { Graph } from "./Graph";
 export type { GraphProps } from "./Graph";
+export { Scheduler } from "./Scheduler";
+export type { SchedulerProps } from "./Scheduler";
+export { Paging } from "./Paging";
+export type { PagingProps } from "./Paging";
+export { BTree } from "./BTree";
+export type { BTreeProps } from "./BTree";
 
 export { CallStackStrip } from "./CallStackStrip";
 export type { CallStackStripProps } from "./CallStackStrip";
@@ -25,13 +31,22 @@ export type {
   ArrayItemView,
   ArrayPointerView,
   ArrayScene,
+  BTreeEdgeView,
+  BTreeNodeView,
+  BTreeScene,
   CellValue,
+  GanttBarView,
   GraphEdgeView,
   GraphNodeView,
   GraphScene,
   LinkedListNodeView,
   LinkedListScene,
+  PagingFrameView,
+  PagingScene,
   SceneView,
+  SchedulerPhase,
+  SchedulerProcessView,
+  SchedulerScene,
   StackQueueItemView,
   StackQueueScene,
   TemplateKind,

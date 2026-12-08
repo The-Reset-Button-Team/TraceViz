@@ -35,12 +35,14 @@ export type ForkPopoverProps = {
     question: PredictionQuestion,
     answer: PredictionAnswer,
   ) => ForkRunOutcome;
+  /** Fallback when the step has neither a data array nor a decision. */
+  readonly onEditCode?: (() => void) | undefined;
 };
 
 type Mode = "choose" | "data" | "decision" | "prediction" | "result";
 
 export function ForkPopover(props: ForkPopoverProps): ReactElement {
-  const { open, onOpenChange, anchorLeft, session, seq, onFork } = props;
+  const { open, onOpenChange, anchorLeft, session, seq, onFork, onEditCode } = props;
   const [mode, setMode] = useState<Mode>("choose");
   const [kind, setKind] = useState<"data" | "decision" | null>(null);
   const [indexText, setIndexText] = useState("0");
@@ -230,6 +232,19 @@ export function ForkPopover(props: ForkPopoverProps): ReactElement {
                       )} to ${String(decisionTarget.returnValue)}.`}
                 </span>
               </button>
+              {dataTarget === null &&
+              decisionTarget === null &&
+              onEditCode !== undefined ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onEditCode();
+                  }}
+                >
+                  Edit the code instead
+                </Button>
+              ) : null}
             </div>
           ) : null}
 

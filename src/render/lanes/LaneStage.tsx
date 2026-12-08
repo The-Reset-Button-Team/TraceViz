@@ -6,8 +6,11 @@ import type { Point } from "../primitives/types";
 import { recipeFor } from "../recipes";
 import { COLORS, RADIUS } from "../tokens";
 import { ArrayRow } from "../templates/ArrayRow";
+import { BTree } from "../templates/BTree";
 import { Graph } from "../templates/Graph";
 import { LinkedList } from "../templates/LinkedList";
+import { Paging } from "../templates/Paging";
+import { Scheduler } from "../templates/Scheduler";
 import { StackQueue } from "../templates/StackQueue";
 import { layoutFor } from "../templates/layout";
 import type { LayoutOptions } from "../templates/layout";
@@ -63,6 +66,14 @@ function renderScene(
       );
     case "Graph":
       return <Graph scene={view} layout={layout} reducedMotion={reducedMotion} />;
+    case "Scheduler":
+      return (
+        <Scheduler scene={view} layout={layout} reducedMotion={reducedMotion} />
+      );
+    case "Paging":
+      return <Paging scene={view} layout={layout} reducedMotion={reducedMotion} />;
+    case "BTree":
+      return <BTree scene={view} layout={layout} reducedMotion={reducedMotion} />;
   }
 }
 
@@ -120,12 +131,18 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
   const height = Math.max(layout.height + 48, 96);
   const laneTitle = title ?? (lane === "baseline" ? "Baseline" : "Challenger");
   const railStroke = lane === "challenger" ? COLORS.accent : COLORS.border;
+  // Dashboard templates (scheduler, paging, tree) are wider than a lane. Let
+  // the SVG scale to its container instead of clipping the right half.
+  const fluid =
+    view.kind === "Scheduler" || view.kind === "Paging" || view.kind === "BTree";
 
-  return (
+  const svg = (
     <svg
-      width={width}
-      height={height}
+      width={fluid ? "100%" : width}
+      height={fluid ? undefined : height}
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMid meet"
+      style={fluid ? { maxWidth: width, height: "auto" } : undefined}
       role="img"
       aria-label={`${laneTitle} lane, step ${seq}`}
       data-lane={lane}
@@ -150,19 +167,31 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
           strokeWidth={1}
           strokeDasharray={lane === "challenger" ? "4 4" : "none"}
         />
-        <Label
-          id={`lane-title:${lane}`}
-          x={10}
-          y={16}
-          text={laneTitle}
-          anchor="start"
-          mono
-        />
+        {fluid ? null : (
+          <Label
+            id={`lane-title:${lane}`}
+            x={10}
+            y={16}
+            text={laneTitle}
+            anchor="start"
+            mono
+          />
+        )}
         {renderScene(view, layout, reducedMotion, {
           x: width / 2,
           y: height / 2,
         })}
       </g>
     </svg>
+  );
+
+  if (!fluid) {
+    return svg;
+  }
+  return (
+    <div className="lane-frame" data-lane={lane}>
+      <div className="lane-frame-head">{laneTitle}</div>
+      {svg}
+    </div>
   );
 }

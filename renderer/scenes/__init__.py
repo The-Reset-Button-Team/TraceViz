@@ -1,4 +1,4 @@
-"""SceneView -> draw-op geometry for the four templates.
+"""SceneView -> draw-op geometry for the seven templates.
 
 The layout constants mirror ``src/render/templates/layout.ts`` in spirit
 (relative sizing, stable entity ids) but are expressed in pixels for the

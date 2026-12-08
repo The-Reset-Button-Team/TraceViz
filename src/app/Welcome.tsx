@@ -2,15 +2,41 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CornerDownLeft,
+  Cpu,
+  Database,
   GitBranch,
+  Layers,
+  Link2,
+  MemoryStick,
   Moon,
+  Network,
+  Rows3,
+  ShieldCheck,
   Sun,
+  TreeDeciduous,
+  WifiOff,
 } from "lucide-react";
 import { getPack, allPackSummaries } from "../packs";
 import { search } from "../library/search";
 import type { SearchMatch } from "../library/search";
 import { IconButton } from "./ui";
 import type { Theme } from "./theme";
+import { WhyDialog } from "./WhyDialog";
+
+const PACK_ICONS: Readonly<Record<string, React.ReactNode>> = {
+  arrays: <Rows3 size={14} strokeWidth={1.5} aria-hidden />,
+  linked_list: <Link2 size={14} strokeWidth={1.5} aria-hidden />,
+  stack_queue: <Layers size={14} strokeWidth={1.5} aria-hidden />,
+  graph: <Network size={14} strokeWidth={1.5} aria-hidden />,
+  btree: <Database size={14} strokeWidth={1.5} aria-hidden />,
+  os_scheduling: <Cpu size={14} strokeWidth={1.5} aria-hidden />,
+  page_replacement: <MemoryStick size={14} strokeWidth={1.5} aria-hidden />,
+  trees: <TreeDeciduous size={14} strokeWidth={1.5} aria-hidden />,
+};
+
+function packIcon(id: string): React.ReactNode {
+  return PACK_ICONS[id] ?? <GitBranch size={14} strokeWidth={1.5} aria-hidden />;
+}
 
 export type WelcomeProps = {
   readonly theme: Theme;
@@ -51,6 +77,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
   const { theme, onToggleTheme, onOpen } = props;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
+  const [whyOpen, setWhyOpen] = useState(false);
   const timer = useRef<number | null>(null);
 
   const clearTimer = (): void => {
@@ -103,7 +130,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
     if (closest === null) {
       setStatus({
         tone: "none",
-        text: "No verified program for that yet. Try arrays, linked lists, stacks and queues, or graphs.",
+        text: "No verified program for that yet. Try arrays, linked lists, stacks and queues, graphs, OS scheduling, page replacement, or B+ tree.",
       });
       return;
     }
@@ -163,9 +190,20 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
 
       <section className="welcome-main" aria-labelledby="welcome-title">
         <div className="welcome-inner">
+          <span className="welcome-eyebrow">
+            <span className="welcome-eyebrow-dot" aria-hidden />
+            DBMS · OS · Arrays · Graphs
+          </span>
           <h1 id="welcome-title" className="welcome-title">
-            What do you want to learn?
+            Change the world.
+            <br />
+            See where reality splits.
           </h1>
+          <p className="welcome-sub">
+            Fork any step of a run, edit the algorithm, or switch on a complex
+            system. <strong>Independent oracles</strong> judge every branch, and
+            the video is never allowed to become the proof.
+          </p>
           <form
             className="welcome-form"
             onSubmit={(event) => {
@@ -194,6 +232,29 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
             <CornerDownLeft size={12} strokeWidth={1.5} aria-hidden />
             Press Enter. Everything you see is replay-verified.
           </p>
+
+          <div className="proof-strip" aria-label="What the app guarantees">
+            <span className="proof-pill">
+              <ShieldCheck size={13} strokeWidth={1.5} aria-hidden />
+              Independent oracle
+            </span>
+            <span className="proof-pill">
+              <GitBranch size={13} strokeWidth={1.5} aria-hidden />
+              Forkable trace
+            </span>
+            <span className="proof-pill">
+              <WifiOff size={13} strokeWidth={1.5} aria-hidden />
+              Works offline
+            </span>
+            <button
+              type="button"
+              className="why-action"
+              onClick={() => setWhyOpen(true)}
+            >
+              Why this is different
+              <ArrowRight size={13} strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
 
           <div
             className="status-line"
@@ -231,7 +292,10 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
               }
               return (
                 <div className="pack-group" key={summary.id}>
-                  <h2 className="pack-title">{pack.title}</h2>
+                  <h2 className="pack-title">
+                    {packIcon(summary.id)}
+                    {pack.title}
+                  </h2>
                   <div className="chip-grid">
                     {pack.programs.map((program) => (
                       <button
@@ -265,6 +329,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
                       disabled
                       title="No verified program for this pack yet"
                     >
+                      {packIcon(summary.id)}
                       {summary.title}
                       <span className="chip-soon">soon</span>
                     </button>
@@ -275,6 +340,7 @@ export function Welcome(props: WelcomeProps): React.ReactElement {
           </div>
         </div>
       </section>
+      <WhyDialog open={whyOpen} onOpenChange={setWhyOpen} />
     </main>
   );
 }

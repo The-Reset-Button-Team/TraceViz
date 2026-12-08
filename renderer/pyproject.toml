@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-manim = ["manim==0.18.1"]
+manim = ["manim>=0.18.1,<0.23"]
 dev = ["pytest==8.3.4", "httpx==0.28.1"]
 
 [tool.setuptools]

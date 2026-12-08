@@ -32,6 +32,7 @@ export function App(): ReactElement {
 
   return (
     <Tooltip.Provider delayDuration={300} skipDelayDuration={120}>
+      <div className="ambient" aria-hidden />
       {entry === null ? (
         <Welcome theme={theme} onToggleTheme={toggleTheme} onOpen={open} />
       ) : (

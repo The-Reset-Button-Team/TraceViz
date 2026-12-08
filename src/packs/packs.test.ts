@@ -8,11 +8,19 @@ import {
   getPack,
 } from "./registry";
 
-const READY_IDS = ["arrays", "linked_list", "stack_queue", "graph"];
-const SOON_IDS = ["trees", "os_scheduling", "page_replacement", "btree"];
+const READY_IDS = [
+  "arrays",
+  "linked_list",
+  "stack_queue",
+  "graph",
+  "os_scheduling",
+  "page_replacement",
+  "btree",
+];
+const SOON_IDS = ["trees"];
 
 describe("pack registry", () => {
-  it("registers the four ready packs", () => {
+  it("registers the ready packs", () => {
     expect(PACKS.map((pack) => pack.id)).toEqual(READY_IDS);
     expect(Object.keys(PACKS_BY_ID).sort()).toEqual([...READY_IDS].sort());
   });

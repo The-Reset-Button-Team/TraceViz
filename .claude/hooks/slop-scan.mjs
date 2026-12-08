@@ -30,11 +30,17 @@ export function scanFile(path) {
   const findings = [];
   const lines = text.split(/\r?\n/);
   const isTokens = /(^|\/)tokens\.[a-z]+$/i.test(p);
+  // Calm Glass is an approved chrome layer: tokens own the raw values and
+  // glass.css is the one file allowed to use blur, soft shadows and gradients.
+  const isGlassLayer = isTokens || /(^|\/)glass\.css$/i.test(p);
   const inRender = /(^|\/)src\/render\//.test(p);
   const isOracle = /(^|\/)src\/(packs\/[^/]+\/oracle|vta\/oracles?)(\.|\/)/.test(p);
 
   lines.forEach((line, i) => {
-    for (const r of RULES) if (r.re.test(line)) findings.push(`${p}:${i + 1} [${r.id}] ${r.msg}`);
+    for (const r of RULES) {
+      if (isGlassLayer && (r.id === 'gradient' || r.id === 'glass' || r.id === 'shadow')) continue;
+      if (r.re.test(line)) findings.push(`${p}:${i + 1} [${r.id}] ${r.msg}`);
+    }
     if (!isTokens && /#[0-9a-fA-F]{3,8}\b/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
       findings.push(`${p}:${i + 1} [hardcoded-colour] Colours must come from src/app/tokens.* (semantic tokens only).`);
     }

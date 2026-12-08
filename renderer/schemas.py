@@ -65,7 +65,9 @@ EventType: TypeAlias = Literal[
     "push",
     "pop",
 ]
-TemplateKind: TypeAlias = Literal["ArrayRow", "LinkedList", "StackQueue", "Graph"]
+TemplateKind: TypeAlias = Literal[
+    "ArrayRow", "LinkedList", "StackQueue", "Graph", "Scheduler", "Paging", "BTree"
+]
 PrimitiveState: TypeAlias = Literal[
     "idle",
     "active",
@@ -231,8 +233,122 @@ class GraphScene(BaseModel):
     )
 
 
+SchedulerPhase: TypeAlias = Literal["new", "ready", "running", "done"]
+
+
+class SchedulerProcessView(BaseModel):
+    model_config = _MODEL
+
+    id: int = Field(ge=1, le=10_000)
+    arrival: int = Field(ge=0, le=1_000_000)
+    burst: int = Field(ge=0, le=1_000_000)
+    remaining: int = Field(ge=0, le=1_000_000)
+    phase: SchedulerPhase
+    state: PrimitiveState
+
+
+class GanttBarView(BaseModel):
+    model_config = _MODEL
+
+    id: SceneString
+    pid: int = Field(ge=1, le=10_000)
+    start: int = Field(ge=0, le=1_000_000)
+    end: int = Field(ge=0, le=1_000_000)
+    state: PrimitiveState
+
+
+class SchedulerScene(BaseModel):
+    model_config = _MODEL
+
+    kind: Literal["Scheduler"]
+    time: int = Field(ge=0, le=1_000_000)
+    quantum: int = Field(ge=0, le=1_000_000)
+    processes: list[SchedulerProcessView] = Field(
+        default_factory=list, max_length=32
+    )
+    ready: list[int] = Field(default_factory=list, max_length=32)
+    current: int | None = None
+    gantt: list[GanttBarView] = Field(default_factory=list, max_length=512)
+    completed: list[int] = Field(default_factory=list, max_length=32)
+    makespan: int = Field(ge=0, le=1_000_000)
+
+
+class PagingFrameView(BaseModel):
+    model_config = _MODEL
+
+    index: int = Field(ge=0, le=64)
+    page: int | None = Field(default=None, ge=0, le=1_000_000)
+    state: PrimitiveState
+
+
+class PagingScene(BaseModel):
+    model_config = _MODEL
+
+    kind: Literal["Paging"]
+    frames: list[PagingFrameView] = Field(default_factory=list, max_length=64)
+    references: list[int] = Field(default_factory=list, max_length=512)
+    cursor: int = Field(ge=0, le=512)
+    hits: int = Field(ge=0, le=1_000_000)
+    faults: int = Field(ge=0, le=1_000_000)
+    lastPage: int | None = None
+    evicted: int | None = None
+    lastFrame: int | None = None
+
+
+class BTreeNodeView(BaseModel):
+    model_config = _MODEL
+
+    id: int = Field(ge=0, le=10_000)
+    keys: list[int] = Field(default_factory=list, max_length=64)
+    children: list[int] = Field(default_factory=list, max_length=64)
+    leaf: bool
+    state: PrimitiveState
+    activeKey: int | None = None
+
+
+class BTreeEdgeView(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    from_: int = Field(alias="from")
+    to: int
+    state: PrimitiveState
+
+
+class BTreeSplitView(BaseModel):
+    model_config = _MODEL
+
+    node: int
+    sibling: int
+    promoted: int
+
+
+class BTreeScene(BaseModel):
+    model_config = _MODEL
+
+    kind: Literal["BTree"]
+    root: int = Field(ge=0, le=10_000)
+    nodes: list[BTreeNodeView] = Field(default_factory=list, max_length=512)
+    edges: list[BTreeEdgeView] = Field(default_factory=list, max_length=512)
+    activeNode: int | None = None
+    activeKey: int | None = None
+    activeChild: int | None = None
+    foundKey: int | None = None
+    target: int | None = None
+    lastInserted: int | None = None
+    lastSplit: BTreeSplitView | None = None
+    visited: list[int] = Field(default_factory=list, max_length=512)
+
+
 SceneView: TypeAlias = Annotated[
-    Union[ArrayScene, LinkedListScene, StackQueueScene, GraphScene],
+    Union[
+        ArrayScene,
+        LinkedListScene,
+        StackQueueScene,
+        GraphScene,
+        SchedulerScene,
+        PagingScene,
+        BTreeScene,
+    ],
     Field(discriminator="kind"),
 ]
 

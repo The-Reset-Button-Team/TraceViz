@@ -61,16 +61,17 @@ describe("library search", () => {
       expect(heap.status).toBe("soon");
     }
 
-    const btree = search("btree");
-    expect(btree.kind).toBe("pack");
-    if (btree.kind === "pack") {
-      expect(btree.packId).toBe("btree");
-      expect(btree.status).toBe("soon");
-    }
+  });
+
+  it("returns the new DBMS and OS topics as ready", () => {
+    expectProgram("btree search", "btree", "btree_search");
+    expectProgram("btree insert", "btree", "btree_insert");
+    expectProgram("fcfs", "os_scheduling", "os_fcfs");
+    expectProgram("page lru", "page_replacement", "page_lru");
   });
 
   it("returns none for an unsupported topic", () => {
-    const result = search("quantum chromodynamics");
+    const result = search("protein folding");
     expect(result.kind).toBe("none");
     if (result.kind === "none") {
       expect(result.closest).toBeNull();

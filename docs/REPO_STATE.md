@@ -102,3 +102,35 @@ what `build:web` builds:
 - `src/legacy/` exists for future moves but is currently empty of the old app.
 - Pre-existing `e2e/` and `playwright.config.ts` still target the legacy app; the new product's
   visual harness is `npm run shoot` (screenshots in `.artifacts/screens/`).
+
+## Cinema v2 / systems packs / Calm Glass (2026-12-08)
+
+New files (all additive; existing tracked files were modified in place, none deleted):
+- `docs/PLAN-cinema-v2.md` — this build's plan and acceptance.
+- `src/app/glass.css` — the approved Calm Glass layer; the only stylesheet allowed to use blur,
+  gradients and soft shadows. `src/app/WhyDialog.tsx` — novelty/gaps panel.
+- `src/packs/os_scheduling/`, `src/packs/page_replacement/`, `src/packs/btree/` — new Topic Packs
+  (input, runtime, oracle, programs, index).
+- `src/render/templates/Scheduler.tsx`, `Paging.tsx`, `BTree.tsx` and the new scene view types;
+  `src/render/primitives/Bar.tsx`.
+- `renderer/scenes/geometry.py` gained Scheduler/Paging/BTree geometry;
+  `renderer/schemas.py` gained the matching Pydantic scene models and template ids.
+- `scripts/cinema.mjs` + `npm run cinema:pillow|cinema:manim` — explicit local
+  renderer backends. `auto` prefers Pillow for interactive latency; Manim 0.19.2
+  is installed locally and an end-to-end tiny segment was rendered with it.
+- `renderer/tests/test_systems_templates.py` — FramePlan coverage for the three
+  systems templates; `renderer/tests/conftest.py` gained their sample scenes.
+
+Changed:
+- `src/packs/types.ts` — `BuiltinSpec.eventType` may be `null` for pure query builtins.
+- `src/packs/registry.ts` / `index.ts` — new packs are ready; only `trees` remains `soon`.
+- `src/render/{templates,lanes}`, `src/cinema/script.ts`, `src/app/{Welcome,Workbench,Inspector,
+  CinemaPane,run-session}.tsx/ts`, `src/app/tokens.css`, `src/main.tsx`, `.claude/hooks/slop-scan.mjs`
+  (approved glass-layer exemption).
+- `tests/packs/pack-contract.test.ts`, `src/packs/packs.test.ts`, `src/library/search.test.ts`
+  updated for the new packs and pure-query builtins.
+
+Verification at time of writing: `corepack pnpm test` 962 passed; full typecheck clean;
+design/architecture lint clean; `python -m pytest -q renderer/tests` 57 passed; Playwright
+screenshots in `.artifacts/screens/` for the new topics with the Cinema service online
+(Pillow backend and a small Manim-backed segment) and offline.

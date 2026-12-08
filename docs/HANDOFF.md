@@ -758,3 +758,52 @@ one telemetry instance, and keep the SVG path running when `health()` is offline
   synthetic write makes replay and `stateAt` valid). Data forks are what-if lanes; the Workbench
   should not treat their postcondition result as learner-code evidence, and should keep showing the
   pre-edit parent as the comparison lane.
+
+## Phase P2 — systems packs, Calm Glass, Cinema templates
+
+- `[orchestrator -> pack-author / lang-author]` `BuiltinSpec.eventType` is now
+  `EventType | null`. A pack builtin with `eventType: null` is a pure query: it
+  returns a value and emits no event. The v1.2 event catalogue is unchanged; the
+  new systems packs reuse `enqueue`/`dequeue`/`write`/`visit`/`found`/`read`/
+  `not_found`/`compare`/`probe` with pack reducers. If a future pack needs a new
+  event type, update `docs/vta-spec.md`, `src/vta`, `src/narration` and the
+  Python schema together.
+- `[pack-author -> stage-ui / primitives-builder]` State conventions for the new
+  packs: `os_scheduling` uses `time`, `quantum`, `quantumLeft`, `processes`,
+  `ready`, `current`, `gantt`, `completed`; `page_replacement` uses `frames`,
+  `loadedAt`, `lastUsed`, `references`, `cursor`, `hits`, `faults`, `history`;
+  `btree` uses `root`, numeric-id `nodes` (`{id, keys, children, leaf}`),
+  `visited`, `activeNode`, `activeKey`, `activeChild`, `foundKey`,
+  `lastInserted`, `lastSplit`. The scene adapters read these names only.
+- `[pack-author -> stage-ui]` New input text formats: scheduling
+  `id arrival burst, ... | quantum n`; paging `frames n | refs a, b, ...`; B+ tree
+  `keys ... | target n | insert n`. `run-session` parses these forms; the default
+  JSON path remains for unknown packs.
+- `[orchestrator -> design-reviewer]` `docs/DESIGN.md` now permits the Calm Glass
+  chrome layer (`src/app/glass.css` + tokens). The slop scanner exempts only
+  those files for gradient/glass/shadow rules. Data viz stays flat. A design
+  review should treat the glass layer as intentional, not a violation.
+- `[orchestrator -> validator-tester]` The B+ tree oracle accepts a visited path
+  that starts at the pre-insert root when a split adds a new root above it; the
+  path must still be a parent-child chain ending at a leaf and must have the
+  expected depth. This was needed for the shipped insert program and the
+  break-code sweep; if the trace shape changes, update the oracle and the
+  swap/promote marker with it.
+- `[orchestrator -> stage-ui / cinema]` The Cinema pane now collapses to a
+  compact offline card when `/healthz` is unreachable, and the stage split drops
+  to one column via `:has`. The dashboard SVG templates scale to their lane
+  (`width="100%"`) instead of clipping. Present mode hides editor/inspector.
+- `[orchestrator -> cinema]` The in-app `<video>` no longer attaches a VTT
+  `<track>`; the MP4 already carries the narration caption. VTT generation is
+  retained for exports. This removes the duplicated caption seen in the pane.
+- `[orchestrator -> all]` Manim remains optional. The local renderer service
+  reports its active backend in `/healthz`; the Pillow backend renders the same
+  `FramePlan` when Manim is absent. No deployment/Docker change was made.
+
+- `[orchestrator -> stage-ui / fork-engineer]` Known limitation: the fork
+  engine's `data` edit is defined over a numeric `arr`/`array`, and the systems
+  packs store their editable world in `processes`, `references` or a B+ tree.
+  The fork popover therefore offers code edits (and B+ tree decision flips)
+  rather than "change a value" for those packs. If data forks are wanted for
+  systems, extend `src/fork` with a pack-provided data edit adapter rather than
+  faking an `arr` alias that the replay state does not use.

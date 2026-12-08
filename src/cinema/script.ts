@@ -104,6 +104,50 @@ function sceneEntities(scene: SceneView): readonly SceneEntity[] {
           state: edge.state,
         })),
       ];
+    case "Scheduler":
+      return [
+        ...scene.processes.map((process) => ({
+          id: `process:${process.id}`,
+          remaining: process.remaining,
+          phase: process.phase,
+          state: process.state,
+        })),
+        ...scene.gantt.map((bar) => ({
+          id: bar.id,
+          pid: bar.pid,
+          start: bar.start,
+          end: bar.end,
+          state: bar.state,
+        })),
+      ];
+    case "Paging":
+      return [
+        ...scene.frames.map((frame) => ({
+          id: `frame:${frame.index}`,
+          page: frame.page,
+          state: frame.state,
+        })),
+        ...scene.references.map((page, index) => ({
+          id: `ref:${index}`,
+          page,
+          state: index === scene.cursor - 1 ? "active" : "idle",
+        })),
+      ];
+    case "BTree":
+      return [
+        ...scene.nodes.map((node) => ({
+          id: `node:${node.id}`,
+          keys: node.keys,
+          leaf: node.leaf,
+          state: node.state,
+        })),
+        ...scene.edges.map((edge) => ({
+          id: `edge:${edge.from}->${edge.to}`,
+          from: edge.from,
+          to: edge.to,
+          state: edge.state,
+        })),
+      ];
   }
 }
 

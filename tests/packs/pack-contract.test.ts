@@ -18,9 +18,17 @@ const GRAPH_NODE_LIMIT = 24;
 const GRAPH_EDGE_LIMIT = 80;
 
 describe("pack registry", () => {
-  it("registers the four MVP templates", () => {
+  it("registers the MVP and systems templates", () => {
     const templates = new Set(PACKS.map((pack) => pack.template));
-    for (const template of ["ArrayRow", "LinkedList", "StackQueue", "Graph"]) {
+    for (const template of [
+      "ArrayRow",
+      "LinkedList",
+      "StackQueue",
+      "Graph",
+      "Scheduler",
+      "Paging",
+      "BTree",
+    ]) {
       expect(templates, `missing pack template ${template}`).toContain(template);
     }
   });
@@ -40,7 +48,11 @@ describe("pack registry", () => {
       expect(record["name"], JSON.stringify(builtin)).toBeTypeOf("string");
       expect(record["arity"], JSON.stringify(builtin)).toBeTypeOf("number");
       expect(Number(record["arity"])).toBeGreaterThanOrEqual(0);
-      expect(record["eventType"], JSON.stringify(builtin)).toBeTypeOf("string");
+      expect(
+        record["eventType"] === null ||
+          typeof record["eventType"] === "string",
+        JSON.stringify(builtin),
+      ).toBe(true);
       expect(record["compute"], JSON.stringify(builtin)).toBeTypeOf("function");
     }
   });

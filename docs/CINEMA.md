@@ -38,6 +38,14 @@ Built by `src/cinema/script.ts` from a validated `Run`:
 The TS side computes all view decisions; Python only interpolates and encodes.
 This prevents duplicated visual logic between SVG and video.
 
+Templates: `ArrayRow`, `LinkedList`, `StackQueue`, `Graph`, `Scheduler`, `Paging`,
+`BTree`. The systems templates are drawn by both backends from the same
+`SceneView`; the scheduler shows a Gantt timeline, the paging view shows frames
+and the reference string, and the B+ tree view lays out multi-key nodes by level.
+The video palette mirrors `src/app/tokens.css` (neutral baseline, blue accent,
+semantic danger/success) so the video and the SVG stage speak one colour
+language.
+
 ## Segments and cache
 
 - Planner: up to `CINEMA_SEGMENT_EVENTS` (default 10) events or
@@ -90,6 +98,16 @@ rasterization; `h264_nvenc`/VAAPI accelerates encoding. Manim is not a CUDA
 renderer and text/vector work may stay CPU-bound. CPU Cairo + `libx264` is the
 fallback; pixel goldens run on CPU/llvmpipe because drivers vary.
 
+## Local demo (no Docker)
+
+`npm run dev` starts the FastAPI renderer and Vite on 5174. The default
+`CINEMA_RENDERER=auto` chooses the deterministic Pillow backend so the
+interactive fork loop stays fast; `npm run cinema:manim` (or
+`CINEMA_RENDERER=manim python -m renderer`) starts the same service with Manim.
+Both consume the identical `FramePlan`; either way the browser plays the same
+segments. Manim is an optional presenter, not a requirement for the workbench.
+`GET /healthz` reports which backend is active.
+
 ## Export
 
 `POST /v1/exports` stitches cached segments with ffmpeg:
@@ -110,8 +128,9 @@ to the existing `apps/api` study routes is a later adapter.
 
 - `VITE_CINEMA_ENABLED=true|false`
 - `VITE_RENDER_URL=http://localhost:8000`
-- Service: `CINEMA_GPU=0|1`, `CINEMA_ENCODER=libx264|nvenc`,
-  `CINEMA_CACHE_GB`, `CINEMA_SEGMENT_EVENTS`, `CINEMA_SEGMENT_MS`.
+- Service: `CINEMA_RENDERER=auto|pillow|manim`, `CINEMA_GPU=0|1`,
+  `CINEMA_ENCODER=libx264|nvenc`, `CINEMA_CACHE_GB`,
+  `CINEMA_SEGMENT_EVENTS`, `CINEMA_SEGMENT_MS`.
 
 ## Verification
 
