@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T09:51:56.595Z",
+  "generatedAt": "2026-12-10T07:46:59.267Z",
   "seedCount": 50,
   "packCount": 8,
   "programCount": 25,
@@ -89,8 +89,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 20.6,
-      "meanRunMs": 0.1721200000000016,
-      "p95RunMs": 0.533600000000007
+      "meanRunMs": 0.5453040000000056,
+      "p95RunMs": 1.362600000000043
     },
     {
       "packId": "arrays",
@@ -102,8 +102,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 5.06,
-      "meanRunMs": 0.06262799999999913,
-      "p95RunMs": 0.1279999999999859
+      "meanRunMs": 0.21338000000000876,
+      "p95RunMs": 0.9207999999999856
     },
     {
       "packId": "arrays",
@@ -115,8 +115,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 40.34,
-      "meanRunMs": 0.12661400000000186,
-      "p95RunMs": 0.3388999999999953
+      "meanRunMs": 0.4325360000000023,
+      "p95RunMs": 1.4916999999999234
     },
     {
       "packId": "arrays",
@@ -128,8 +128,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 45.58,
-      "meanRunMs": 0.11551000000000614,
-      "p95RunMs": 0.2988000000000284
+      "meanRunMs": 0.32842600000000405,
+      "p95RunMs": 0.7683999999999287
     },
     {
       "packId": "arrays",
@@ -141,8 +141,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 5.16,
-      "meanRunMs": 0.0450420000000031,
-      "p95RunMs": 0.06790000000000873
+      "meanRunMs": 0.13838799999998627,
+      "p95RunMs": 0.356899999999996
     },
     {
       "packId": "linked_list",
@@ -154,8 +154,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 11,
-      "meanRunMs": 0.05848200000000361,
-      "p95RunMs": 0.13240000000001828
+      "meanRunMs": 0.1906260000000293,
+      "p95RunMs": 0.8139000000001033
     },
     {
       "packId": "linked_list",
@@ -167,8 +167,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 8.46,
-      "meanRunMs": 0.047223999999998795,
-      "p95RunMs": 0.0676000000000272
+      "meanRunMs": 0.19785200000000713,
+      "p95RunMs": 0.5725999999999658
     },
     {
       "packId": "linked_list",
@@ -180,8 +180,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 7.8,
-      "meanRunMs": 0.0375819999999976,
-      "p95RunMs": 0.05360000000001719
+      "meanRunMs": 0.1788159999999971,
+      "p95RunMs": 0.6059000000000196
     },
     {
       "packId": "linked_list",
@@ -193,8 +193,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 11.02,
-      "meanRunMs": 0.054238000000002555,
-      "p95RunMs": 0.09140000000002146
+      "meanRunMs": 0.22456600000000435,
+      "p95RunMs": 0.8104000000000724
     },
     {
       "packId": "stack_queue",
@@ -206,8 +206,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 7.84,
-      "meanRunMs": 0.04602600000000507,
-      "p95RunMs": 0.13390000000003965
+      "meanRunMs": 0.12396799999999984,
+      "p95RunMs": 0.24310000000014043
     },
     {
       "packId": "stack_queue",
@@ -219,8 +219,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 7.84,
-      "meanRunMs": 0.035974000000002206,
-      "p95RunMs": 0.11639999999999873
+      "meanRunMs": 0.1376440000000048,
+      "p95RunMs": 0.41180000000008476
     },
     {
       "packId": "graph",
@@ -232,8 +232,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 31.34,
-      "meanRunMs": 0.09150400000000218,
-      "p95RunMs": 0.18319999999999936
+      "meanRunMs": 0.3299420000000282,
+      "p95RunMs": 1.0789999999999509
     },
     {
       "packId": "graph",
@@ -245,8 +245,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 31.34,
-      "meanRunMs": 0.07089399999999955,
-      "p95RunMs": 0.10700000000002774
+      "meanRunMs": 0.2741600000000017,
+      "p95RunMs": 0.7469999999998436
     },
     {
       "packId": "os_scheduling",
@@ -258,8 +258,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 23.58,
-      "meanRunMs": 0.11180200000000468,
-      "p95RunMs": 0.2308999999999628
+      "meanRunMs": 0.3440959999999859,
+      "p95RunMs": 0.9010000000000673
     },
     {
       "packId": "os_scheduling",
@@ -271,8 +271,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 30.9,
-      "meanRunMs": 0.09966599999999971,
-      "p95RunMs": 0.1955000000000382
+      "meanRunMs": 0.28756599999999255,
+      "p95RunMs": 0.5669000000000324
     },
     {
       "packId": "os_scheduling",
@@ -284,8 +284,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 29.86,
-      "meanRunMs": 0.08591399999999907,
-      "p95RunMs": 0.12860000000000582
+      "meanRunMs": 0.2496079999999847,
+      "p95RunMs": 0.46299999999996544
     },
     {
       "packId": "os_scheduling",
@@ -297,8 +297,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 27.68,
-      "meanRunMs": 0.07264400000000137,
-      "p95RunMs": 0.09630000000004202
+      "meanRunMs": 0.21621800000001257,
+      "p95RunMs": 0.3525999999999385
     },
     {
       "packId": "page_replacement",
@@ -310,8 +310,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 27.26,
-      "meanRunMs": 0.057708000000000086,
-      "p95RunMs": 0.09370000000001255
+      "meanRunMs": 0.17508400000001528,
+      "p95RunMs": 0.7407000000000608
     },
     {
       "packId": "page_replacement",
@@ -323,8 +323,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 26.72,
-      "meanRunMs": 0.04010199999999713,
-      "p95RunMs": 0.05499999999994998
+      "meanRunMs": 0.11523199999999634,
+      "p95RunMs": 0.24430000000006658
     },
     {
       "packId": "page_replacement",
@@ -336,8 +336,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 24.92,
-      "meanRunMs": 0.037655999999999495,
-      "p95RunMs": 0.07550000000003365
+      "meanRunMs": 0.13360999999998968,
+      "p95RunMs": 0.2882999999999356
     },
     {
       "packId": "btree",
@@ -349,8 +349,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 7.52,
-      "meanRunMs": 0.06939800000000332,
-      "p95RunMs": 0.15620000000001255
+      "meanRunMs": 0.19100199999998949,
+      "p95RunMs": 0.5099999999999909
     },
     {
       "packId": "btree",
@@ -362,8 +362,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 5.8,
-      "meanRunMs": 0.050404000000000906,
-      "p95RunMs": 0.08490000000006148
+      "meanRunMs": 0.17961799999999128,
+      "p95RunMs": 0.3625000000001819
     },
     {
       "packId": "concurrency",
@@ -375,8 +375,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 10,
-      "meanRunMs": 0.03713600000000497,
-      "p95RunMs": 0.06069999999999709
+      "meanRunMs": 0.1273379999999861,
+      "p95RunMs": 0.4248999999999796
     },
     {
       "packId": "concurrency",
@@ -388,8 +388,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 17,
-      "meanRunMs": 0.03680400000000418,
-      "p95RunMs": 0.05269999999995889
+      "meanRunMs": 0.15968399999996563,
+      "p95RunMs": 0.3522000000000389
     },
     {
       "packId": "concurrency",
@@ -401,8 +401,8 @@
       "oracleAccepted": 50,
       "oracleAccuracy": 1,
       "meanEvents": 12,
-      "meanRunMs": 0.024159999999983483,
-      "p95RunMs": 0.02869999999995798
+      "meanRunMs": 0.11249400000000605,
+      "p95RunMs": 0.3283999999998741
     }
   ],
   "notes": {
