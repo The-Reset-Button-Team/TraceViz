@@ -193,7 +193,7 @@ defined once in `src/render/primitives`.
   code/schedule edits. A priority-scheduling program was added.
 - `npm run metrics` writes `metrics-results.json`; `docs/METRICS.md` defines the
   accuracy, performance, learning and novelty parameters for the paper.
-- `docs/manuscript/` contains the 17-page JETIA manuscript, a 6-page IEEE two-column manuscript and an 8-page short JETIA version; all follow the reference template style
+- `docs/manuscript/` contains the 17-page JETIA manuscript, a 17-page IEEE two-column manuscript and an 8-page short JETIA version; all follow the reference template style
   in `docs/reference/Template JETIA.docx`; the PDF is a Word-rendered preview.
 - The landing page is now an editorial topic index, not a hero/chip layout.
 - Every step shows what happened, why it matters, and what comes next. The
