@@ -69,6 +69,13 @@ def subtitle(text):
     p.paragraph_format.keep_with_next = True
 
 
+def bullet(text):
+    p = doc.add_paragraph(style="List Bullet")
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.line_spacing = 1.0
+    run_style(p.add_run(text), 10)
+
+
 def caption(text):
     p = para(text, 8, False, True, WD_ALIGN_PARAGRAPH.CENTER, 2, MUTED)
     p.paragraph_format.keep_with_next = True
@@ -229,6 +236,24 @@ para("Hundhausen et al. found that how learners use a visualisation matters more
      "LLM-generated trace from a deterministic renderer [26]. TraceViz differs by making the trace forkable, by judging every "
      "branch with an independent pack oracle, and by keeping the video downstream of the authoritative SVG.", indent=True)
 
+subtitle("II.4 Research gaps and the novelty claim")
+para("The closest prior work leaves five gaps that matter for this paper. First, generated animations can be visually "
+     "polished but semantically wrong, because the execution and the animation are coupled [1, 2, 5, 26]. Second, passive "
+     "watching does not reliably produce durable learning; prediction and learner control matter more than animation alone "
+     "[13-16]. Third, a visualiser rarely gives an honest, per-run signal of how much was checked [3, 4, 26]. Fourth, most "
+     "tools are one-subject: adding B+ tree, scheduling or paging usually means another bespoke demonstrator [17, 24]. Fifth, "
+     "concurrency is usually taught as a static schedule, with no forked evidence and no independent serializability verdict.", indent=True)
+bullet("G1 — generated-animation errors: the interpreter and the oracle are independent, and the video is downstream of the trace.")
+bullet("G2 — passive watching: the learner forks a value, a decision or the code, and the branch is compared with a reference.")
+bullet("G6 — no honest evidence: every run carries one label that is never upgraded, and the label is backed by replay and an oracle.")
+bullet("G7 — one-subject tools: eight Topic Packs share one interpreter, fork tree, renderer and Cinema path.")
+bullet("G9 — static concurrency: the learner edits or forks a transaction schedule, and an independent oracle rebuilds the conflict graph and final values.")
+para("The novelty claim is therefore not “animation”. It is a combination: a forkable execution run, an independent "
+     "oracle verdict on every branch, and one replayed state that drives both an authoritative SVG stage and a content-addressed "
+     "Manim film. The sharpest instance is the forkable transaction schedule with a serializability oracle. To our knowledge "
+     "no prior system combines these four properties; this is a claim to validate with the prior-art matrix, not an "
+     "established historical assertion.", indent=True)
+
 table(
     ["System", "Trace source", "Learner action", "Independent verdict", "Video", "Systems topics"],
     [
@@ -374,6 +399,9 @@ table(
         ["Validator latency", "10.4 ms maximum measured", "992-event trace, local machine"],
         ["TypeScript tests", "981 passing", "unit, property, fuzz, mutation, red-team"],
         ["Python renderer tests", "58 passing", "schemas, cache, timing, geometry"],
+        ["Fork suite", "13 passing", "data/decision/code prefixes and divergence"],
+        ["Red-team suites", "146 passing", "break-code, mutation, sandbox, trace mutation, UI trust"],
+        ["Accessibility", "0 axe violations", "landing and workbench after animation"],
         ["Manim segment", "6.9 s for a 10-step 1280×720 plan", "local Python 3.13, Manim 0.19.2, single run"],
     ],
     [1.55, 2.55, 2.5], 7.8,
