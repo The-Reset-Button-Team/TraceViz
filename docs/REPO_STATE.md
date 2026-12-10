@@ -146,12 +146,13 @@ screenshots in `.artifacts/screens/` for the new topics with the Cinema service 
   Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin
   Chaukhande; Department of Computer Engineering, Vishwakarma Institute of
   Technology (VIT), Pune.
-- The primary IEEE paper is now the sections-only 17-page build written by
-  `scripts/make_ieee_sections.py` (Abstract, Keywords, Introduction, Literature
-  Review, Methodology, Results and Discussion, Conclusion, References). The old
-  appendix build is written by `scripts/make_ieee_long.py` to
-  `TraceViz_IEEE_Appendix_Manuscript.docx` only when requested.
-- `docs/reference/TraceVizIEEEManuscript.pdf` was refreshed from the primary
-  sections-only PDF.
+- The two primary deliverables are now:
+  `TraceViz_Springer_Manuscript.*` (17 pages, single-column Springer LNEE style,
+  built by `scripts/make_springer.py`) and `TraceViz_IEEE_Manuscript.*`
+  (8 pages, requested sections, built by `scripts/make_ieee8.py`).
+- `TraceViz_IEEE_Extended_Manuscript.*` is the longer 17-page sections-only IEEE
+  build written by `scripts/make_ieee_sections.py`.
+- `docs/reference/TraceVizIEEEManuscript.pdf` was refreshed from the 8-page IEEE
+  build.
 - Records still needed before submission: accepted/published dates and a
   corresponding e-mail address if the venue requires one.

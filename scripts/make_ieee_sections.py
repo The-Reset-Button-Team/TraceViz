@@ -1,7 +1,7 @@
-"""Build the JETIA-format TraceViz manuscript (DOCX).
+"""Build the extended 17-page IEEE TraceViz manuscript (DOCX).
 
-Run: python scripts/make_manuscript.py
-Output: docs/manuscript/TraceViz_IEEE_Sections_Manuscript.docx
+Run: python scripts/make_ieee_sections.py
+Output: docs/manuscript/TraceViz_IEEE_Extended_Manuscript.docx
 """
 from __future__ import annotations
 
@@ -1315,6 +1315,5 @@ doc.core_properties.title = "TraceViz: Forkable, Oracle-Verified Execution Trace
 doc.core_properties.subject = "Verified algorithm visualization, execution traces, Topic Packs, Manim cinema"
 doc.core_properties.author = "Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin Chaukhande"
 doc.core_properties.keywords = "verified visualization; execution traces; algorithm education; topic packs; Manim; concurrency"
-for name in ["TraceViz_IEEE_Manuscript.docx", "TraceViz_IEEE_Sections_Manuscript.docx"]:
-    doc.save(OUT / name)
-    print("wrote", OUT / name)
+doc.save(OUT / "TraceViz_IEEE_Extended_Manuscript.docx")
+print("wrote", OUT / "TraceViz_IEEE_Extended_Manuscript.docx")
