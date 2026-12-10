@@ -118,7 +118,7 @@ New files (all additive; existing tracked files were modified in place, none del
 - `src/narration/explain.ts` — the truthful "why this step matters" line.
 - `src/packs/data-edit.ts` — pack-specific "Change a value" adapters.
 - `scripts/metrics.ts` + `docs/METRICS.md` + `metrics-results.json` — paper metrics and definitions.
-- `docs/manuscript/` — JETIA-format DOCX/PDF manuscript, figures and submission notes; `scripts/make_manuscript.py` rebuilds it.
+- `docs/manuscript/` — 17-page JETIA manuscript, 6-page IEEE two-column manuscript, 8-page short JETIA version, figures and submission notes; `scripts/make_jetia_long.py`, `make_manuscript.py` and `make_ieee.py` rebuild them.
 - `scripts/cinema.mjs` + `npm run cinema:pillow|cinema:manim` — explicit local
   renderer backends. `auto` uses Manim when installed (semantic-step transforms)
   and falls back to Pillow; Manim 0.19.2 is installed locally and end-to-end

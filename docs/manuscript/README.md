@@ -1,49 +1,55 @@
-# TraceViz manuscript
+# TraceViz manuscripts
 
-- `TraceViz_JETIA_Manuscript.docx` — primary submission file, built in the JETIA
-  template structure (Times New Roman 10, A4, title/authors/abstract table,
-  Roman-numbered sections, figures/tables, 8pt references).
-- `TraceViz_JETIA_Manuscript.pdf` — Word-rendered preview of the same DOCX.
-- `figures/` — generated architecture, fork and coverage figures plus UI
-  screenshots used in the paper.
-- `../../scripts/make_manuscript.py` — reproducible builder.
+| File | Format | Pages |
+|---|---|---|
+| `TraceViz_JETIA_Manuscript.docx` | JETIA template | 17 |
+| `TraceViz_JETIA_Manuscript.pdf` | JETIA preview | 17 |
+| `TraceViz_IEEE_Manuscript.docx` | IEEE two-column | 6 |
+| `TraceViz_IEEE_Manuscript.pdf` | IEEE preview | 6 |
+| `TraceViz_JETIA_Short_Manuscript.*` | original compact JETIA version | 8 |
+
+Both DOCX files are native Word documents. The PDFs are Word-rendered
+previews. The JETIA files follow `docs/reference/Template JETIA.docx`:
+Times New Roman 10, A4, title/authors/front matter, Roman-numbered sections,
+figures/tables, 8pt references. The IEEE file uses a full-width title/abstract
+and a two-column body with IEEE-style abstract/index terms.
+
+The extended JETIA manuscript contains the case studies, validation-stage and
+limit tables, per-program metrics, threats to validity, appendices (TraceScript
+examples, metric definitions, pack checklist, glossary, worked concurrency
+contract) and the explicit novelty claim in **II.4**.
 
 ## Before submission
 
-Replace the placeholders in the author block:
+Replace:
 
-- author names and order,
-- `[Institute Name]`,
-- ORCID links and emails,
-- `Accepted` / `Published` dates,
-- author-contribution roles,
-- the acknowledgment if the guide or funding changes.
+- author names/order
+- `[Institute Name]`
+- ORCID links and emails
+- accepted/published dates
+- author-contribution roles
+- acknowledgment / funding
 
-The manuscript is intentionally **8 pages** (JETIA allows 8–14). The paper
-reports reference-corpus validity, not a learner study. Do not change the
-abstract claim to a learning effect without adding the study.
+If the venue needs double-blind review, remove the author block.
 
 ## Rebuild
 
 ```bash
-python scripts/make_manuscript.py
-python - <<'PY'
-from docx2pdf import convert
-convert('docs/manuscript/TraceViz_JETIA_Manuscript.docx',
-        'docs/manuscript/TraceViz_JETIA_Manuscript.pdf')
-PY
+python scripts/make_jetia_long.py   # → TraceViz_JETIA_Manuscript.docx
+python scripts/make_manuscript.py   # → TraceViz_JETIA_Short_Manuscript.docx
+python scripts/make_ieee.py         # → TraceViz_IEEE_Manuscript.docx
 ```
 
-`docx2pdf` uses the installed Microsoft Word on Windows. If Word is absent,
-open the DOCX in Word/LibreOffice and export the PDF manually.
+Then export each DOCX to PDF with Word (`docx2pdf`) or LibreOffice.
 
-## Evidence used in the manuscript
+## Evidence used
 
-- `metrics-results.json` (1,250 runs, 8 packs, 25 programs, 100% completion /
-  replay / oracle acceptance).
-- `benchmark-results.md` (validator corruption and latency, legacy suite).
-- `npm run test` (981 TypeScript tests), `python -m pytest -q renderer/tests`
-  (58 tests).
+- `metrics-results.json` — 8 packs, 25 programs, 1,250 reference runs, 100%
+  completion / replay / oracle acceptance.
+- `benchmark-results.md` — validator corruption and latency, legacy suite.
+- `npm run test` — 981 TypeScript tests; `python -m pytest -q renderer/tests` —
+  58 renderer tests.
 - Manim 0.19.2 local render of a 10-step 1280×720 Scheduler segment (6.9 s).
 
-Figures 3–5 are UI screenshots; the landing figure is the current minimal index.
+Figures 3–10 are UI screenshots or generated diagrams. The landing figure is
+the current minimal topic index.

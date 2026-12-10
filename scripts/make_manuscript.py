@@ -1,7 +1,7 @@
 """Build the JETIA-format TraceViz manuscript (DOCX).
 
 Run: python scripts/make_manuscript.py
-Output: docs/manuscript/TraceViz_JETIA_Manuscript.docx
+Output: docs/manuscript/TraceViz_JETIA_Short_Manuscript.docx
 """
 from __future__ import annotations
 
@@ -521,5 +521,5 @@ doc.core_properties.title = "TraceViz: Forkable, Oracle-Verified Execution Trace
 doc.core_properties.subject = "Verified algorithm visualization, execution traces, Topic Packs, Manim cinema"
 doc.core_properties.author = "Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav, Sneha V. Desai"
 doc.core_properties.keywords = "verified visualization; execution traces; algorithm education; topic packs; Manim; concurrency"
-doc.save(OUT / "TraceViz_JETIA_Manuscript.docx")
-print("wrote", OUT / "TraceViz_JETIA_Manuscript.docx")
+doc.save(OUT / "TraceViz_JETIA_Short_Manuscript.docx")
+print("wrote", OUT / "TraceViz_JETIA_Short_Manuscript.docx")
