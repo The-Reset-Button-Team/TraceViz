@@ -1,7 +1,7 @@
 """Build the JETIA-format TraceViz manuscript (DOCX).
 
 Run: python scripts/make_manuscript.py
-Output: docs/manuscript/TraceViz_IEEE_Manuscript.docx
+Output: docs/manuscript/TraceViz_IEEE_Appendix_Manuscript.docx
 """
 from __future__ import annotations
 
@@ -152,11 +152,11 @@ def page_number(p):
 # ---------------------------------------------------------------- front matter
 para("TraceViz: Forkable, Oracle-Verified Execution Traces with Content-Addressed Manim Cinema for Systems Education",
      24, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=10)
-para("Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav, Sneha V. Desai",
+para("Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin Chaukhande",
      11, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
-para("Department of Computer Engineering, [Institute Name], Savitribai Phule Pune University, Pune, India",
+para("Department of Computer Engineering, Vishwakarma Institute of Technology (VIT), Pune, Maharashtra, India",
      10, align=WD_ALIGN_PARAGRAPH.CENTER, after=2, color=MUTED)
-para("Emails: aarav.kulkarni@example.com, isha.patil@example.com, rohan.jadhav@example.com, sneha.desai@example.com",
+para("Corresponding author: Dr. Vijayendra Gaikwad.",
      9, align=WD_ALIGN_PARAGRAPH.CENTER, after=10, color=MUTED)
 para("Abstract—Process-based topics such as B+ tree insertion, CPU scheduling, page replacement and transaction isolation "
      "are difficult because correctness depends on intermediate states, not only the final answer. Existing visualisers "
@@ -511,9 +511,9 @@ para("The evidence is reproducible from the repository. npm run metrics writes m
      "npm run test runs the TypeScript suites; python -m pytest -q renderer/tests runs the renderer suites; npm run shoot "
      "captures the screenshots; scripts/make_manuscript.py rebuilds this document. The metrics script reports completion, "
      "replay and oracle acceptance separately, and the manuscript reports the same numbers rather than a composite score.", indent=True)
-para("A limitation of the present package is that the author block and affiliation in this manuscript are placeholders. They "
-     "must be replaced before submission; the repository README for the manuscript records every placeholder. The code and "
-     "the evidence are independent of that replacement.", indent=True)
+para("A limitation of the present package is that all reported evidence comes from the reference corpus and the authors' "
+     "test suites, not from an independent replication. The corpus is reproducible from the repository; the manuscript "
+     "README records the commands and the exact metrics file. The implementation and the evidence do not depend on the venue.", indent=True)
 
 subtitle("III.9 Implementation and instrumentation")
 para("The browser application is a Vite/React/TypeScript app. The trust-critical engine has no DOM dependency: src/lang, "
@@ -932,22 +932,20 @@ para("TraceViz treats a run as both the object of learning and the object of evi
 
 title("VI. AUTHOR'S CONTRIBUTION")
 for line in [
-    "Conceptualization: Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav and Sneha V. Desai.",
-    "Methodology: Aarav S. Kulkarni and Isha R. Patil.",
-    "Investigation: Rohan M. Jadhav and Sneha V. Desai.",
-    "Discussion of results: Aarav S. Kulkarni and Rohan M. Jadhav.",
-    "Writing – Original Draft: Aarav S. Kulkarni.",
-    "Writing – Review and Editing: Isha R. Patil and Sneha V. Desai.",
-    "Resources: Isha R. Patil.",
-    "Supervision: Prof. A. R. Deshmukh.",
+    "Conceptualization: Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Methodology: Vijayendra Gaikwad and Prasoon Amol Bodke.",
+    "Investigation: Atharv Deepak Bodkhe, Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Discussion of results: all authors.",
+    "Writing – Original Draft: Prasoon Amol Bodke and Atharv Deepak Bodkhe.",
+    "Writing – Review and Editing: all authors.",
+    "Resources: Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Supervision: Dr. Vijayendra Gaikwad.",
     "Approval of the final text: all authors.",
 ]:
     para(line, 9, align=WD_ALIGN_PARAGRAPH.LEFT, after=2)
 
 title("VII. ACKNOWLEDGMENTS")
-para("The authors thank Prof. A. R. Deshmukh for supervision and the Department of Computer Engineering for supporting the "
-     "project. The implementation is open and runs offline; the Manim renderer is optional and the SVG workbench is the "
-     "authoritative artifact.", 9)
+para("The authors thank the Department of Computer Engineering, Vishwakarma Institute of Technology (VIT), Pune for institutional support. The implementation is open and runs offline; the Manim renderer is optional and the SVG workbench is the authoritative artifact.", 9)
 
 title("VIII. REFERENCES")
 refs = [
@@ -986,7 +984,7 @@ page_number(footer)
 
 doc.core_properties.title = "TraceViz: Forkable, Oracle-Verified Execution Traces with Content-Addressed Manim Cinema for Systems Education"
 doc.core_properties.subject = "Verified algorithm visualization, execution traces, Topic Packs, Manim cinema"
-doc.core_properties.author = "Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav, Sneha V. Desai"
+doc.core_properties.author = "Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin Chaukhande"
 doc.core_properties.keywords = "verified visualization; execution traces; algorithm education; topic packs; Manim; concurrency"
 title("APPENDIX A. TRACESCRIPT EXAMPLES")
 para("A.1 Bubble sort", 9, True, align=WD_ALIGN_PARAGRAPH.LEFT, after=2)
@@ -1284,5 +1282,5 @@ para("The manuscript is designed to be auditable: a reader can follow the trace 
      "the event list to the replay, from the replay to the oracle, and from the replayed state to the SVG stage and the "
      "Cinema film. The checklist above is the minimum before that chain is presented as a submission.", indent=True)
 
-doc.save(OUT / "TraceViz_IEEE_Manuscript.docx")
-print("wrote", OUT / "TraceViz_IEEE_Manuscript.docx")
+doc.save(OUT / "TraceViz_IEEE_Appendix_Manuscript.docx")
+print("wrote", OUT / "TraceViz_IEEE_Appendix_Manuscript.docx")

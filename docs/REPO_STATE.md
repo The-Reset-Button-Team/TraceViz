@@ -139,3 +139,19 @@ Verification at time of writing: `corepack pnpm test` 981 passed; full typecheck
 design/architecture lint clean; `python -m pytest -q renderer/tests` 58 passed; Playwright
 screenshots in `.artifacts/screens/` for the new topics with the Cinema service online
 (Pillow backend and a small Manim-backed segment) and offline.
+
+## Manuscript finalization (2026-12-10)
+
+- Author block in every manuscript script is filled: Dr. Vijayendra Gaikwad,
+  Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin
+  Chaukhande; Department of Computer Engineering, Vishwakarma Institute of
+  Technology (VIT), Pune.
+- The primary IEEE paper is now the sections-only 17-page build written by
+  `scripts/make_ieee_sections.py` (Abstract, Keywords, Introduction, Literature
+  Review, Methodology, Results and Discussion, Conclusion, References). The old
+  appendix build is written by `scripts/make_ieee_long.py` to
+  `TraceViz_IEEE_Appendix_Manuscript.docx` only when requested.
+- `docs/reference/TraceVizIEEEManuscript.pdf` was refreshed from the primary
+  sections-only PDF.
+- Records still needed before submission: accepted/published dates and a
+  corresponding e-mail address if the venue requires one.

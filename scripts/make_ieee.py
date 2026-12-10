@@ -143,11 +143,11 @@ def page_number(p):
 # ---------------------------------------------------------------- front matter
 para("TraceViz: Forkable, Oracle-Verified Execution Traces with Content-Addressed Manim Cinema for Systems Education",
      24, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=10)
-para("Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav, Sneha V. Desai",
+para("Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin Chaukhande",
      11, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
-para("Department of Computer Engineering, [Institute Name], Savitribai Phule Pune University, Pune, India",
+para("Department of Computer Engineering, Vishwakarma Institute of Technology (VIT), Pune, Maharashtra, India",
      10, align=WD_ALIGN_PARAGRAPH.CENTER, after=2, color=MUTED)
-para("Emails: aarav.kulkarni@example.com, isha.patil@example.com, rohan.jadhav@example.com, sneha.desai@example.com",
+para("Corresponding author: Dr. Vijayendra Gaikwad.",
      9, align=WD_ALIGN_PARAGRAPH.CENTER, after=10, color=MUTED)
 para("Abstract—Process-based topics such as B+ tree insertion, CPU scheduling, page replacement and transaction isolation "
      "are difficult because correctness depends on intermediate states, not only the final answer. Existing visualisers "
@@ -456,22 +456,20 @@ para("TraceViz treats a run as both the object of learning and the object of evi
 
 title("VI. AUTHOR'S CONTRIBUTION")
 for line in [
-    "Conceptualization: Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav and Sneha V. Desai.",
-    "Methodology: Aarav S. Kulkarni and Isha R. Patil.",
-    "Investigation: Rohan M. Jadhav and Sneha V. Desai.",
-    "Discussion of results: Aarav S. Kulkarni and Rohan M. Jadhav.",
-    "Writing – Original Draft: Aarav S. Kulkarni.",
-    "Writing – Review and Editing: Isha R. Patil and Sneha V. Desai.",
-    "Resources: Isha R. Patil.",
-    "Supervision: Prof. A. R. Deshmukh.",
+    "Conceptualization: Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Methodology: Vijayendra Gaikwad and Prasoon Amol Bodke.",
+    "Investigation: Atharv Deepak Bodkhe, Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Discussion of results: all authors.",
+    "Writing – Original Draft: Prasoon Amol Bodke and Atharv Deepak Bodkhe.",
+    "Writing – Review and Editing: all authors.",
+    "Resources: Pranav Girish Chaudhari and Daksh Nitin Chaukhande.",
+    "Supervision: Dr. Vijayendra Gaikwad.",
     "Approval of the final text: all authors.",
 ]:
     para(line, 9, align=WD_ALIGN_PARAGRAPH.LEFT, after=2)
 
 title("VII. ACKNOWLEDGMENTS")
-para("The authors thank Prof. A. R. Deshmukh for supervision and the Department of Computer Engineering for supporting the "
-     "project. The implementation is open and runs offline; the Manim renderer is optional and the SVG workbench is the "
-     "authoritative artifact.", 9)
+para("The authors thank the Department of Computer Engineering, Vishwakarma Institute of Technology (VIT), Pune for institutional support. The implementation is open and runs offline; the Manim renderer is optional and the SVG workbench is the authoritative artifact.", 9)
 
 title("VIII. REFERENCES")
 refs = [
@@ -510,7 +508,7 @@ page_number(footer)
 
 doc.core_properties.title = "TraceViz: Forkable, Oracle-Verified Execution Traces with Content-Addressed Manim Cinema for Systems Education"
 doc.core_properties.subject = "Verified algorithm visualization, execution traces, Topic Packs, Manim cinema"
-doc.core_properties.author = "Aarav S. Kulkarni, Isha R. Patil, Rohan M. Jadhav, Sneha V. Desai"
+doc.core_properties.author = "Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe, Pranav Girish Chaudhari, Daksh Nitin Chaukhande"
 doc.core_properties.keywords = "verified visualization; execution traces; algorithm education; topic packs; Manim; concurrency"
 doc.save(OUT / "TraceViz_IEEE_Short_Manuscript.docx")
 print("wrote", OUT / "TraceViz_IEEE_Short_Manuscript.docx")

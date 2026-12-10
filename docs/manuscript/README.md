@@ -4,44 +4,61 @@
 |---|---|---|
 | `TraceViz_JETIA_Manuscript.docx` | JETIA template | 17 |
 | `TraceViz_JETIA_Manuscript.pdf` | JETIA preview | 17 |
-| `TraceViz_IEEE_Manuscript.docx` | IEEE two-column, extended | 17 |
+| `TraceViz_IEEE_Manuscript.docx` | IEEE two-column, sections only | 17 |
 | `TraceViz_IEEE_Manuscript.pdf` | IEEE preview | 17 |
-| `TraceViz_JETIA_Short_Manuscript.*` | original compact JETIA version | 8 |
-| `TraceViz_IEEE_Short_Manuscript.*` | compact IEEE version (script only unless built) | 6 |
+| `TraceViz_IEEE_Sections_Manuscript.*` | identical copy kept for format review | 17 |
+| `TraceViz_JETIA_Short_Manuscript.*` | compact JETIA version | 8 |
+| `TraceViz_IEEE_Short_Manuscript.*` | compact IEEE version | 6 |
 
-Both DOCX files are native Word documents. The PDFs are Word-rendered
-previews. The JETIA files follow `docs/reference/Template JETIA.docx`:
-Times New Roman 10, A4, title/authors/front matter, Roman-numbered sections,
-figures/tables, 8pt references. The IEEE file uses a full-width title/abstract
-and a two-column body with IEEE-style abstract/index terms; the extended version is 17 pages.
+`docs/reference/TraceVizIEEEManuscript.pdf` is the same 17-page sections-only
+IEEE build.
 
-The extended JETIA manuscript contains the case studies, validation-stage and
-limit tables, per-program metrics, threats to validity, appendices (TraceScript
-examples, metric definitions, pack checklist, glossary, worked concurrency
-contract) and the explicit novelty claim in **II.4**.
+## Authors and format
+
+Both 17-page papers use:
+
+> Dr. Vijayendra Gaikwad, Prasoon Amol Bodke, Atharv Deepak Bodkhe,
+> Pranav Girish Chaudhari and Daksh Nitin Chaukhande
+
+> Department of Computer Engineering, Vishwakarma Institute of Technology (VIT),
+> Pune, Maharashtra, India
+
+The IEEE build contains exactly the requested sections: Abstract, Keywords,
+Introduction, Literature Review, Methodology, Results and Discussion,
+Conclusion, References. It has no appendices, author-contribution or
+acknowledgment blocks. Section titles are centred and not bold; body text is
+10 pt; tables, captions, source lines and code listings are 8 pt; all text is
+Times New Roman. Only the two metrics-related figures are included:
+`figures/metrics.png` (Figure 1) and `figures/coverage.png` (Figure 2).
+
+The JETIA build follows `docs/reference/Template JETIA.docx` and additionally
+keeps the template's author-contribution and acknowledgment sections.
 
 ## Before submission
 
-Replace:
+Confirm or replace:
 
-- author names/order
-- `[Institute Name]`
-- ORCID links and emails
-- accepted/published dates
-- author-contribution roles
-- acknowledgment / funding
+- accepted/published dates in the JETIA article-information block
+- a corresponding e-mail address if the venue requires one (none was supplied;
+  the papers currently name the corresponding author only)
+- funding statement, if any
+- author order and affiliation spelling
 
 If the venue needs double-blind review, remove the author block.
 
 ## Rebuild
 
 ```bash
-python scripts/make_jetia_long.py   # → TraceViz_JETIA_Manuscript.docx
-python scripts/make_manuscript.py   # → TraceViz_JETIA_Short_Manuscript.docx
-python scripts/make_ieee_long.py     # → TraceViz_IEEE_Manuscript.docx
+python scripts/make_jetia_long.py       # → TraceViz_JETIA_Manuscript.docx
+python scripts/make_manuscript.py       # → TraceViz_JETIA_Short_Manuscript.docx
+python scripts/make_ieee_sections.py    # → TraceViz_IEEE_Manuscript.docx + Sections copy
+python scripts/make_ieee.py             # → TraceViz_IEEE_Short_Manuscript.docx
+python scripts/make_ieee_long.py        # optional appendix archive only
 ```
 
-Then export each DOCX to PDF with Word (`docx2pdf`) or LibreOffice.
+Then export each DOCX to PDF with Word (`docx2pdf`) or LibreOffice. The primary
+IEEE output is the sections-only build; `make_ieee_long.py` is retained only for
+the older appendix archive and writes `TraceViz_IEEE_Appendix_Manuscript.docx`.
 
 ## Evidence used
 
@@ -52,5 +69,5 @@ Then export each DOCX to PDF with Word (`docx2pdf`) or LibreOffice.
   58 renderer tests.
 - Manim 0.19.2 local render of a 10-step 1280×720 Scheduler segment (6.9 s).
 
-Figures 3–10 are UI screenshots or generated diagrams. The landing figure is
-the current minimal topic index.
+The IEEE figures are limited to measured metrics and program coverage. UI
+screenshots remain in `figures/` for the JETIA build and for talks.
