@@ -1,6 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n/en";
 import { useLabStore } from "../store/useLabStore";
+import { ShortcutModal } from "./ShortcutModal";
+import { AnimatedTooltip } from "./ui/animated-tooltip";
+import { MovingBorderButton } from "./ui/moving-border";
 
 const speeds = [0.5, 1, 2, 4] as const;
 
@@ -16,6 +19,7 @@ export function PlaybackControls(): JSX.Element {
   const previous = useLabStore((state) => state.previous);
   const togglePlay = useLabStore((state) => state.togglePlay);
   const setSpeed = useLabStore((state) => state.setSpeed);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
     if (!playing || trace === null) {
@@ -53,7 +57,10 @@ export function PlaybackControls(): JSX.Element {
       }
 
       const state = useLabStore.getState();
-      if (event.code === "Space") {
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+      } else if (event.code === "Space") {
         event.preventDefault();
         togglePlay();
       } else if (event.key === "ArrowRight") {
@@ -77,10 +84,10 @@ export function PlaybackControls(): JSX.Element {
         }
       } else if (event.key >= "1" && event.key <= "4") {
         const modes = ["watch", "predict", "simulate", "bug-hunt"] as const;
-        const mode = modes[Number(event.key) - 1];
-        if (mode !== undefined) {
+        const nextMode = modes[Number(event.key) - 1];
+        if (nextMode !== undefined) {
           event.preventDefault();
-          state.setMode(mode);
+          state.setMode(nextMode);
         }
       }
     };
@@ -106,51 +113,85 @@ export function PlaybackControls(): JSX.Element {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={previous}
-        disabled={trace === null || atStart}
-        className="border border-line px-2.5 py-1 text-xs disabled:opacity-40"
+      <div
+        role="group"
+        aria-label="Playback controls"
+        className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-0.5"
       >
-        {t.previous}
-      </button>
-      <button
-        type="button"
-        onClick={togglePlay}
-        disabled={trace === null || mode !== "watch"}
-        className="border border-ink px-2.5 py-1 text-xs disabled:opacity-40"
-      >
-        {playing ? t.pause : t.play}
-      </button>
-      <button
-        type="button"
-        onClick={next}
-        disabled={trace === null || atEnd || mustPredict || mustMove}
-        className="border border-line px-2.5 py-1 text-xs disabled:opacity-40"
-      >
-        {t.next}
-      </button>
+        <AnimatedTooltip label={t.previous} shortcut="←">
+          <button
+            type="button"
+            onClick={previous}
+            disabled={trace === null || atStart}
+            className="min-h-[32px] rounded-[6px] px-2.5 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-3)] disabled:opacity-40"
+          >
+            {t.previous}
+          </button>
+        </AnimatedTooltip>
 
-      <label className="flex items-center gap-1 text-xs text-muted">
-        {t.speed}
-        <select
-          value={String(speed)}
-          onChange={(event) => setSpeed(Number(event.target.value))}
-          className="border border-line bg-paper px-1 py-1 text-ink"
+        <AnimatedTooltip label={playing ? t.pause : t.play} shortcut="Space">
+          <MovingBorderButton
+            type="button"
+            onClick={togglePlay}
+            disabled={trace === null || mode !== "watch"}
+            active={!playing && mode === "watch"}
+            className="min-h-[32px]"
+          >
+            {playing ? t.pause : t.play}
+          </MovingBorderButton>
+        </AnimatedTooltip>
+
+        <AnimatedTooltip label={t.next} shortcut="→">
+          <button
+            type="button"
+            onClick={next}
+            disabled={trace === null || atEnd || mustPredict || mustMove}
+            className="min-h-[32px] rounded-[6px] px-2.5 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-3)] disabled:opacity-40"
+          >
+            {t.next}
+          </button>
+        </AnimatedTooltip>
+      </div>
+
+      <AnimatedTooltip label={t.speed}>
+        <label className="flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] px-2.5 py-1 text-xs text-muted">
+          <span>{t.speed}</span>
+          <select
+            value={String(speed)}
+            onChange={(event) => setSpeed(Number(event.target.value))}
+            className="bg-transparent font-mono text-ink focus-visible:outline-none"
+          >
+            {speeds.map((value) => (
+              <option key={String(value)} value={String(value)}>
+                {String(value)}x
+              </option>
+            ))}
+          </select>
+        </label>
+      </AnimatedTooltip>
+
+      <AnimatedTooltip label={t.keyboardShortcuts} shortcut="?">
+        <button
+          type="button"
+          data-testid="shortcuts-open"
+          aria-label={t.keyboardShortcuts}
+          onClick={() => setShortcutsOpen(true)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] font-mono text-xs text-muted hover:bg-[var(--surface-2)] hover:text-ink"
         >
-          {speeds.map((value) => (
-            <option key={String(value)} value={String(value)}>
-              {String(value)}x
-            </option>
-          ))}
-        </select>
-      </label>
+          ?
+        </button>
+      </AnimatedTooltip>
 
       {mode === "predict" ? (
-        <span className="text-xs text-muted">
+        <span className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-ink">
           {t.score}: {String(score.correct)}/{String(score.total)}
         </span>
       ) : null}
+
+      <ShortcutModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
     </div>
   );
 }

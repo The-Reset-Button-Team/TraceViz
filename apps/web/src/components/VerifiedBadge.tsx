@@ -5,7 +5,7 @@ function CheckIcon(): JSX.Element {
   return (
     <svg
       viewBox="0 0 16 16"
-      className="h-3.5 w-3.5"
+      className="h-3.5 w-3.5 shrink-0"
       aria-hidden="true"
     >
       <path
@@ -27,10 +27,10 @@ export function VerifiedBadge(): JSX.Element {
     return (
       <span
         role="status"
-        className="inline-flex items-center gap-2 border border-ink px-2.5 py-1 text-xs"
+        className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 py-1 text-xs"
       >
-        <span className="font-semibold">{t.challengeTrace}</span>
-        <span className="text-muted">{t.challengeHelp}</span>
+        <span className="font-semibold text-ink">{t.challengeTrace}</span>
+        <span className="hidden text-muted xl:inline">{t.challengeHelp}</span>
       </span>
     );
   }
@@ -43,12 +43,12 @@ export function VerifiedBadge(): JSX.Element {
     return (
       <span
         role="status"
-        className="inline-flex items-center gap-2 border border-ink px-2.5 py-1 text-xs"
+        className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 py-1 text-xs"
       >
         <CheckIcon />
-        <span className="font-semibold">{t.verified}</span>
-        <span className="font-mono text-muted">{hash}</span>
-        <span className="text-muted">
+        <span className="font-semibold text-ink">{t.verified}</span>
+        <span className="font-mono tabular-nums text-muted">{hash}</span>
+        <span className="hidden font-mono tabular-nums text-muted xl:inline">
           {String(passed)}/{String(validated.invariants.length)}{" "}
           {t.invariantsPassed}
         </span>
@@ -59,7 +59,7 @@ export function VerifiedBadge(): JSX.Element {
   return (
     <span
       role="status"
-      className="inline-flex items-center gap-2 border border-vermilion px-2.5 py-1 text-xs text-vermilion"
+      className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-control)] border border-vermilion bg-[var(--surface-1)] px-2.5 py-1 text-xs text-vermilion"
     >
       <span className="font-semibold">{t.notVerified}</span>
     </span>

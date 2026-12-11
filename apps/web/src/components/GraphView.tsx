@@ -9,11 +9,11 @@ type Props = {
 type Point = { x: number; y: number };
 
 function positionOnCircle(index: number, count: number): Point {
-  const center = { x: 340, y: 180 };
+  const center = { x: 340, y: 170 };
   if (count <= 1) {
     return center;
   }
-  const radius = Math.min(150, 60 + count * 8);
+  const radius = Math.min(135, 65 + count * 9);
   const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
   return {
     x: center.x + radius * Math.cos(angle),
@@ -53,13 +53,12 @@ export function GraphView({ state, event }: Props): JSX.Element {
   );
 
   return (
-    <div className="overflow-x-auto">
+    <div className="w-full overflow-x-auto">
       <svg
-        width={680}
-        height={360}
+        viewBox="0 0 680 340"
         role="img"
         aria-label={`Graph with ${String(nodes.length)} nodes and ${String(edges.length)} edges`}
-        className="block"
+        className="mx-auto block h-auto w-full max-w-[680px]"
       >
         <title>Graph nodes and traversed state</title>
         <defs>
@@ -95,8 +94,8 @@ export function GraphView({ state, event }: Props): JSX.Element {
               />
             );
           }
-          const start = trim(source, target, 22);
-          const end = trim(target, source, 28);
+          const start = trim(source, target, 24);
+          const end = trim(target, source, 30);
           return (
             <line
               key={edge.edgeId}
@@ -124,7 +123,7 @@ export function GraphView({ state, event }: Props): JSX.Element {
                 <circle
                   cx={point.x}
                   cy={point.y}
-                  r={24}
+                  r={26}
                   fill="none"
                   stroke="var(--ink)"
                   strokeWidth={1}
@@ -133,8 +132,8 @@ export function GraphView({ state, event }: Props): JSX.Element {
               <circle
                 cx={point.x}
                 cy={point.y}
-                r={20}
-                fill={isVisited ? "var(--ink)" : "var(--paper)"}
+                r={21}
+                fill={isVisited ? "var(--ink)" : "var(--surface-2)"}
                 stroke={isCurrent ? "var(--vermilion)" : "var(--ink)"}
                 strokeWidth={isCurrent ? 3 : 1.5}
               />
@@ -142,9 +141,10 @@ export function GraphView({ state, event }: Props): JSX.Element {
                 x={point.x}
                 y={point.y + 4}
                 textAnchor="middle"
-                fontFamily="ui-monospace, monospace"
-                fontSize={11}
-                fill={isVisited ? "var(--paper)" : "var(--ink)"}
+                fontFamily="var(--font-mono)"
+                fontWeight={isCurrent ? 700 : 500}
+                fontSize={12}
+                fill={isVisited ? "var(--surface-0)" : "var(--ink)"}
               >
                 {node.length > 6 ? `${node.slice(0, 5)}.` : node}
               </text>

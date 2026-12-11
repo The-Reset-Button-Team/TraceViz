@@ -20,7 +20,7 @@ export function ThemeToggle(): JSX.Element {
       title={label}
       aria-pressed={theme === "dark"}
       onClick={() => setTheme(next)}
-      className="inline-flex h-8 w-8 items-center justify-center border border-line bg-paper text-ink hover:bg-tint focus-visible:outline focus-visible:outline-2"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] text-ink hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2"
     >
       {theme === "dark" ? (
         <svg

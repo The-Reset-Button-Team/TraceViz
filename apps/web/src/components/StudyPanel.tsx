@@ -208,16 +208,18 @@ export function StudyPanel(): JSX.Element {
       ) : null}
 
       {!consented ? (
-        <section className="border border-line bg-paper p-6">
+        <section className="rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-6 shadow-[var(--shadow-plate)]">
           <h3 className="mb-2 text-base font-semibold">{t.studyConsentTitle}</h3>
           <p className="mb-3 text-sm text-muted">{t.studyIntro}</p>
-          <p className="mb-4 text-sm">{t.studyConsentBody}</p>
+          <p className="mb-4 rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 text-sm">
+            {t.studyConsentBody}
+          </p>
           <button
             type="button"
             data-testid="study-consent-grant"
             disabled={submitting}
             onClick={() => void grantConsent(true)}
-            className="border border-ink bg-ink px-4 py-2 text-xs font-medium text-paper disabled:opacity-50"
+            className="min-h-[36px] rounded-[var(--radius-control)] border border-ink bg-ink px-4 py-2 text-xs font-medium text-paper disabled:opacity-50"
           >
             {t.studyConsentGrant}
           </button>
