@@ -15,3 +15,4 @@ Each component has been adapted for Vite + React 19 + Tailwind CSS 4 (`motion/re
 | Code Block | `apps/web/src/components/ui/code-block.tsx` | https://ui.aceternity.com/components/code-block | Aceternity UI Free Licence |
 | Expandable Card | `apps/web/src/components/ui/expandable-card.tsx` | https://ui.aceternity.com/components/expandable-card | Aceternity UI Free Licence |
 | Multi Step Loader | `apps/web/src/components/ui/multi-step-loader.tsx` | https://ui.aceternity.com/components/multi-step-loader | Aceternity UI Free Licence |
+| Stateful Button | `apps/web/src/components/ui/stateful-button.tsx` | https://ui.aceternity.com/components/stateful-button | Aceternity UI Free Licence |

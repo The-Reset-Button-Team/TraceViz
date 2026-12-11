@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { TraceEvent } from "@traceviz/core";
 import { t } from "../i18n/en";
+import { cn } from "../lib/cn";
 import {
   buildCompare,
   buildDequeue,
@@ -45,14 +46,14 @@ export function SimulatePanel(): JSX.Element | null {
     return (
       <div className="space-y-2" aria-live="polite">
         <p className="text-sm font-semibold">{t.completed}</p>
-        <p className="text-xs text-muted">
+        <p className="font-mono text-xs text-muted">
           {t.score}: {String(simulateScore.correct)} /{" "}
           {String(simulateScore.total)} {t.attempts}
         </p>
         <button
           type="button"
           onClick={() => setMode("simulate")}
-          className="border border-ink px-3 py-1 text-xs"
+          className="rounded-[var(--radius-control)] border border-ink px-3 py-1 text-xs hover:bg-paper-raised"
         >
           {t.restart}
         </button>
@@ -82,9 +83,20 @@ export function SimulatePanel(): JSX.Element | null {
     }
   };
 
+  const btnCls =
+    "rounded-[var(--radius-control)] border border-line bg-paper px-3 py-1 text-xs transition-colors hover:border-ink hover:bg-paper-raised disabled:opacity-40";
+
   return (
     <div className="space-y-3" aria-live="polite">
-      <p className="text-sm font-semibold">{t.simulatePrompt}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">{t.simulatePrompt}</p>
+        {simulateScore.total > 0 ? (
+          <span className="rounded-[var(--radius-control)] border border-line bg-paper-raised px-2 py-0.5 font-mono text-[11px] text-ink">
+            {t.score}: {String(simulateScore.correct)}/
+            {String(simulateScore.total)}
+          </span>
+        ) : null}
+      </div>
 
       {state.array !== undefined ? (
         <div className="space-y-2">
@@ -109,7 +121,7 @@ export function SimulatePanel(): JSX.Element | null {
                       ),
                     )
               }
-              className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+              className={btnCls}
             >
               {t.compareAction}
             </button>
@@ -127,7 +139,7 @@ export function SimulatePanel(): JSX.Element | null {
                       ),
                     )
               }
-              className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+              className={btnCls}
             >
               {t.swapAction}
             </button>
@@ -140,7 +152,7 @@ export function SimulatePanel(): JSX.Element | null {
                     ? undefined
                     : perform(buildProbe(state, selectedOne))
                 }
-                className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+                className={btnCls}
               >
                 {t.probeAction}
               </button>
@@ -151,7 +163,7 @@ export function SimulatePanel(): JSX.Element | null {
                 type="number"
                 value={writeValue}
                 onChange={(event) => setWriteValue(event.target.value)}
-                className="w-20 border border-line bg-paper px-1 py-1 font-mono text-ink"
+                className="w-20 rounded-[var(--radius-control)] border border-line bg-paper px-1.5 py-1 font-mono text-ink"
               />
             </label>
             <button
@@ -164,7 +176,7 @@ export function SimulatePanel(): JSX.Element | null {
                       buildWrite(state, selectedOne, writeNumber),
                     )
               }
-              className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+              className={btnCls}
             >
               {t.writeAction}
             </button>
@@ -177,7 +189,7 @@ export function SimulatePanel(): JSX.Element | null {
                 <input
                   value={varName}
                   onChange={(event) => setVarName(event.target.value)}
-                  className="w-24 border border-line bg-paper px-1 py-1 font-mono text-ink"
+                  className="w-24 rounded-[var(--radius-control)] border border-line bg-paper px-1.5 py-1 font-mono text-ink"
                 />
               </label>
               <label className="flex items-center gap-1 text-xs text-muted">
@@ -185,7 +197,7 @@ export function SimulatePanel(): JSX.Element | null {
                 <input
                   value={varValue}
                   onChange={(event) => setVarValue(event.target.value)}
-                  className="w-20 border border-line bg-paper px-1 py-1 font-mono text-ink"
+                  className="w-20 rounded-[var(--radius-control)] border border-line bg-paper px-1.5 py-1 font-mono text-ink"
                 />
               </label>
               <button
@@ -199,7 +211,7 @@ export function SimulatePanel(): JSX.Element | null {
                     ),
                   )
                 }
-                className="border border-line px-3 py-1 text-xs"
+                className={btnCls}
               >
                 {t.setVarAction}
               </button>
@@ -215,7 +227,7 @@ export function SimulatePanel(): JSX.Element | null {
             <input
               value={nodeValue}
               onChange={(event) => setNodeValue(event.target.value)}
-              className="w-24 border border-line bg-paper px-1 py-1 font-mono text-ink"
+              className="w-24 rounded-[var(--radius-control)] border border-line bg-paper px-1.5 py-1 font-mono text-ink"
             />
           </label>
           <button
@@ -226,7 +238,7 @@ export function SimulatePanel(): JSX.Element | null {
                 ? undefined
                 : perform(buildVisit(nodeValue.trim()))
             }
-            className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+            className={btnCls}
           >
             {t.visitAction}
           </button>
@@ -240,7 +252,7 @@ export function SimulatePanel(): JSX.Element | null {
             <input
               value={containerValue}
               onChange={(event) => setContainerValue(event.target.value)}
-              className="w-24 border border-line bg-paper px-1 py-1 font-mono text-ink"
+              className="w-24 rounded-[var(--radius-control)] border border-line bg-paper px-1.5 py-1 font-mono text-ink"
             />
           </label>
           {queueId === undefined ? null : (
@@ -255,7 +267,7 @@ export function SimulatePanel(): JSX.Element | null {
                     ),
                   )
                 }
-                className="border border-line px-3 py-1 text-xs"
+                className={btnCls}
               >
                 {t.enqueueAction}
               </button>
@@ -263,7 +275,7 @@ export function SimulatePanel(): JSX.Element | null {
                 type="button"
                 disabled={(state.queues?.[queueId]?.length ?? 0) === 0}
                 onClick={() => perform(buildDequeue(state, queueId))}
-                className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+                className={btnCls}
               >
                 {t.dequeueAction}
               </button>
@@ -281,7 +293,7 @@ export function SimulatePanel(): JSX.Element | null {
                     ),
                   )
                 }
-                className="border border-line px-3 py-1 text-xs"
+                className={btnCls}
               >
                 {t.pushAction}
               </button>
@@ -289,7 +301,7 @@ export function SimulatePanel(): JSX.Element | null {
                 type="button"
                 disabled={(state.stacks?.[stackId]?.length ?? 0) === 0}
                 onClick={() => perform(buildPop(state, stackId))}
-                className="border border-line px-3 py-1 text-xs disabled:opacity-40"
+                className={btnCls}
               >
                 {t.popAction}
               </button>
@@ -300,14 +312,18 @@ export function SimulatePanel(): JSX.Element | null {
 
       {lastMove === null ? null : (
         <p
-          className={`border-l-2 pl-2 text-xs ${
+          className={cn(
+            "flex items-center gap-1.5 border-l-2 pl-2 text-xs",
             lastMove.exact
               ? "border-ink text-ink"
-              : "border-vermilion text-vermilion"
-          }`}
+              : "border-vermilion text-vermilion",
+          )}
           role="status"
         >
-          {lastMove.message}
+          <span aria-hidden="true" className="font-mono font-bold">
+            {lastMove.exact ? "[OK]" : "[!]"}
+          </span>
+          <span>{lastMove.message}</span>
         </p>
       )}
     </div>
