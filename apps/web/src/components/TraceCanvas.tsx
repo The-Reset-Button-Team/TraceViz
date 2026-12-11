@@ -33,9 +33,9 @@ export function TraceCanvas(): JSX.Element {
           aria-hidden="true"
           className="grid grid-cols-1 gap-3 md:grid-cols-3"
         >
-          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-paper-raised/60" />
-          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-paper-raised/60" />
-          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-paper-raised/60" />
+          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-2)]" />
+          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-2)]" />
+          <div className="h-24 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-2)]" />
         </div>
       </div>
     );
@@ -80,12 +80,14 @@ export function TraceCanvas(): JSX.Element {
   return (
     <GridBackground
       variant="dots"
-      className="rounded-[var(--radius-plate)] border border-line bg-paper p-4"
+      className="flex flex-1 flex-col rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-4 shadow-[var(--shadow-plate)]"
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-muted">
-          <span className="font-semibold text-ink">{algorithm.title}</span>
-          <span className="rounded-[var(--radius-control)] border border-line bg-paper-raised px-2 py-0.5 font-mono tabular-nums text-ink">
+      <div className="flex h-full flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5 text-xs">
+          <span className="text-[14px] font-semibold tracking-tight text-ink">
+            {algorithm.title}
+          </span>
+          <span className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 py-1 font-mono text-xs tabular-nums text-ink">
             {t.frame} {String(Math.min(cursor, total))} / {String(total)}
           </span>
         </div>
@@ -93,31 +95,33 @@ export function TraceCanvas(): JSX.Element {
         {mode === "bug-hunt" &&
         bugHunt !== null &&
         cursor > bugHunt.frames.length - 1 ? (
-          <p className="border-l-2 border-vermilion pl-2 text-xs text-vermilion">
+          <p className="mt-3 border-l-2 border-vermilion pl-2 text-xs text-vermilion">
             {t.replayUnavailable}
           </p>
         ) : null}
 
-        {state.array !== undefined ? (
-          <ArrayView
-            state={state}
-            event={event}
-            interactive={mode === "simulate"}
-            selected={selectedIndices}
-            onSelect={toggleIndex}
-          />
-        ) : state.nodes !== undefined ? (
-          <div className="space-y-4">
-            <GraphView state={state} event={event} />
+        <div className="flex flex-1 flex-col items-center justify-center py-6">
+          {state.array !== undefined ? (
+            <ArrayView
+              state={state}
+              event={event}
+              interactive={mode === "simulate"}
+              selected={selectedIndices}
+              onSelect={toggleIndex}
+            />
+          ) : state.nodes !== undefined ? (
+            <div className="w-full space-y-4">
+              <GraphView state={state} event={event} />
+              <ContainerView state={state} event={event} />
+            </div>
+          ) : state.queues !== undefined || state.stacks !== undefined ? (
             <ContainerView state={state} event={event} />
-          </div>
-        ) : state.queues !== undefined || state.stacks !== undefined ? (
-          <ContainerView state={state} event={event} />
-        ) : (
-          <pre className="overflow-auto border border-line p-3 font-mono text-xs">
-            {formatState(state)}
-          </pre>
-        )}
+          ) : (
+            <pre className="w-full overflow-auto rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 font-mono text-xs">
+              {formatState(state)}
+            </pre>
+          )}
+        </div>
       </div>
     </GridBackground>
   );

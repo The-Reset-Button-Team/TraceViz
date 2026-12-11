@@ -8,7 +8,7 @@ type CardSpotlightProps = {
 
 /**
  * Adapted from Aceternity UI Card Spotlight (https://ui.aceternity.com/components/card-spotlight)
- * Subtle border-only hover emphasis per docs/DESIGN.md (no glow, no blur, no gradient).
+ * Unified panel chrome using --surface-1, 12px radius, hairline border, and layered shadow.
  */
 export function CardSpotlight({
   children,
@@ -17,7 +17,7 @@ export function CardSpotlight({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-plate)] border border-line bg-paper transition-colors duration-150 hover:border-ink/40",
+        "rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] shadow-[var(--shadow-plate)]",
         className,
       )}
     >
