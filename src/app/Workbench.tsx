@@ -6,11 +6,16 @@ import {
   GitBranch,
   HelpCircle,
   Info,
+  Maximize2,
+  Minimize2,
   Moon,
   PanelRight,
+  Pause,
   Play,
   Presentation,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   Sun,
   X,
 } from "lucide-react";
@@ -39,6 +44,7 @@ import { ForkPopover } from "./ForkPopover";
 import type { ForkRunOutcome } from "./ForkPopover";
 import { Button, IconButton, TrustBadge } from "./ui";
 import { useCompactLayout, usePrefersReducedMotion } from "./hooks";
+import { useFullscreenToggle } from "./useFullscreenToggle";
 import {
   studyModeFromEnv,
   studySaltFromEnv,
@@ -142,8 +148,9 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const [forkSeq, setForkSeq] = useState(0);
   const [forkRatio, setForkRatio] = useState(0);
   const [announcement, setAnnouncement] = useState("");
-  const [speed, setSpeed] = useState<CinemaSpeed>(1);
+  const [speed, setSpeed] = useState<CinemaSpeed>(0.25);
   const [motionSpeed, setMotionSpeed] = useState(1);
+  const diagramFs = useFullscreenToggle();
   const compact = useCompactLayout();
   const reducedMotion = usePrefersReducedMotion();
   const cinema = useMemo(() => cinemaConfig(), []);
@@ -164,6 +171,12 @@ export function Workbench(props: WorkbenchProps): ReactElement {
   const eventCount = laneEventCount(session);
   const split = splitSeq(session);
   const divergence = divergenceSeq(session);
+  const hasChallenger =
+    session.currentId !== session.tree.rootId ||
+    divergence !== null ||
+    split !== null ||
+    dataEdited ||
+    run.program !== session.baseline.program;
   const failureSeq =
     session.checks !== null && !session.checks.ok
       ? session.checks.error.seq ?? null
@@ -513,49 +526,143 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       : null;
 
   const diagramBlock = (
-    <>
+    <div
+      ref={diagramFs.containerRef}
+      className="diagram-pane"
+      data-testid="diagram-pane"
+      data-has-challenger={hasChallenger ? "true" : "false"}
+      data-maximized={diagramFs.isMaximized ? "true" : "false"}
+      data-fallback-full={diagramFs.fallbackFull ? "true" : "false"}
+    >
+      <div className="diagram-head">
+        <div className="diagram-head-left">
+          <span className="diagram-mode-pill">
+            {hasChallenger ? "Baseline vs Challenger" : "Base View"}
+          </span>
+          <span className="diagram-step-pill">
+            Step {String(cursor)} / {String(eventCount)}
+          </span>
+        </div>
+        <div className="diagram-head-actions">
+          {diagramFs.isMaximized ? (
+            <>
+              <Button
+                variant="quiet"
+                onClick={togglePlay}
+                ariaLabel={playing ? "Pause animation" : "Play animation"}
+              >
+                {playing ? (
+                  <Pause size={14} strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <Play size={14} strokeWidth={1.75} aria-hidden />
+                )}
+                {playing ? "Pause" : "Play"}
+              </Button>
+              <Button
+                variant="quiet"
+                onClick={() => onStep(-1)}
+                ariaLabel="Previous step"
+              >
+                <SkipBack size={14} strokeWidth={1.75} aria-hidden />
+              </Button>
+              <Button
+                variant="quiet"
+                onClick={() => onStep(1)}
+                ariaLabel="Next step"
+              >
+                <SkipForward size={14} strokeWidth={1.75} aria-hidden />
+              </Button>
+              <select
+                className="control speed-select"
+                aria-label="Fullscreen playback speed"
+                value={speed}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const match = CINEMA_SPEEDS.find((candidate) => candidate === next);
+                  if (match !== undefined) {
+                    changeSpeed(match);
+                  }
+                }}
+              >
+                {CINEMA_SPEEDS.map((candidate) => (
+                  <option key={candidate} value={candidate}>
+                    {candidate}x
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : null}
+          <Button
+            variant="quiet"
+            onClick={diagramFs.toggleMaximize}
+            testId="diagram-fullscreen"
+            ariaLabel={
+              diagramFs.isMaximized
+                ? "Exit fullscreen diagram"
+                : "Maximize diagram to fullscreen"
+            }
+          >
+            {diagramFs.isMaximized ? (
+              <Minimize2 size={14} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Maximize2 size={14} strokeWidth={1.75} aria-hidden />
+            )}
+            {diagramFs.isMaximized ? "Exit Fullscreen" : "Fullscreen"}
+          </Button>
+        </div>
+      </div>
+
       <div
         className="stage-lanes"
         data-split={split === null ? "false" : "true"}
+        data-has-challenger={hasChallenger ? "true" : "false"}
       >
-        {dataEdited ? (
-          <div className="lane-caption" data-lane="baseline">
-            Baseline: the run before the value change
+        <div className="lane-column" data-lane="baseline">
+          <div className="lane-scroll">
+            <LaneStage
+              lane="baseline"
+              title={
+                hasChallenger && dataEdited
+                  ? "Baseline · Before edit"
+                  : "Baseline"
+              }
+              run={session.baseline}
+              seq={cursor}
+              template={session.pack.template}
+              reducedMotion={reducedMotion}
+            />
+          </div>
+        </div>
+        {hasChallenger ? (
+          <div className="lane-column lane-challenger" data-lane="challenger">
+            <div className="lane-scroll">
+              <LaneStage
+                lane="challenger"
+                title={dataEdited ? "Challenger · Edited input" : "Challenger"}
+                run={run}
+                seq={cursor}
+                template={session.pack.template}
+                reducedMotion={reducedMotion}
+              />
+            </div>
           </div>
         ) : null}
-        <div className="lane-scroll">
-          <LaneStage
-            lane="baseline"
-            run={session.baseline}
-            seq={cursor}
-            template={session.pack.template}
-            reducedMotion={reducedMotion}
-          />
-        </div>
-        {dataEdited ? (
-          <div className="lane-caption" data-lane="challenger">
-            Challenger: the edited input
-          </div>
-        ) : null}
-        <div className="lane-scroll lane-challenger">
-          <LaneStage
-            lane="challenger"
-            run={run}
-            seq={cursor}
-            template={session.pack.template}
-            reducedMotion={reducedMotion}
-          />
-        </div>
       </div>
 
       {showRecursion ? (
         <RecursionStrip
-          run={run}
+          run={hasChallenger ? run : session.baseline}
           cursor={cursor}
           reducedMotion={reducedMotion}
         />
       ) : null}
-    </>
+
+      {diagramFs.isMaximized ? (
+        <div className="diagram-fs-narration">
+          <NarrationBar session={session} cursor={cursor} />
+        </div>
+      ) : null}
+    </div>
   );
 
   const explainBlock = (
@@ -584,13 +691,18 @@ export function Workbench(props: WorkbenchProps): ReactElement {
       session={session}
       theme={theme}
       cursor={cursor}
+      eventCount={eventCount}
       playing={playing}
       speed={speed}
       reducedMotion={reducedMotion}
+      present={present}
       onSeek={seekFromClock}
+      onTogglePlay={togglePlay}
+      onStep={onStep}
+      onSpeedChange={changeSpeed}
       onPlaybackEnd={() => setPlaying(false)}
       onAnnounce={setAnnouncement}
-      onPresent={() => setPresent(true)}
+      onPresent={() => setPresent((current) => !current)}
     />
   ) : null;
 
@@ -598,6 +710,7 @@ export function Workbench(props: WorkbenchProps): ReactElement {
     <main
       className="workbench"
       data-present={present ? "true" : "false"}
+      data-stage-view={cinemaEnabled ? stageView : "diagram"}
       style={
         {
           "--motion-scale": String(1 / motionSpeed),

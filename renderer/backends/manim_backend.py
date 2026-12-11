@@ -76,9 +76,19 @@ def _plan_payload(plan: FramePlan) -> dict:
         "width": plan.width,
         "height": plan.height,
         "fps": 30,
+        "duration_ms": plan.duration_ms,
         "theme": plan.theme,
         "palette": dataclasses.asdict(palette),
         "provenance": dict(plan.provenance),
+        "steps": [
+            {
+                "index": step.index,
+                "seq": step.seq,
+                "start_ms": step.start_ms,
+                "end_ms": step.end_ms,
+            }
+            for step in plan.timing.steps
+        ],
         "frames": [
             {
                 "index": frame.index,
@@ -94,7 +104,12 @@ def _plan_payload(plan: FramePlan) -> dict:
 
 
 def _find_output(media_dir: Path) -> Path | None:
-    candidates = sorted(media_dir.rglob("*.mp4"))
+    candidates = sorted(
+        p for p in media_dir.rglob("*.mp4") if "partial_movie_files" not in p.parts
+    )
+    for candidate in candidates:
+        if candidate.name == "segment.mp4":
+            return candidate
     return candidates[0] if candidates else None
 
 

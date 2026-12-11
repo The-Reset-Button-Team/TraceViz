@@ -140,8 +140,7 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
   const height = Math.max(layout.height + 48, 96);
   const laneTitle = title ?? (lane === "baseline" ? "Baseline" : "Challenger");
   const railStroke = lane === "challenger" ? COLORS.accent : COLORS.border;
-  // Dashboard templates (scheduler, paging, tree) are wider than a lane. Let
-  // the SVG scale to its container instead of clipping the right half.
+  // Dashboard templates render a separate header strip instead of an inside-SVG title.
   const fluid =
     view.kind === "Scheduler" ||
     view.kind === "Paging" ||
@@ -150,11 +149,12 @@ export function LaneStage(props: LaneStageProps): React.ReactElement {
 
   const svg = (
     <svg
-      width={fluid ? "100%" : width}
-      height={fluid ? undefined : height}
+      className="lane-svg"
+      width="100%"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid meet"
-      style={fluid ? { maxWidth: width, height: "auto" } : undefined}
+      shapeRendering="geometricPrecision"
+      style={{ height: "auto" }}
       role="img"
       aria-label={`${laneTitle} lane, step ${seq}`}
       data-lane={lane}

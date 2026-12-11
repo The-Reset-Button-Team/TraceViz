@@ -539,26 +539,70 @@
   display: none;
 }
 
-/* Cinema is the presentation view: one large video per rail, not thumbnails. */
+/* Give the stage generous horizontal room in both Diagram and Cinema views. */
+.workbench[data-stage-view="diagram"],
+.workbench[data-stage-view="cinema"] {
+  --editor-width: 310px;
+  --inspector-width: 270px;
+}
+
+.workbench[data-stage-view="diagram"] .stage-scroll,
+.workbench[data-stage-view="cinema"] .stage-scroll {
+  padding: var(--space-3) var(--space-4);
+  justify-content: flex-start;
+}
+
+/* Break fixed fallback fullscreen out of backdrop-filter containing blocks. */
+.workbench:has([data-fallback-full="true"]) .stage-pane,
+.workbench:has([data-fallback-full="true"]) .cinema-pane:has([data-fallback-full="true"]),
+.workbench:has([data-fallback-full="true"]) .topbar,
+.workbench:has([data-fallback-full="true"]) .timeline-panel {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.workbench:has([data-fallback-full="true"]) .stage-pane,
+.workbench:has([data-fallback-full="true"]) .cinema-pane:has([data-fallback-full="true"]) {
+  overflow: visible !important;
+  z-index: 990;
+}
+
+/* Presentation views: single high-res Base rail until changed, then Base (left) vs Challenger (right). */
+.cinema-pane[data-forked="false"] .cinema-rail[data-lane="challenger"] {
+  display: none;
+}
+
 .stage-view[data-view="cinema"] .cinema-rails {
+  display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cinema-pane[data-forked="true"] .cinema-rails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .stage-view[data-view="cinema"] .cinema-rail {
   flex: none;
 }
 
+.stage-view[data-view="cinema"] .cinema-video-wrap {
+  max-height: min(64vh, 680px);
+}
+
 .stage-view[data-view="split"] .stage-stage {
-  grid-template-columns: minmax(0, 1.06fr) minmax(340px, 0.94fr);
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 1.08fr);
 }
 
 .stage-pane[data-template="BTree"] .stage-view[data-view="split"] .stage-stage {
-  grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(380px, 0.88fr);
 }
 
 .stage-pane[data-template="Scheduler"] .stage-view[data-view="split"] .stage-stage,
 .stage-pane[data-template="Paging"] .stage-view[data-view="split"] .stage-stage {
-  grid-template-columns: minmax(0, 1.14fr) minmax(320px, 0.86fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(400px, 0.95fr);
 }
 
 /* Offline Cinema should not reserve a big empty column beside the stage. */
@@ -568,6 +612,10 @@
 }
 
 @media (max-width: 1200px) {
+  .cinema-pane[data-forked="true"] .cinema-rails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .stage-view[data-view="split"] .stage-stage,
   .stage-pane[data-template] .stage-view[data-view="split"] .stage-stage {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -629,8 +677,14 @@
   width: 100%;
 }
 
-.workbench[data-present="true"] .lane-frame svg {
-  max-width: 960px !important;
+.workbench[data-present="true"] .lane-frame svg,
+.workbench[data-present="true"] .lane-scroll .lane-svg {
+  max-width: min(94vw, 1320px) !important;
+  max-height: 76vh;
+}
+
+.workbench[data-present="true"] .cinema-video-wrap {
+  max-height: 74vh;
 }
 
 /* ------------------------------------------------------------------- dialogs */
