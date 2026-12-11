@@ -109,11 +109,13 @@ describe("createCinemaClock", () => {
     });
   });
 
-  it("rejects speeds outside 0.5 / 1 / 1.5 / 2", () => {
+  it("rejects speeds outside 0.25 / 0.5 / 1 / 1.5 / 2", () => {
     const { manifest } = fixtures();
     const scheduler = new ManualScheduler();
     const clock = createCinemaClock({ manifest, scheduler });
 
+    clock.setSpeed(0.25);
+    expect(clock.getSpeed()).toBe(0.25);
     clock.setSpeed(1.5);
     expect(clock.getSpeed()).toBe(1.5);
     expect(() => clock.setSpeed(3)).toThrow(RangeError);

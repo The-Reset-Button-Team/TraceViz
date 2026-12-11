@@ -103,6 +103,7 @@ export type CinemaClockOptions = {
   readonly scheduler?: ClockScheduler;
   readonly driftThresholdMs?: number;
   readonly initialSeq?: number;
+  readonly initialSpeed?: CinemaSpeed;
   readonly onTick?: (state: CinemaClockState) => void;
   readonly onDrift?: (drift: CinemaClockDrift) => void;
 };
@@ -142,7 +143,7 @@ export function createCinemaClock(options: CinemaClockOptions): CinemaClock {
 
   let currentMs = clamp(timeAtSeq(times, options.initialSeq ?? 0), 0, durationMs);
   let playing = false;
-  let speed: CinemaSpeed = 1;
+  let speed: CinemaSpeed = options.initialSpeed ?? 1;
   let anchorRealMs = scheduler.now();
   let anchorSemanticMs = currentMs;
   let handle: number | null = null;

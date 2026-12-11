@@ -72,8 +72,9 @@ def _draw_arrow(
     x2: float,
     y2: float,
     color: tuple[int, int, int],
+    width: int = 2,
 ) -> None:
-    draw.line((x1, y1, x2, y2), fill=color, width=2)
+    draw.line((x1, y1, x2, y2), fill=color, width=width)
     import math
 
     dx = x2 - x1
@@ -81,7 +82,7 @@ def _draw_arrow(
     length = math.hypot(dx, dy) or 1.0
     ux = dx / length
     uy = dy / length
-    size = 6.0
+    size = 8.0 + width
     base_x = x2 - ux * size
     base_y = y2 - uy * size
     half = size * 0.55
@@ -137,43 +138,43 @@ def draw_frame(
     ui = lambda size: _font(fonts, "ui", max(7, int(size)))  # noqa: E731
     mono = lambda size: _font(fonts, "mono", max(7, int(size)))  # noqa: E731
 
-    header_h = height * 0.155
+    header_h = height * 0.115
     provenance = plan.provenance or {}
-    label = str(provenance.get("label", "Unverified"))[:64]
-    run_id = str(provenance.get("runId", ""))[:48]
+    label = str(provenance.get("label", "Unverified"))[:48]
+    run_id = str(provenance.get("runId", ""))[:10]
     template = str(provenance.get("template", ""))
     validation_ok = bool(provenance.get("validationOk", False))
 
-    title_font = ui(12 * scale)
-    meta_font = ui(9 * scale)
-    trust_font = ui(11 * scale)
-    margin = max(10, int(width * 0.025))
+    title_font = ui(22 * scale)
+    meta_font = mono(15 * scale)
+    trust_font = ui(19 * scale)
+    margin = max(14, int(width * 0.03))
 
     draw.text(
-        (margin, height * 0.035),
+        (margin, height * 0.038),
         "TraceViz Cinema",
         font=title_font,
         fill=_rgb(palette.ink),
         anchor="lm",
     )
     draw.text(
-        (width - margin, height * 0.035),
+        (width - margin, height * 0.038),
         label,
         font=trust_font,
-        fill=_rgb(palette.ink if validation_ok else palette.danger),
+        fill=_rgb(palette.success if validation_ok else palette.danger),
         anchor="rm",
     )
     meta = "  ·  ".join(part for part in (template, run_id) if part)
     if meta:
         draw.text(
-            (margin, height * 0.075),
+            (margin, height * 0.082),
             meta,
             font=meta_font,
             fill=_rgb(palette.muted),
             anchor="lm",
         )
     draw.text(
-        (width - margin, height * 0.075),
+        (width - margin, height * 0.082),
         "authoritative: svg" + ("" if validation_ok else "  ·  unverified"),
         font=meta_font,
         fill=_rgb(palette.muted),
@@ -182,26 +183,26 @@ def draw_frame(
     draw.line(
         (margin, header_h, width - margin, header_h),
         fill=_rgb(palette.border),
-        width=1,
+        width=max(1, int(round(1.5 * scale))),
     )
 
     for element in frame.elements:
         _draw_element(draw, element, palette, ui, mono, scale, width, height)
 
-    footer_y = height * 0.905
+    footer_y = height * 0.90
     draw.line(
-        (margin, height * 0.85, width - margin, height * 0.85),
+        (margin, height * 0.84, width - margin, height * 0.84),
         fill=_rgb(palette.border),
-        width=1,
+        width=max(1, int(round(1.5 * scale))),
     )
-    caption_font = ui(10 * scale)
+    caption_font = ui(24 * scale)
     lines = _wrap(draw, frame.caption, caption_font, width - margin * 2)
     for index, line in enumerate(lines):
         draw.text(
-            (width / 2, footer_y + index * 14 * scale),
+            (width / 2, footer_y + index * 28 * scale),
             line,
             font=caption_font,
-            fill=_rgb(palette.muted),
+            fill=_rgb(palette.ink),
             anchor="mm",
         )
 
@@ -245,27 +246,33 @@ def _draw_element(
         text_color = _scaled_color(palette.muted, opacity, palette.paper)
 
     if element.kind == "line":
+        is_active = element.state in {"active", "compare", "swap", "visit"}
         color = _scaled_color(
             palette.accent
-            if element.state in {"active", "compare", "swap", "visit"}
-            else palette.muted,
+            if is_active
+            else (element.color or palette.muted),
             opacity,
             palette.paper,
         )
+        line_w = max(2, int(round((3.0 if is_active else 2.2) * scale)))
         if element.arrow:
-            _draw_arrow(draw, element.x, element.y, element.x2, element.y2, color)
+            _draw_arrow(draw, element.x, element.y, element.x2, element.y2, color, width=line_w)
         else:
             draw.line(
-                (element.x, element.y, element.x2, element.y2), fill=color, width=2
+                (element.x, element.y, element.x2, element.y2), fill=color, width=line_w
             )
         return
 
     box_w = element.w * element.scale
     box_h = element.h * element.scale
     if element.kind in {"box", "circle"}:
-        fill = _scaled_color(palette.surface, opacity, palette.paper)
+        surface_tint = palette.surface
+        if element.state in {"active", "compare", "swap", "visit", "sorted", "found", "unreachable"}:
+            tinted = _mix(palette.surface, ink, 0.12)
+            surface_tint = f"#{tinted[0]:02x}{tinted[1]:02x}{tinted[2]:02x}"
+        fill = _scaled_color(surface_tint, opacity, palette.paper)
         outline = stroke
-        stroke_width = 2 if element.state != "idle" else 1
+        stroke_width = max(1, int(round((3.0 if element.state != "idle" else 1.8) * scale)))
         if element.kind == "circle":
             draw.ellipse(
                 (
@@ -279,7 +286,7 @@ def _draw_element(
                 width=stroke_width,
             )
         else:
-            radius = max(2, min(7, box_w * 0.16))
+            radius = max(2, min(10, box_w * 0.16))
             draw.rounded_rectangle(
                 (
                     element.x - box_w / 2,
@@ -298,11 +305,12 @@ def _draw_element(
                 if element.mono
                 else ui(element.size * element.scale)
             )
+            box_text_color = text_color if element.state != "idle" else _scaled_color(palette.ink, opacity, palette.paper)
             draw.text(
                 (element.x, element.y),
                 element.text,
                 font=font,
-                fill=text_color,
+                fill=box_text_color,
                 anchor="mm",
             )
         return
@@ -313,7 +321,7 @@ def _draw_element(
             if element.mono
             else ui(element.size * element.scale)
         )
-        anchor = "mm"
+        anchor = "lm" if element.align == "left" else ("rm" if element.align == "right" else "mm")
         draw.text(
             (element.x, element.y),
             element.text,

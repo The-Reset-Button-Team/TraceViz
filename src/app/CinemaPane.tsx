@@ -8,15 +8,28 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactElement } from "react";
-import { Download, Presentation, RefreshCw } from "lucide-react";
+import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
+import {
+  Download,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  Presentation,
+  RefreshCw,
+  SkipBack,
+  SkipForward,
+} from "lucide-react";
 import {
   CINEMA_DRIFT_RESYNC_MS,
+  CINEMA_SPEEDS,
   cinemaConfig,
   createCinemaClient,
   createCinemaClock,
   downloadExport,
   isOfflineError,
+  seqAtTime,
+  manifestEventTimes,
 } from "../cinema";
 import type {
   CinemaClient,
@@ -51,6 +64,7 @@ import {
 } from "./cinema-session";
 import type { Session } from "./run-session";
 import { Button } from "./ui";
+import { useFullscreenToggle } from "./useFullscreenToggle";
 
 type SegmentState = "queued" | "rendering" | "ready" | "error";
 
@@ -76,11 +90,16 @@ export type CinemaPaneProps = {
   readonly theme: CinemaTheme;
   /** Shared state index (0 is before the first event). */
   readonly cursor: number;
+  readonly eventCount?: number | undefined;
   readonly playing: boolean;
   readonly speed: CinemaSpeed;
   readonly reducedMotion: boolean;
+  readonly present?: boolean | undefined;
   /** Clock ticks move the shared SVG cursor; this must not pause playback. */
   readonly onSeek: (seq: number) => void;
+  readonly onTogglePlay?: (() => void) | undefined;
+  readonly onStep?: ((delta: number) => void) | undefined;
+  readonly onSpeedChange?: ((speed: CinemaSpeed) => void) | undefined;
   readonly onPlaybackEnd: () => void;
   readonly onAnnounce?: ((message: string) => void) | undefined;
   readonly onPresent?: (() => void) | undefined;
@@ -116,6 +135,13 @@ function frameVideo(video: HTMLVideoElement): FrameCallbackVideo {
   return video as unknown as FrameCallbackVideo;
 }
 
+function formatVideoTime(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1_000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes)}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function CinemaPane(props: CinemaPaneProps): ReactElement {
   const { session, theme, cursor, playing, speed, reducedMotion, renderUrl } = props;
   const config = useMemo(() => cinemaConfig(), []);
@@ -149,9 +175,9 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
     () =>
       createCinemaClient({
         baseUrl,
-        timeoutMs: 1_500,
+        timeoutMs: 5_000,
         pollIntervalMs: 250,
-        maxPolls: 240,
+        maxPolls: 480,
       }),
     [baseUrl],
   );
@@ -160,6 +186,8 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
   statusesRef.current = statuses;
   const cursorRef = useRef(cursor);
   cursorRef.current = cursor;
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
   const inFlightRef = useRef(new Set<string>());
   const clockRef = useRef<CinemaClock | null>(null);
   const lastClockSeqRef = useRef(0);
@@ -345,6 +373,7 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
     const clock = createCinemaClock({
       manifest,
       initialSeq: cursorRef.current,
+      initialSpeed: speedRef.current,
       onTick: (state) => {
         setClockState(state);
         if (state.seq !== lastClockSeqRef.current) {
@@ -513,44 +542,87 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
           ? "success"
           : "neutral";
 
+  const forked =
+    session.currentId !== session.tree.rootId || divergenceSeq !== null;
+  const paneFs = useFullscreenToggle();
+  const masterDurationMs = manifest === null ? 0 : manifest.durationMs;
+  const totalSteps =
+    props.eventCount !== undefined
+      ? props.eventCount + 1
+      : plans === null
+        ? 1
+        : Math.max(
+            plans.baseline.script.frames.length,
+            plans.challenger.script.frames.length,
+          );
+
   return (
     <section
+      ref={paneFs.containerRef as React.RefObject<HTMLElement | null>}
       className="cinema-pane"
       aria-label="Cinema video"
       data-testid="cinema-pane"
       data-health={health.state}
+      data-forked={forked ? "true" : "false"}
+      data-maximized={paneFs.isMaximized ? "true" : "false"}
+      data-fallback-full={paneFs.fallbackFull ? "true" : "false"}
     >
       <header className="cinema-head">
-        <span className="pane-title">Cinema</span>
-        <span
-          className="cinema-status"
-          data-tone={statusTone}
-          role="status"
-          aria-live="polite"
-          data-testid="cinema-status"
-        >
-          {statusText}
-        </span>
-        {props.onPresent === undefined ? null : (
+        <div className="cinema-head-left">
+          <span className="pane-title">Cinema</span>
+          <span
+            className="cinema-status"
+            data-tone={statusTone}
+            role="status"
+            aria-live="polite"
+            data-testid="cinema-status"
+          >
+            {statusText}
+          </span>
+        </div>
+        <div className="cinema-head-actions">
           <Button
             variant="quiet"
-            onClick={props.onPresent}
-            ariaLabel="Present the stage and Cinema"
+            onClick={paneFs.toggleMaximize}
+            testId="cinema-maximize-pane"
+            ariaLabel={
+              paneFs.isMaximized
+                ? "Exit fullscreen Cinema"
+                : "Maximize Cinema to fullscreen"
+            }
           >
-            <Presentation size={14} strokeWidth={1.5} aria-hidden />
-            Present
+            {paneFs.isMaximized ? (
+              <Minimize2 size={14} strokeWidth={1.5} aria-hidden />
+            ) : (
+              <Maximize2 size={14} strokeWidth={1.5} aria-hidden />
+            )}
+            {paneFs.isMaximized ? "Exit Fullscreen" : "Fullscreen"}
           </Button>
-        )}
-        {health.state === "offline" ? (
-          <Button
-            variant="quiet"
-            onClick={() => setHealthAttempt((attempt) => attempt + 1)}
-            ariaLabel="Retry the Cinema service"
-          >
-            <RefreshCw size={14} strokeWidth={1.5} aria-hidden />
-            Retry
-          </Button>
-        ) : null}
+          {props.onPresent === undefined ? null : (
+            <Button
+              variant="quiet"
+              onClick={props.onPresent}
+              ariaLabel={
+                props.present
+                  ? "Exit Theater mode"
+                  : "Present the stage and Cinema"
+              }
+            >
+              <Presentation size={14} strokeWidth={1.5} aria-hidden />
+              {props.present ? "Exit Theater" : "Theater"}
+            </Button>
+          )}
+          {health.state === "offline" ? (
+            <Button
+              variant="quiet"
+              onClick={() => setHealthAttempt((attempt) => attempt + 1)}
+              ariaLabel="Retry the Cinema service"
+            >
+              <RefreshCw size={14} strokeWidth={1.5} aria-hidden />
+              Retry
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {!result.ok ? (
@@ -592,6 +664,10 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
             <CinemaRail
               plan={plans.baseline}
               timeMs={clockState.timeMs}
+              durationMs={masterDurationMs}
+              cursor={cursor}
+              totalSteps={totalSteps}
+              divergenceSeq={divergenceSeq}
               playing={playing}
               speed={speed}
               reducedMotion={reducedMotion}
@@ -600,10 +676,20 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
               service={health.state}
               statuses={statuses}
               onEnsureKeys={ensureKeys}
+              onSeekSeq={props.onSeek}
+              onTogglePlay={props.onTogglePlay}
+              onStep={props.onStep}
+              onSpeedChange={props.onSpeedChange}
+              present={props.present}
+              onPresent={props.onPresent}
             />
             <CinemaRail
               plan={plans.challenger}
               timeMs={clockState.timeMs}
+              durationMs={masterDurationMs}
+              cursor={cursor}
+              totalSteps={totalSteps}
+              divergenceSeq={divergenceSeq}
               playing={playing}
               speed={speed}
               reducedMotion={reducedMotion}
@@ -612,6 +698,12 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
               service={health.state}
               statuses={statuses}
               onEnsureKeys={ensureKeys}
+              onSeekSeq={props.onSeek}
+              onTogglePlay={props.onTogglePlay}
+              onStep={props.onStep}
+              onSpeedChange={props.onSpeedChange}
+              present={props.present}
+              onPresent={props.onPresent}
             />
           </div>
 
@@ -683,6 +775,10 @@ export function CinemaPane(props: CinemaPaneProps): ReactElement {
 type CinemaRailProps = {
   readonly plan: CinemaLanePlan;
   readonly timeMs: number;
+  readonly durationMs: number;
+  readonly cursor: number;
+  readonly totalSteps: number;
+  readonly divergenceSeq: number | null;
   readonly playing: boolean;
   readonly speed: CinemaSpeed;
   readonly reducedMotion: boolean;
@@ -691,12 +787,22 @@ type CinemaRailProps = {
   readonly service: CinemaServiceState;
   readonly statuses: Record<string, SegmentStatus>;
   readonly onEnsureKeys: (keys: readonly string[], force?: boolean) => void;
+  readonly onSeekSeq?: ((seq: number) => void) | undefined;
+  readonly onTogglePlay?: (() => void) | undefined;
+  readonly onStep?: ((delta: number) => void) | undefined;
+  readonly onSpeedChange?: ((speed: CinemaSpeed) => void) | undefined;
+  readonly present?: boolean | undefined;
+  readonly onPresent?: (() => void) | undefined;
 };
 
 function CinemaRail(props: CinemaRailProps): ReactElement {
   const {
     plan,
     timeMs,
+    durationMs,
+    cursor,
+    totalSteps,
+    divergenceSeq,
     playing,
     speed,
     reducedMotion,
@@ -705,8 +811,16 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
     service,
     statuses,
     onEnsureKeys,
+    onSeekSeq,
+    onTogglePlay,
+    onStep,
+    onSpeedChange,
+    present,
+    onPresent,
   } = props;
   const laneLabel = LANE_NAMES[plan.lane];
+  const playerFs = useFullscreenToggle();
+  const scrubberRef = useRef<HTMLDivElement | null>(null);
 
   const active = laneSegmentAtTime(plan, timeMs);
   const activeKey = active === null ? null : active.ref.key;
@@ -816,7 +930,7 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
         markPresented(slot);
       }
     }
-  }, [slots, activeSlot, markPresented]);
+  }, [slots, activeSlot, ready, markPresented]);
 
   // Confirm pixels with a frame callback before revealing a swapped slot.
   useEffect(() => {
@@ -888,14 +1002,11 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
   } else if (activeStatus?.state === "queued") {
     overlay = "Queued for render";
   } else if (activeStatus?.state === "rendering") {
-    overlay = "Rendering segment";
+    overlay = "Rendering segment…";
   } else if (ready && !presented[activeSlot]) {
     overlay = "Loading video";
   }
   const holdingLastFrame = active?.finished === true;
-  if (holdingLastFrame && overlay === null) {
-    overlay = "Last frame held";
-  }
 
   const railState =
     service === "offline"
@@ -908,7 +1019,7 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
             ? "queued"
             : activeStatus?.state === "rendering"
               ? "rendering"
-              : overlay !== null && !holdingLastFrame
+              : overlay !== null
                 ? "loading"
                 : "ready";
 
@@ -926,7 +1037,57 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
     if (key === null) {
       return undefined;
     }
+    if (statuses[key]?.state !== "ready") {
+      return undefined;
+    }
     return refByKey.get(key)?.posterUrl;
+  };
+
+  const eventTimes = useMemo(
+    () => manifestEventTimes(plan.manifest),
+    [plan.manifest],
+  );
+  const effectiveDuration = Math.max(durationMs, plan.manifest.durationMs);
+  const progressPct =
+    effectiveDuration <= 0
+      ? 0
+      : Math.min(100, Math.max(0, (timeMs / effectiveDuration) * 100));
+
+  const seekAtClientX = useCallback(
+    (clientX: number): void => {
+      if (onSeekSeq === undefined || scrubberRef.current === null || effectiveDuration <= 0) {
+        return;
+      }
+      const rect = scrubberRef.current.getBoundingClientRect();
+      if (rect.width <= 0) {
+        return;
+      }
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const targetMs = ratio * effectiveDuration;
+      onSeekSeq(seqAtTime(eventTimes, targetMs));
+    },
+    [onSeekSeq, effectiveDuration, eventTimes],
+  );
+
+  const onPlayerKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.target instanceof HTMLSelectElement) {
+      return;
+    }
+    if (event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      playerFs.toggleMaximize();
+    } else if (event.key === " " || event.key === "k" || event.key === "K") {
+      if (onTogglePlay !== undefined) {
+        event.preventDefault();
+        onTogglePlay();
+      }
+    } else if (event.key === "ArrowLeft" && onStep !== undefined) {
+      event.preventDefault();
+      onStep(-1);
+    } else if (event.key === "ArrowRight" && onStep !== undefined) {
+      event.preventDefault();
+      onStep(1);
+    }
   };
 
   return (
@@ -939,11 +1100,30 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
     >
       <div className="cinema-rail-head">
         <span className="cinema-rail-title">{laneLabel}</span>
-        <span className="cinema-rail-label run-meta" title={plan.title}>
-          {plan.title}
-        </span>
+        <div className="cinema-rail-meta">
+          {holdingLastFrame && overlay === null ? (
+            <span className="cinema-held-pill">Final frame</span>
+          ) : null}
+          <span className="cinema-rail-label run-meta" title={plan.title}>
+            {plan.title}
+          </span>
+        </div>
       </div>
-      <div className="cinema-video-wrap">
+      <div
+        ref={playerFs.containerRef}
+        className="cinema-video-wrap"
+        data-playing={playing ? "true" : "false"}
+        data-maximized={playerFs.isMaximized ? "true" : "false"}
+        data-fallback-full={playerFs.fallbackFull ? "true" : "false"}
+        tabIndex={0}
+        onKeyDown={onPlayerKeyDown}
+        onDoubleClick={(event: MouseEvent<HTMLDivElement>) => {
+          if ((event.target as HTMLElement).closest(".yt-controls")) {
+            return;
+          }
+          playerFs.toggleMaximize();
+        }}
+      >
         {[0, 1].map((slot) => {
           const key = slots[slot] ?? null;
           const url = slotUrl(key);
@@ -963,8 +1143,16 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
               muted
               playsInline
               preload="auto"
+              onClick={() => onTogglePlay?.()}
+              onLoadedMetadata={() => {
+                const video = videoRefs.current[slot];
+                if (video !== null && video !== undefined && video.readyState >= 2) {
+                  markPresented(slot);
+                }
+              }}
               onLoadedData={() => markPresented(slot)}
               onCanPlay={() => markPresented(slot)}
+              onPlaying={() => markPresented(slot)}
             />
           );
         })}
@@ -987,6 +1175,154 @@ function CinemaRail(props: CinemaRailProps): ReactElement {
             ) : null}
           </div>
         )}
+        <div
+          className="yt-controls"
+          role="toolbar"
+          aria-label={`${laneLabel} video controls`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div
+            ref={scrubberRef}
+            className="yt-scrubber"
+            role="slider"
+            aria-label="Video timeline"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, totalSteps - 1)}
+            aria-valuenow={cursor}
+            tabIndex={0}
+            onMouseDown={(event) => seekAtClientX(event.clientX)}
+          >
+            <div className="yt-scrubber-track">
+              <div
+                className="yt-scrubber-fill"
+                style={{ width: `${progressPct}%` }}
+              />
+              {effectiveDuration > 0
+                ? plan.manifest.segments.map((segment) =>
+                    segment.startSeq === 0 ? null : (
+                      <span
+                        key={segment.key}
+                        className="yt-scrubber-tick"
+                        style={{
+                          left: `${Math.min(100, (segment.startMs / effectiveDuration) * 100)}%`,
+                        }}
+                        aria-hidden
+                      />
+                    ),
+                  )
+                : null}
+              {divergenceSeq !== null && effectiveDuration > 0 ? (
+                <span
+                  className="yt-scrubber-divergence"
+                  style={{
+                    left: `${Math.min(100, (timeAtSeqForPlan(plan, divergenceSeq) / effectiveDuration) * 100)}%`,
+                  }}
+                  title={`Divergence at step ${String(divergenceSeq + 1)}`}
+                />
+              ) : null}
+            </div>
+            <span
+              className="yt-scrubber-thumb"
+              style={{ left: `${progressPct}%` }}
+              aria-hidden
+            />
+          </div>
+
+          <div className="yt-row">
+            <div className="yt-group">
+              {onTogglePlay === undefined ? null : (
+                <button
+                  type="button"
+                  className="yt-btn"
+                  onClick={onTogglePlay}
+                  aria-label={playing ? "Pause video (k)" : "Play video (k)"}
+                  title={playing ? "Pause (Space / k)" : "Play (Space / k)"}
+                >
+                  {playing ? (
+                    <Pause size={18} strokeWidth={2} aria-hidden />
+                  ) : (
+                    <Play size={18} strokeWidth={2} aria-hidden />
+                  )}
+                </button>
+              )}
+              {onStep === undefined ? null : (
+                <>
+                  <button
+                    type="button"
+                    className="yt-btn"
+                    onClick={() => onStep(-1)}
+                    aria-label="Previous step"
+                    title="Previous step (Left arrow)"
+                  >
+                    <SkipBack size={16} strokeWidth={2} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="yt-btn"
+                    onClick={() => onStep(1)}
+                    aria-label="Next step"
+                    title="Next step (Right arrow)"
+                  >
+                    <SkipForward size={16} strokeWidth={2} aria-hidden />
+                  </button>
+                </>
+              )}
+              <span className="yt-time">
+                Step {String(cursor + 1)}/{String(Math.max(1, totalSteps))}
+                {" · "}
+                {formatVideoTime(timeMs)} / {formatVideoTime(effectiveDuration)}
+              </span>
+            </div>
+
+            <div className="yt-group">
+              {onSpeedChange === undefined ? null : (
+                <select
+                  className="yt-speed"
+                  aria-label="Playback speed"
+                  value={speed}
+                  onChange={(event) =>
+                    onSpeedChange(Number(event.target.value) as CinemaSpeed)
+                  }
+                >
+                  {CINEMA_SPEEDS.map((option) => (
+                    <option key={option} value={option}>
+                      {String(option)}x
+                    </option>
+                  ))}
+                </select>
+              )}
+              {onPresent !== undefined && !playerFs.isMaximized ? (
+                <button
+                  type="button"
+                  className="yt-btn"
+                  onClick={onPresent}
+                  aria-label={present ? "Exit Theater mode" : "Theater mode"}
+                  title={present ? "Exit Theater mode" : "Theater mode"}
+                >
+                  <Presentation size={16} strokeWidth={2} aria-hidden />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="yt-btn yt-btn-fullscreen"
+                data-testid={`cinema-fullscreen-${plan.lane}`}
+                onClick={playerFs.toggleMaximize}
+                aria-label={
+                  playerFs.isMaximized ? "Exit fullscreen (f)" : "Fullscreen (f)"
+                }
+                title={
+                  playerFs.isMaximized ? "Exit fullscreen (f)" : "Fullscreen (f)"
+                }
+              >
+                {playerFs.isMaximized ? (
+                  <Minimize2 size={18} strokeWidth={2} aria-hidden />
+                ) : (
+                  <Maximize2 size={18} strokeWidth={2} aria-hidden />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -86,6 +86,7 @@ class Element:
     size: float = 0.0
     arrow: bool = False
     scale: float = 1.0
+    align: str = "center"  # left | center | right
 
 
 def clone_element(element: Element, **changes: Any) -> Element:
@@ -97,7 +98,7 @@ def _clamp(value: float, low: float, high: float) -> float:
 
 
 def _font(size: float) -> float:
-    return max(7.0, float(size))
+    return max(14.0, float(size))
 
 
 def _format_value(value: Any) -> str:
@@ -136,12 +137,12 @@ def _trim(
 
 
 def _content_box(width: int, height: int) -> tuple[float, float, float, float]:
-    # Leave a header strip and a narration strip free.
+    # Leave a compact header strip and a spacious narration strip free.
     return (
-        width * 0.07,
-        height * 0.22,
-        width * 0.93,
-        height * 0.80,
+        width * 0.04,
+        height * 0.135,
+        width * 0.96,
+        height * 0.825,
     )
 
 
@@ -159,24 +160,24 @@ def _array_row(scene: Mapping[str, Any], width: int, height: int) -> list[Elemen
                 y=(top + bottom) / 2,
                 text="empty array",
                 role="label",
-                size=_font(height * 0.035),
+                size=_font(height * 0.048),
                 opacity=0.8,
             )
         )
         return elements
 
     count = len(items)
-    gap = _clamp(width * 0.012, 4.0, 12.0)
+    gap = _clamp(width * 0.018, 8.0, 26.0)
     cell = _clamp(
-        min((right - left - (count - 1) * gap) / count, (bottom - top) * 0.62),
-        14.0,
-        64.0,
+        min((right - left - (count - 1) * gap) / count, (bottom - top) * 0.56),
+        28.0,
+        164.0,
     )
     total = count * cell + (count - 1) * gap
     x0 = (width - total) / 2 + cell / 2
     y = top + (bottom - top) * 0.52
-    value_size = _font(cell * 0.40)
-    index_size = _font(cell * 0.26)
+    value_size = _font(cell * 0.46)
+    index_size = _font(cell * 0.32)
 
     for item in items:
         index = int(item.get("index", 0))
@@ -204,12 +205,12 @@ def _array_row(scene: Mapping[str, Any], width: int, height: int) -> list[Elemen
                 id=f"index:{index}",
                 kind="text",
                 x=cx,
-                y=y + cell / 2 + index_size * 0.9,
+                y=y + cell / 2 + max(20.0, index_size * 0.95),
                 text=str(index),
                 role="index",
                 mono=True,
                 size=index_size,
-                opacity=0.75,
+                opacity=0.85,
             )
         )
 
@@ -218,7 +219,8 @@ def _array_row(scene: Mapping[str, Any], width: int, height: int) -> list[Elemen
         if index < 0 or index >= count:
             continue
         cx = x0 + index * (cell + gap)
-        label_y = y - cell / 2 - max(10.0, cell * 0.32)
+        ptr_size = _font(cell * 0.34)
+        label_y = y - cell / 2 - max(30.0, cell * 0.44)
         state = str(pointer.get("state", "active"))
         elements.append(
             Element(
@@ -226,11 +228,11 @@ def _array_row(scene: Mapping[str, Any], width: int, height: int) -> list[Elemen
                 kind="text",
                 x=cx,
                 y=label_y,
-                text=str(pointer.get("label", ""))[:8],
+                text=str(pointer.get("label", ""))[:12],
                 state=state,
                 role="pointer",
                 mono=True,
-                size=_font(cell * 0.28),
+                size=ptr_size,
             )
         )
         elements.append(
@@ -238,11 +240,12 @@ def _array_row(scene: Mapping[str, Any], width: int, height: int) -> list[Elemen
                 id=f"ptr:{pointer.get('id')}",
                 kind="line",
                 x=cx,
-                y=label_y + 4,
+                y=label_y + max(14.0, ptr_size * 0.65),
                 x2=cx,
-                y2=y - cell / 2 - 2,
+                y2=y - cell / 2 - 4,
                 state=state,
                 role="pointer",
+                arrow=True,
             )
         )
     return elements
@@ -263,7 +266,7 @@ def _linked_list(
                 y=(top + bottom) / 2,
                 text="empty list",
                 role="label",
-                size=_font(height * 0.035),
+                size=_font(height * 0.048),
                 opacity=0.8,
             )
         )
@@ -271,9 +274,9 @@ def _linked_list(
 
     count = len(nodes)
     available = right - left
-    gap = _clamp(available * 0.03, 16.0, 44.0)
-    node_w = _clamp((available - (count - 1) * gap) / count, 18.0, 80.0)
-    node_h = _clamp(node_w * 0.62, 16.0, 44.0)
+    gap = _clamp(available * 0.038, 26.0, 72.0)
+    node_w = _clamp((available - (count - 1) * gap) / count, 34.0, 172.0)
+    node_h = _clamp(node_w * 0.62, 28.0, 106.0)
     total = count * node_w + (count - 1) * gap
     x0 = (width - total) / 2 + node_w / 2
     y = top + (bottom - top) * 0.48
@@ -313,13 +316,14 @@ def _linked_list(
                 Element(
                     id=f"null:{node_id}",
                     kind="text",
-                    x=start[0] + node_w / 2 + 20,
+                    x=start[0] + node_w / 2 + 12,
                     y=start[1],
                     text="null",
                     role="label",
                     mono=True,
-                    size=_font(node_h * 0.30),
-                    opacity=0.7,
+                    size=_font(node_h * 0.34),
+                    opacity=0.8,
+                    align="left",
                 )
             )
 
@@ -351,11 +355,11 @@ def _linked_list(
                     id=f"unreachable:{node_id}",
                     kind="text",
                     x=position[0],
-                    y=position[1] + node_h / 2 + 12,
+                    y=position[1] + node_h / 2 + 18,
                     text="unreachable",
                     state="unreachable",
                     role="badge",
-                    size=_font(node_h * 0.26),
+                    size=_font(node_h * 0.28),
                 )
             )
 
@@ -367,12 +371,12 @@ def _linked_list(
                 id="ptr:head",
                 kind="text",
                 x=hx,
-                y=hy - node_h / 2 - 12,
+                y=hy - node_h / 2 - 20,
                 text="head",
                 state="active",
                 role="pointer",
                 mono=True,
-                size=_font(node_h * 0.30),
+                size=_font(node_h * 0.32),
             )
         )
     return elements
@@ -394,7 +398,7 @@ def _stack_queue(
                 y=(top + bottom) / 2,
                 text="empty queue" if mode == "queue" else "empty stack",
                 role="label",
-                size=_font(height * 0.035),
+                size=_font(height * 0.042),
                 opacity=0.8,
             )
         )
@@ -402,11 +406,11 @@ def _stack_queue(
 
     count = len(items)
     if mode == "stack":
-        item_w = _clamp(width * 0.28, 56.0, 170.0)
-        item_h = _clamp((bottom - top) * 0.11, 18.0, 46.0)
-        gap = _clamp(item_h * 0.20, 4.0, 10.0)
+        item_w = _clamp(width * 0.36, 120.0, 420.0)
+        item_h = _clamp((bottom - top) * 0.14, 28.0, 84.0)
+        gap = _clamp(item_h * 0.18, 6.0, 14.0)
         top_y = top + (bottom - top) * 0.30
-        value_size = _font(item_h * 0.45)
+        value_size = _font(item_h * 0.46)
         base_y = bottom
         for index, item in enumerate(items):
             item_id = str(item.get("id", index))
@@ -432,29 +436,28 @@ def _stack_queue(
             Element(
                 id=f"end:{last.get('id', count - 1)}",
                 kind="text",
-                x=width / 2 + item_w / 2 + 22,
+                x=width / 2 + item_w / 2 + 18,
                 y=base_y - (count - 1) * (item_h + gap) - item_h / 2,
                 text="top",
                 role="label",
                 mono=True,
-                size=_font(item_h * 0.32),
-                opacity=0.8,
+                size=_font(item_h * 0.36),
+                opacity=0.88,
+                align="left",
             )
         )
-        # Keep the layout anchored: top_y is intentionally unused but documents
-        # that the stack grows upward from the baseline.
         del top_y
         return elements
 
-    gap = _clamp(width * 0.012, 4.0, 10.0)
+    gap = _clamp(width * 0.015, 8.0, 20.0)
     item_w = _clamp(
-        (right - left - (count - 1) * gap) / count, 14.0, 120.0
+        (right - left - (count - 1) * gap) / count, 28.0, 190.0
     )
-    item_h = _clamp(item_w * 0.60, 14.0, 48.0)
+    item_h = _clamp(item_w * 0.62, 28.0, 100.0)
     total = count * item_w + (count - 1) * gap
     x0 = (width - total) / 2 + item_w / 2
     y = top + (bottom - top) * 0.55
-    value_size = _font(item_h * 0.45)
+    value_size = _font(item_h * 0.46)
     for index, item in enumerate(items):
         item_id = str(item.get("id", index))
         elements.append(
@@ -478,12 +481,12 @@ def _stack_queue(
             id=f"end:{items[0].get('id', 0)}",
             kind="text",
             x=x0,
-            y=y - item_h / 2 - 14,
+            y=y - item_h / 2 - 24,
             text="front",
             role="label",
             mono=True,
-            size=_font(item_h * 0.32),
-            opacity=0.8,
+            size=_font(item_h * 0.36),
+            opacity=0.88,
         )
     )
     return elements
@@ -503,17 +506,17 @@ def _graph(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
                 y=(top + bottom) / 2,
                 text="empty graph",
                 role="label",
-                size=_font(height * 0.035),
+                size=_font(height * 0.048),
                 opacity=0.8,
             )
         )
         return elements
 
     count = len(nodes)
-    radius = min(right - left, bottom - top) * 0.38
+    radius = min(right - left, bottom - top) * 0.41
     center = (width / 2, (top + bottom) / 2)
-    node_r = _clamp(min(radius * 0.20, width * 0.035), 10.0, 30.0)
-    value_size = _font(node_r * 0.85)
+    node_r = _clamp(min(radius * 0.25, width * 0.05), 18.0, 58.0)
+    value_size = _font(node_r * 0.90)
     positions: dict[str, tuple[float, float]] = {}
     for index, node in enumerate(nodes):
         angle = (
@@ -578,33 +581,29 @@ def _graph(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
 def _scheduler(
     scene: Mapping[str, Any], width: int, height: int, theme: str = "light"
 ) -> list[Element]:
-    left, top, right, bottom = (
-        width * 0.07,
-        height * 0.17,
-        width * 0.93,
-        height * 0.86,
-    )
+    left, top, right, bottom = _content_box(width, height)
     palette = palette_for(theme)
     elements: list[Element] = []
     x0 = left
     usable = right - left
     makespan = max(1, int(scene.get("makespan", 1)))
     scale = (usable - 8) / makespan
-    bar_y = top + 34
-    bar_h = min(48.0, (bottom - top) * 0.18)
-    label_size = _font(height * 0.024)
+    bar_y = top + height * 0.065
+    bar_h = _clamp((bottom - top) * 0.22, 48.0, 108.0)
+    label_size = _font(height * 0.034)
 
     elements.append(
         Element(
             id="sched:title",
             kind="text",
             x=x0,
-            y=top + 8,
+            y=top + 14,
             text="CPU timeline",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     elements.append(
@@ -612,12 +611,13 @@ def _scheduler(
             id="sched:clock",
             kind="text",
             x=right,
-            y=top + 8,
+            y=top + 14,
             text=f"time {scene.get('time', 0)}  ·  quantum {scene.get('quantum', 0)}",
             role="label",
             mono=True,
-            size=label_size,
-            opacity=0.7,
+            size=_font(height * 0.032),
+            opacity=0.9,
+            align="right",
         )
     )
     elements.append(
@@ -625,17 +625,17 @@ def _scheduler(
             id="sched:axis",
             kind="line",
             x=x0 + 4,
-            y=bar_y + bar_h + 8,
+            y=bar_y + bar_h + 10,
             x2=right - 4,
-            y2=bar_y + bar_h + 8,
+            y2=bar_y + bar_h + 10,
             role="edge",
-            opacity=0.55,
+            opacity=0.65,
         )
     )
     for index, bar in enumerate(scene.get("gantt") or []):
         start = max(0, int(bar.get("start", 0)))
         end = max(start, int(bar.get("end", start)))
-        bar_w = max(4.0, (end - start) * scale)
+        bar_w = max(10.0, (end - start) * scale)
         elements.append(
             Element(
                 id=f"sched:gantt:{index}:{bar.get('pid', 0)}",
@@ -648,38 +648,42 @@ def _scheduler(
                 state=str(bar.get("state", "idle")),
                 role="value",
                 mono=True,
-                size=_font(bar_h * 0.38),
+                size=_font(bar_h * 0.42),
                 color=palette.data[(int(bar.get("pid", 1)) - 1) % len(palette.data)],
             )
         )
 
-    ready_y = bar_y + bar_h + 48
+    ready_y = bar_y + bar_h + height * 0.085
     elements.append(
         Element(
             id="sched:ready-title",
             kind="text",
             x=x0,
-            y=ready_y - 12,
+            y=ready_y - 20,
             text="Ready queue",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     ready = scene.get("ready") or []
+    ready_w = _clamp(width * 0.056, 50.0, 80.0)
+    ready_h = _clamp(height * 0.062, 30.0, 48.0)
     if not ready:
         elements.append(
             Element(
                 id="sched:ready-empty",
                 kind="text",
                 x=x0 + 4,
-                y=ready_y + 10,
+                y=ready_y + ready_h * 0.5,
                 text="empty",
                 role="label",
                 mono=True,
-                size=_font(height * 0.022),
-                opacity=0.6,
+                size=_font(height * 0.03),
+                opacity=0.65,
+                align="left",
             )
         )
     for index, pid in enumerate(ready):
@@ -687,39 +691,44 @@ def _scheduler(
             Element(
                 id=f"sched:ready:{pid}",
                 kind="box",
-                x=x0 + 30 + index * 44,
-                y=ready_y + 10,
-                w=38,
-                h=24,
+                x=x0 + ready_w / 2 + index * (ready_w + 12),
+                y=ready_y + ready_h / 2,
+                w=ready_w,
+                h=ready_h,
                 text=f"P{pid}",
                 state="active" if scene.get("current") == pid else "idle",
                 mono=True,
-                size=_font(height * 0.022),
+                size=_font(height * 0.032),
             )
         )
 
-    table_y = ready_y + 80
+    table_y = ready_y + ready_h + height * 0.09
     elements.append(
         Element(
             id="sched:table-title",
             kind="text",
             x=x0,
-            y=table_y - 24,
+            y=table_y - 30,
             text="Processes",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     processes = scene.get("processes") or []
     columns = 2 if len(processes) > 4 else 1
-    card_w = usable / columns - 8
+    card_w = usable / columns - 12
+    row_h = _clamp((bottom - table_y) / max(1, (len(processes) + columns - 1) // columns), 42.0, 68.0)
+    badge_w = _clamp(width * 0.048, 46.0, 66.0)
+    badge_h = _clamp(row_h * 0.70, 28.0, 44.0)
+    bar_track_h = _clamp(row_h * 0.38, 14.0, 22.0)
     for index, process in enumerate(processes):
         column = index % columns
         row = index // columns
-        cx = x0 + column * (card_w + 8)
-        cy = table_y + row * 34
+        cx = x0 + column * (card_w + 16)
+        cy = table_y + row * row_h + row_h * 0.35
         pid = int(process.get("id", 0))
         burst = max(1, int(process.get("burst", 1)))
         remaining = max(0, int(process.get("remaining", 0)))
@@ -728,25 +737,27 @@ def _scheduler(
             Element(
                 id=f"sched:process:{pid}",
                 kind="box",
-                x=cx + 18,
+                x=cx + badge_w / 2,
                 y=cy,
-                w=32,
-                h=22,
+                w=badge_w,
+                h=badge_h,
                 text=f"P{pid}",
                 state=state,
                 mono=True,
-                size=_font(height * 0.021),
+                size=_font(height * 0.030),
             )
         )
-        remaining_w = max(2.0, (card_w - 110) * (remaining / burst))
+        bar_left = cx + badge_w + 16
+        bar_avail = max(40.0, card_w - badge_w - 175)
+        remaining_w = max(4.0, bar_avail * (remaining / burst))
         elements.append(
             Element(
                 id=f"sched:remaining:{pid}",
                 kind="box",
-                x=cx + 42 + remaining_w / 2,
+                x=bar_left + remaining_w / 2,
                 y=cy,
                 w=remaining_w,
-                h=10,
+                h=bar_track_h,
                 state=state,
                 role="value",
             )
@@ -755,25 +766,27 @@ def _scheduler(
             Element(
                 id=f"sched:remaining-label:{pid}",
                 kind="text",
-                x=cx + card_w - 48,
+                x=cx + card_w - 86,
                 y=cy,
                 text=f"{remaining}/{burst}",
                 role="label",
                 mono=True,
-                size=_font(height * 0.021),
-                opacity=0.8,
+                size=_font(height * 0.030),
+                opacity=0.92,
+                align="right",
             )
         )
         elements.append(
             Element(
                 id=f"sched:phase:{pid}",
                 kind="text",
-                x=cx + card_w - 14,
+                x=cx + card_w,
                 y=cy,
                 text=str(process.get("phase", "")),
                 state=state,
                 role="badge",
-                size=_font(height * 0.019),
+                size=_font(height * 0.029),
+                align="right",
             )
         )
     return elements
@@ -782,56 +795,54 @@ def _scheduler(
 def _paging(
     scene: Mapping[str, Any], width: int, height: int
 ) -> list[Element]:
-    left, top, right, bottom = (
-        width * 0.07,
-        height * 0.17,
-        width * 0.93,
-        height * 0.86,
-    )
+    left, top, right, bottom = _content_box(width, height)
     elements: list[Element] = []
     x0 = left
     usable = right - left
-    label_size = _font(height * 0.024)
+    label_size = _font(height * 0.034)
     frames = scene.get("frames") or []
-    frame_size = _clamp(min(usable / max(1, len(frames)) * 0.55, 54.0), 24.0, 54.0)
-    frame_gap = min(12.0, frame_size * 0.25)
-    frame_y = top + 36
+    frame_size = _clamp(min(usable / max(1, len(frames)) * 0.55, 118.0), 36.0, 118.0)
+    frame_gap = min(24.0, frame_size * 0.25)
+    frame_y = top + height * 0.075
 
     elements.append(
         Element(
             id="paging:title",
             kind="text",
             x=x0,
-            y=top + 8,
+            y=top + 14,
             text="Frames",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     elements.append(
         Element(
             id="paging:hits",
             kind="text",
-            x=right - 150,
-            y=top + 8,
+            x=right - 170,
+            y=top + 14,
             text=f"hits {scene.get('hits', 0)}",
             state="found",
             role="badge",
-            size=_font(height * 0.021),
+            size=_font(height * 0.030),
+            align="right",
         )
     )
     elements.append(
         Element(
             id="paging:faults",
             kind="text",
-            x=right - 54,
-            y=top + 8,
+            x=right,
+            y=top + 14,
             text=f"faults {scene.get('faults', 0)}",
             state="unreachable" if int(scene.get("faults", 0)) > 0 else "idle",
             role="badge",
-            size=_font(height * 0.021),
+            size=_font(height * 0.030),
+            align="right",
         )
     )
     for index, frame in enumerate(frames):
@@ -848,7 +859,7 @@ def _paging(
                 text="empty" if page is None else _format_value(page),
                 state=str(frame.get("state", "idle")),
                 mono=True,
-                size=_font(frame_size * 0.32),
+                size=_font(frame_size * 0.36),
             )
         )
         elements.append(
@@ -856,19 +867,19 @@ def _paging(
                 id=f"paging:frame-label:{index}",
                 kind="text",
                 x=fx + frame_size / 2,
-                y=frame_y + frame_size + 14,
+                y=frame_y + frame_size + 24,
                 text=f"frame {index}",
                 role="index",
                 mono=True,
-                size=_font(height * 0.019),
-                opacity=0.7,
+                size=_font(height * 0.028),
+                opacity=0.85,
             )
         )
 
     references = scene.get("references") or []
-    ref_y = frame_y + frame_size + 62
-    cell = _clamp(usable / max(1, len(references)) - 4, 14.0, 26.0)
-    gap = 4.0
+    ref_y = frame_y + frame_size + height * 0.14
+    cell = _clamp(usable / max(1, len(references)) - 6, 20.0, 56.0)
+    gap = 6.0
     total = len(references) * cell + max(0, len(references) - 1) * gap
     strip_x = x0 + max(0, (usable - total) / 2)
     elements.append(
@@ -876,12 +887,13 @@ def _paging(
             id="paging:ref-title",
             kind="text",
             x=strip_x,
-            y=ref_y - 22,
+            y=ref_y - cell / 2 - 26,
             text="Reference string",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     cursor = int(scene.get("cursor", 0))
@@ -898,7 +910,7 @@ def _paging(
                 text=_format_value(page),
                 state="active" if current else ("visit" if index < cursor else "idle"),
                 mono=True,
-                size=_font(cell * 0.48),
+                size=_font(cell * 0.50),
             )
         )
     last_page = scene.get("lastPage")
@@ -912,24 +924,20 @@ def _paging(
                 id="paging:last-page",
                 kind="text",
                 x=x0,
-                y=ref_y + cell + 26,
+                y=ref_y + cell / 2 + 34,
                 text=text,
                 role="label",
                 mono=True,
-                size=_font(height * 0.02),
-                opacity=0.8,
+                size=_font(height * 0.030),
+                opacity=0.9,
+                align="left",
             )
         )
     return elements
 
 
 def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
-    left, top, right, bottom = (
-        width * 0.07,
-        height * 0.17,
-        width * 0.93,
-        height * 0.86,
-    )
+    left, top, right, bottom = _content_box(width, height)
     elements: list[Element] = []
     nodes = scene.get("nodes") or []
     if not nodes:
@@ -941,7 +949,7 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
                 y=(top + bottom) / 2,
                 text="empty tree",
                 role="label",
-                size=_font(height * 0.035),
+                size=_font(height * 0.048),
                 opacity=0.8,
             )
         )
@@ -949,10 +957,10 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
 
     by_id = {int(node.get("id", 0)): node for node in nodes}
     root = int(scene.get("root", 0))
-    key_width = 32.0
-    node_height = 32.0
-    level_gap = 86.0
-    sibling_gap = 18.0
+    key_width = _clamp(width * 0.048, 38.0, 68.0)
+    node_height = _clamp(height * 0.078, 38.0, 62.0)
+    level_gap = _clamp((bottom - top) * 0.27, 92.0, 145.0)
+    sibling_gap = _clamp(width * 0.022, 20.0, 36.0)
 
     def node_width(node: Mapping[str, Any]) -> float:
         return max(52.0, len(node.get("keys") or []) * key_width + 12)
@@ -1005,18 +1013,19 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
 
     place(root, left + max(0, (right - left - width_of(root)) / 2), 0)
 
-    label_size = _font(height * 0.024)
+    label_size = _font(height * 0.034)
     elements.append(
         Element(
             id="btree:title",
             kind="text",
             x=left,
-            y=top + 8,
+            y=top + 14,
             text="B+ tree index",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     target = scene.get("target")
@@ -1025,12 +1034,13 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
             Element(
                 id="btree:found",
                 kind="text",
-                x=right - 40,
-                y=top + 8,
+                x=right,
+                y=top + 14,
                 text=f"found {_format_value(scene.get('foundKey'))}",
                 state="found",
                 role="badge",
-                size=_font(height * 0.021),
+                size=_font(height * 0.030),
+                align="right",
             )
         )
     elif target is not None:
@@ -1039,12 +1049,13 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
                 id="btree:target",
                 kind="text",
                 x=right,
-                y=top + 8,
+                y=top + 14,
                 text=f"target {_format_value(target)}",
                 role="label",
                 mono=True,
-                size=_font(height * 0.021),
-                opacity=0.75,
+                size=_font(height * 0.030),
+                opacity=0.9,
+                align="right",
             )
         )
     elif scene.get("lastInserted") is not None:
@@ -1053,12 +1064,13 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
                 id="btree:inserted",
                 kind="text",
                 x=right,
-                y=top + 8,
+                y=top + 14,
                 text=f"inserted {_format_value(scene.get('lastInserted'))}",
                 role="label",
                 mono=True,
-                size=_font(height * 0.021),
-                opacity=0.75,
+                size=_font(height * 0.030),
+                opacity=0.9,
+                align="right",
             )
         )
 
@@ -1143,18 +1155,13 @@ def _btree(scene: Mapping[str, Any], width: int, height: int) -> list[Element]:
 def _transactions(
     scene: Mapping[str, Any], width: int, height: int, theme: str = "light"
 ) -> list[Element]:
-    left, top, right, bottom = (
-        width * 0.07,
-        height * 0.17,
-        width * 0.93,
-        height * 0.86,
-    )
+    left, top, right, bottom = _content_box(width, height)
     palette = palette_for(theme)
     elements: list[Element] = []
     x0 = left
     usable = right - left
-    y0 = top
-    label_size = _font(height * 0.024)
+    y0 = top + 12
+    label_size = _font(height * 0.034)
 
     elements.append(
         Element(
@@ -1166,7 +1173,8 @@ def _transactions(
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
     serializable = bool(scene.get("serializable", True))
@@ -1174,29 +1182,32 @@ def _transactions(
         Element(
             id="txn:serializable",
             kind="text",
-            x=right - 60,
+            x=right,
             y=y0,
             text="Serializable" if serializable else "Conflict cycle",
             state="found" if serializable else "unreachable",
             role="badge",
-            size=_font(height * 0.021),
+            size=_font(height * 0.030),
+            align="right",
         )
     )
+    var_w = _clamp(width * 0.11, 96.0, 150.0)
+    var_h = _clamp(height * 0.072, 34.0, 54.0)
     for variable in scene.get("variables") or []:
         index = int(variable.get("index", 0))
-        vx = x0 + 46 + index * 108
+        vx = x0 + var_w / 2 + index * (var_w + 36)
         elements.append(
             Element(
                 id=f"txn:var:{index}",
                 kind="box",
                 x=vx,
-                y=y0 + 38,
-                w=82,
-                h=30,
+                y=y0 + height * 0.075,
+                w=var_w,
+                h=var_h,
                 text=f"{variable.get('name', 'x')}={_format_value(variable.get('value'))}",
                 state="active" if variable.get("lockedBy") is not None else "idle",
                 mono=True,
-                size=_font(height * 0.022),
+                size=_font(height * 0.030),
             )
         )
         if variable.get("lockedBy") is not None:
@@ -1205,17 +1216,22 @@ def _transactions(
                     id=f"txn:lock:{index}",
                     kind="text",
                     x=vx,
-                    y=y0 + 64,
+                    y=y0 + height * 0.075 + var_h / 2 + 18,
                     text=f"locked by T{variable.get('lockedBy')}",
                     role="badge",
                     state="active",
-                    size=_font(height * 0.018),
+                    size=_font(height * 0.025),
                 )
             )
 
     schedule = scene.get("schedule") or []
     transactions = scene.get("transactions") or []
-    rows = {int(txn.get("id", 0)): top + 104 + index * 54 for index, txn in enumerate(transactions)}
+    row_step = _clamp(height * 0.095, 54.0, 74.0)
+    rows = {int(txn.get("id", 0)): y0 + height * 0.21 + index * row_step for index, txn in enumerate(transactions)}
+    actor_w = _clamp(width * 0.054, 48.0, 70.0)
+    actor_h = _clamp(height * 0.058, 30.0, 44.0)
+    op_w = _clamp(width * 0.080, 68.0, 106.0)
+    op_h = _clamp(height * 0.054, 28.0, 40.0)
     for index, txn in enumerate(transactions):
         txn_id = int(txn.get("id", 0))
         y = rows[txn_id]
@@ -1224,14 +1240,14 @@ def _transactions(
             Element(
                 id=f"txn:actor:{txn_id}",
                 kind="box",
-                x=x0 + 24,
+                x=x0 + actor_w / 2,
                 y=y,
-                w=42,
-                h=26,
+                w=actor_w,
+                h=actor_h,
                 text=f"T{txn_id}",
                 state="active" if scene.get("active") == txn_id else "idle",
                 mono=True,
-                size=_font(height * 0.021),
+                size=_font(height * 0.030),
                 color=color,
             )
         )
@@ -1239,12 +1255,13 @@ def _transactions(
             Element(
                 id=f"txn:status:{txn_id}",
                 kind="text",
-                x=x0 + 82,
+                x=x0 + actor_w + 16,
                 y=y,
                 text=str(txn.get("status", "new")),
                 state="found" if txn.get("status") == "committed" else "active",
                 role="badge",
-                size=_font(height * 0.019),
+                size=_font(height * 0.028),
+                align="left",
             )
         )
         ops = [op for op in schedule if int(op.get("txn", 0)) == txn_id]
@@ -1263,32 +1280,35 @@ def _transactions(
                 Element(
                     id=f"txn:op:{txn_id}:{op_index}",
                     kind="box",
-                    x=x0 + 196 + op_index * 62,
+                    x=x0 + actor_w + 150 + op_w / 2 + op_index * (op_w + 10),
                     y=y,
-                    w=58,
-                    h=22,
-                    text=_ellipsize(text, 54, _font(height * 0.018)),
+                    w=op_w,
+                    h=op_h,
+                    text=_ellipsize(text, op_w * 0.9, _font(height * 0.026)),
                     state="idle",
                     mono=True,
-                    size=_font(height * 0.018),
+                    size=_font(height * 0.026),
                     color=color,
                 )
             )
 
-    schedule_y = top + 228
+    schedule_y = y0 + height * 0.21 + max(2, len(transactions)) * row_step + 18
     elements.append(
         Element(
             id="txn:schedule-title",
             kind="text",
             x=x0,
-            y=schedule_y - 14,
+            y=schedule_y - 24,
             text="Interleaved schedule",
             role="label",
             mono=True,
             size=label_size,
-            opacity=0.8,
+            opacity=0.92,
+            align="left",
         )
     )
+    sched_w = _clamp(width * 0.044, 38.0, 56.0)
+    sched_h = _clamp(height * 0.056, 28.0, 42.0)
     for index, op in enumerate(schedule):
         variable = op.get("variable")
         suffix = "" if variable is None else ("x" if int(variable) == 0 else "y")
@@ -1304,14 +1324,14 @@ def _transactions(
             Element(
                 id=f"txn:sched:{index}",
                 kind="box",
-                x=x0 + 20 + index * 38,
-                y=schedule_y + 10,
-                w=32,
-                h=22,
+                x=x0 + sched_w / 2 + index * (sched_w + 8),
+                y=schedule_y + sched_h / 2,
+                w=sched_w,
+                h=sched_h,
                 text=short,
                 state="active" if index == len(schedule) - 1 else "idle",
                 mono=True,
-                size=_font(height * 0.018),
+                size=_font(height * 0.026),
                 color=palette.data[(int(op.get("txn", 1)) - 1) % len(palette.data)],
             )
         )
@@ -1332,11 +1352,12 @@ def _transactions(
             id="txn:conflicts",
             kind="text",
             x=x0,
-            y=schedule_y + 54,
-            text=_ellipsize(text, usable, _font(height * 0.02)),
+            y=schedule_y + sched_h + 30,
+            text=_ellipsize(text, usable, _font(height * 0.028)),
             state=state,
             role="badge",
-            size=_font(height * 0.02),
+            size=_font(height * 0.028),
+            align="left",
         )
     )
     return elements

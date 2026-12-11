@@ -77,3 +77,14 @@ def test_backend_selection_respects_availability(settings):
         encoder="libx264",
     )
     assert choose_backend(forced_pillow) == "pillow"
+
+
+def test_manim_find_output_skips_partial_movie_files(tmp_path: Path):
+    partial = tmp_path / "partial_movie_files" / "PlannedScene" / "00000_wait.mp4"
+    partial.parent.mkdir(parents=True, exist_ok=True)
+    partial.write_bytes(b"partial")
+    final = tmp_path / "videos" / "720p30" / "segment.mp4"
+    final.parent.mkdir(parents=True, exist_ok=True)
+    final.write_bytes(b"final")
+
+    assert manim_backend._find_output(tmp_path) == final

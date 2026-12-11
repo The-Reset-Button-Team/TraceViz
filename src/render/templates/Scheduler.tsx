@@ -176,7 +176,7 @@ function SchedulerImpl(props: SchedulerProps): React.ReactElement {
               id={`sched:remaining:${process.id}`}
               x={x + 42}
               y={y - 5}
-              width={Math.max(2, (cardWidth - 110) * ratio)}
+              width={Math.max(2, (cardWidth - 135) * ratio)}
               height={10}
               state={process.state}
               reducedMotion={reducedMotion}
@@ -184,10 +184,10 @@ function SchedulerImpl(props: SchedulerProps): React.ReactElement {
             />
             <Label
               id={`sched:remaining-label:${process.id}`}
-              x={x + cardWidth - 48}
+              x={x + cardWidth - 52}
               y={y}
               text={`${process.remaining}/${process.burst}`}
-              anchor="start"
+              anchor="end"
               mono
               fontSize={12}
             />
