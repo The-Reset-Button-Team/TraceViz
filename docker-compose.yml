@@ -58,5 +58,45 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # Optional Cinema render service (docs/CINEMA.md). Not started by default:
+  #   docker compose --profile cinema up --build
+  # GPU: set CINEMA_GPU=1 and uncomment deploy.resources (NVIDIA runtime).
+  render:
+    build:
+      context: .
+      dockerfile: Dockerfile.render
+      args:
+        INSTALL_MANIM: "${CINEMA_INSTALL_MANIM:-0}"
+    profiles: ["cinema"]
+    ports:
+      - "8000:8000"
+    environment:
+      CINEMA_CACHE_DIR: /var/lib/traceviz-render
+      CINEMA_CACHE_GB: "${CINEMA_CACHE_GB:-2}"
+      CINEMA_CACHE_TTL_SECONDS: "${CINEMA_CACHE_TTL_SECONDS:-604800}"
+      CINEMA_GPU: "${CINEMA_GPU:-0}"
+      CINEMA_ENCODER: "${CINEMA_ENCODER:-auto}"
+      CINEMA_RENDERER: "${CINEMA_RENDERER:-auto}"
+      CINEMA_SEGMENT_EVENTS: "${CINEMA_SEGMENT_EVENTS:-10}"
+      CINEMA_SEGMENT_MS: "${CINEMA_SEGMENT_MS:-5000}"
+      NVIDIA_VISIBLE_DEVICES: "${NVIDIA_VISIBLE_DEVICES:-all}"
+    volumes:
+      - render_cache:/var/lib/traceviz-render
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    # Uncomment on a machine with the NVIDIA container runtime:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
 volumes:
   pgdata:
+  render_cache:

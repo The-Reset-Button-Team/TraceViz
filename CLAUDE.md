@@ -1,95 +1,61 @@
-# Verified Algorithm Practice Lab — Claude context
+# TraceViz (TVIA) — project context
 
-**AI explains. Trace proves. Learner does.**
+**Product:** a workbench where the learner changes an algorithm's world and sees exactly where reality splits.
+Two signature features: **Fork Reality** (branch a run at any step by changing a value or flipping a decision) and **Break the Code** (edit a line of the algorithm and see where and why it fails).
+Everything is a run in a tree; every run is judged by independent oracles. UI: simple, calm, industry-standard polish.
 
-Invariant: **nothing reaches the learner unless deterministic code replay-verified it.** The LLM may
-only paraphrase trace predicates and hints, and its output is validated before display.
+MVP subjects (Topic Packs): arrays (sorting/searching incl. merge sort), linked list, stack/queue, graph (BFS). Trees, OS and DBMS are shown as "soon" until each has its own oracle. First screen is a Claude-style welcome page (type or pick a topic).
 
-The contract is `packages/core/src/schema.ts` (versioned zod Trace/Event, v1.0). If code and contract
-disagree, the contract wins — or the contract is wrong and must be changed first, deliberately.
-`docs/vta-spec.md` and `docs/claude-setup.md` describe the archived Python prototype; they are history,
-not the current contract.
+## Read first (in this order)
+1. `docs/ARCHITECTURE.md`  2. `docs/vta-spec.md`  3. `docs/DESIGN.md`  4. `docs/ORCHESTRATION.md`  5. `docs/research/README.md`
 
----
+## Prime directives (never violate)
+1. **Repo safety.** This repo may already contain code. Inspect before editing. Record findings in `docs/REPO_STATE.md`.
+   Never delete or overwrite an existing file you did not create without listing it there first and asking the user.
+   Prefer additive changes. Never run `git push`, `git reset --hard`, `git clean -f*`, `git checkout -- .`, or force anything. Never read `.env*`.
+2. **Trust boundary.** The interpreter (`src/lang`) runs programs; independent oracles and the validator (`src/vta`) judge them. Oracles share no code with the interpreter.
+   Renderer, UI and any LLM are downstream consumers. A failed validation is never "fixed" by editing the trace.
+3. **Renderer purity.** `src/render` never computes algorithm state and never imports from `src/lang`, `src/fork` or `src/learn`. It consumes runs and `stateAt` from `src/vta` only.
+3b. **Learner code is data.** No `eval`, `new Function`, dynamic import, or host access. Own parser/interpreter, hard step/event limits, nothing rendered as HTML.
+4. **Define once, instance many.** Visual primitives (Cell, Node, Edge, Arrow, Pointer, Label, Badge) are defined once in `src/render/primitives`.
+   Every entity has a stable ID used as the React key. Arrows and edges attach to entity IDs, never to coordinates.
+5. **Data-driven animation.** Event type → recipe lives in one table (`src/render/recipes.ts`). Animate `transform` and `opacity` only.
+   Adding an algorithm on an existing structure = a new simulator only. No new drawing code.
+6. **Design bar.** Follow `docs/DESIGN.md`: flat, hairline borders, semantic tokens only (accent for your branch, danger for failures, success for passes). No gradients, shadows, glass, emoji, stock art, three-card grids. Colours come from `src/app/tokens.*` only. Hooks enforce part of this; `design-reviewer` checks the rest.
+7. **Evidence honesty.** No unsourced numbers in code, UI or docs. Learning claims need a citation from `docs/research/papers.md` or must be labelled "target, not result".
+7b. **Topic Packs.** A new subject = a new pack (data + one oracle). Oracles live in `src/packs/*/oracle.ts` and must not import `src/lang`. Verification is per oracle class, not per algorithm. Narration notes may contain no literal digits.
+8. **LLM is optional.** App must work offline with the LLM disabled. LLM only phrases text derived from the trace; it never supplies state, answers or code.
+9. **Trust labels.** Every run shows one truthful label: `Reference`, `Passes checks (N inputs)`, `Fails: <reason> @ step k`, `Error`, `Stopped: step limit`. Never upgrade a label. "Passes checks" is evidence, not proof.
+10. **Branch discipline.** Work only on branch `feat/fork-and-break`. Never commit to main/master. Never push.
 
-## Stack and layout
+## Stack
+If the repo already has a stack, keep it. Default for new scaffolding: Vite + React + TypeScript, Vitest, fast-check, Playwright (dev only), SVG rendering, Radix UI, CodeMirror 6, Lucide.
+Run everything in the browser; no backend for the MVP.
 
-| Path | Contents |
-|---|---|
-| `packages/core/src/` | Pure TS, no DOM/Node: schema, hash, reducer, validator, corrupt, grader, hints, tutor-filter, metrics |
-| `packages/algos/src/` | One module per algorithm: generator + invariants; `registry.ts` |
-| `apps/web/src/` | React + Vite, SVG renderer, Zustand, Tailwind; Watch / Predict / Bug-Hunt |
-| `apps/api/src/` | Fastify, Drizzle/Postgres, zod (M4+) |
-| `e2e/` | Playwright + axe (M7) |
-| `archive/python-vta/` | Archived Python/VTA prototype; do not add features there |
-
-Algorithms: bubble, selection, insertion, merge, quick, binary search, BFS, DFS, stack/queue.
-
----
-
-## Commands
-
-```bash
-corepack pnpm test                         # full Vitest suite (~11s)
-corepack pnpm typecheck                    # tsc --noEmit, no `any`
-corepack pnpm vitest run packages/algos/test/property.test.ts
-corepack pnpm vitest run -t "bubble_sort"  # one test name
-corepack pnpm dev:web                      # Vite dev server
-corepack pnpm build:web                    # production build
+## Layout
+```
+src/vta/        types, canonical JSON, reducer, validator, oracles, diff     (vta-core)
+src/lang/       TraceScript lexer, parser, interpreter, builtins, programs   (lang-author)
+src/fork/       run tree, checkpoints, forks, explanations, checks, labels   (fork-engineer)
+src/learn/      prediction prompt, attempt log, summary                      (feedback-engineer)
+src/narration/  one-line step explanations from the trace                    (feedback-engineer)
+src/packs/      topic packs: structure, builtins, reducers, oracle, programs (pack-author)
+src/library/    fuzzy topic search for the welcome page                      (pack-author)
+src/draft/      draftProgram stub + proxy contract (no LLM calls in MVP)     (pack-author)
+src/render/     primitives/, recipes.ts, templates/, lanes/, scene-diff      (primitives-builder)
+src/app/        Workbench, tokens, motion, onboarding                        (stage-ui)
+tests/          unit + property + fuzz + mutation tests from the spec        (validator-tester)
+tests/red-team/ attacks                                                      (red-team)
+docs/research/  papers, novelty, gaps, evidence notes                        (research-librarian)
 ```
 
-`pnpm` may only be available through corepack in this environment. Do not use npm/yarn.
+## Commands (create these npm scripts if missing)
+`npm run dev` · `npm run test` · `npm run typecheck` · `npm run lint` · `npm run shoot` (screenshots to `.artifacts/screens/`)
 
----
+## Definition of done
+Tests pass, typecheck clean, red-team finds zero escapes, design-reviewer passes, `docs/REPO_STATE.md` is current, no TODO left without an owner.
 
-## Core rules
-
-1. **Reducer is immutable.** `applyEvent` returns a new state and never mutates its input. Replay is
-   `S0 -> S1 -> ... -> Sn`; `seq` is contiguous from 0.
-2. **Every event asserts pre-state.** `compare` carries `left`/`right`; `swap` carries
-   `before`/`after`; `write` carries `oldValue`; `set_var` carries `before`. This is what makes
-   corruption detectable.
-3. **The validator gates rendering.** `validateTrace` runs schema -> Pydantic-equivalent zod ->
-   replay -> finalState -> invariants. If it fails, render nothing; show the error.
-4. **Hash + invariants badge.** `hashTrace` hashes the canonical trace; the badge shows the hash and
-   invariant results. Presentation never enters the trace.
-5. **Grader is exact.** `eventSignature` compares type + payload; no fuzzy or LLM grading.
-6. **Hints are templates.** `renderPredicate` is the answer. The LLM may rephrase only; `filterTutorReply`
-   rejects contradictions and early answer leaks, falling back to the template.
-7. **Trace fidelity is 100% by construction.** UI frames come from `replayStates`, never from a
-   parallel algorithm implementation.
-
-## Algorithm rule
-
-Adding an algorithm = **one file under `packages/algos/src/` + one registry entry**. It must provide:
-
-- `generate(input: unknown): Trace` — deterministic, contiguous events, `line` pointing at pseudocode;
-- `invariants: InvariantCheck[]` — domain truth from the input, not a copy of the generator;
-- `pseudocode` lines and `examples`.
-
-No algorithm logic in the UI. No new event type without updating the core schema, reducer, validator,
-and tests together.
-
----
-
-## Tests and definition of done
-
-- Property tests per algorithm: random, duplicates, sorted, reversed, empty, single, max size.
-- Every seeded corruption kind (1,000 seeds) must be rejected for every algorithm.
-- Grader exact on every event; reducer immutable; `traceFidelity === 100`.
-- Tutor filter blocks adversarial contradictions and leaks; template fallback.
-- Done = `corepack pnpm test` and `corepack pnpm typecheck` green. Report failures with output.
-
-## Current state
-
-M1–M7 are complete: core + algorithms, Watch / Predict / Bug-Hunt / Simulate, Why/Why-not, the
-Fastify + Postgres API (auth, classes, reports, tutor), study mode, CI/benchmark, Docker, and a
-class-based dark mode. [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md) keeps the ownership and ordered
-task split. Ready-to-paste role prompts:
-[`docs/team-onboarding-prompts.md`](docs/team-onboarding-prompts.md).
-
-## Stop and report
-
-Stop when the trace schema cannot express an algorithm, when an invariant is ambiguous, or when a
-change would break a consumer. Do not invent semantics to make tests pass. Do not add features beyond
-the current milestone.
+## Working rules for all agents
+- Stay in your lane (directories above). If you need a change elsewhere, write it in `docs/HANDOFF.md` and stop.
+- If the spec is ambiguous, write the question in `docs/HANDOFF.md` and use the most conservative reading. Do not invent behaviour.
+- Commit to your own branch with small, clear messages. Never push.

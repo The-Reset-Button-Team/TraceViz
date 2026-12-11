@@ -1,0 +1,3 @@
+# Optional primary renderer. Build Dockerfile.render with INSTALL_MANIM=1.
+# 0.18.1 is capped below Python 3.13; 0.19.x is the compatible local fallback.
+manim>=0.18.1,<0.23

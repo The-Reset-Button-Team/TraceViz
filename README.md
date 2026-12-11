@@ -2,11 +2,48 @@
 
 **An interactive algorithm-practice lab that uses deterministic, replay-verified execution traces as the source of truth and LLMs only to paraphrase already-proven facts.**
 
-> **Status (M1–M7 implemented).** The live system is the TypeScript monorepo in `packages/*` and
-> `apps/*`: nine algorithms, Watch / Predict / Simulate / Bug-Hunt, a Fastify + Postgres API with
-> auth and class reports, a guardrailed Socratic tutor, study mode, dark mode, and Docker/CI. The
-> Python/Manim sections below describe the original prototype, archived under `archive/python-vta/`.
-> See [`CLAUDE.md`](CLAUDE.md) and [`docs/m4-m7-plan.md`](docs/m4-m7-plan.md).
+> **Current build (branch `feat/fork-and-break`).** The live product is the root Vite/React app in
+> `src/` (port 5174): a forkable, oracle-checked trace workbench with eight Topic Packs — arrays,
+> linked lists, stack/queue, graphs, OS scheduling, page replacement, B+ tree and concurrency —
+> plus an optional
+> Cinema presenter (Manim when installed, Pillow fallback). The UI is the Calm Glass
+> workbench; the SVG stage is authoritative. The older M1–M7 monorepo in `packages/*` and `apps/*`
+> remains as the legacy practice lab. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+> [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/CINEMA.md`](docs/CINEMA.md), [`docs/METRICS.md`](docs/METRICS.md), [`docs/manuscript/README.md`](docs/manuscript/README.md), and
+> [`docs/research/novelty-and-gaps.md`](docs/research/novelty-and-gaps.md). The Python/Manim
+> sections below describe the original prototype, archived under `archive/python-vta/`.
+
+### Current architecture (root app)
+
+```
+TraceScript + input
+  -> src/lang       events (deterministic interpreter)
+  -> src/vta        validate + replay + independent oracle
+  -> src/fork       run tree, checkpoints, data/decision/code forks
+  -> src/render     stateAt -> SceneView -> SVG primitives + recipes
+  -> src/cinema     CinemaScript -> cached segments -> Pillow / Manim -> video
+  -> src/app        Workbench + Calm Glass chrome + present mode
+```
+
+Adding an algorithm on an existing structure is a program + notes. Adding a subject is a Topic Pack
+(`src/packs/<id>/`: structure, builtins, reducers, one independent oracle, programs) plus, when the
+structure is new, one scene template. The renderer never computes algorithm state; oracles never
+import `src/lang`; the video never decides correctness. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+### What is different
+
+- **Forkable evidence.** Change a value, a decision, or the code; each branch keeps a real prefix and
+  is judged separately.
+- **Independent oracles.** The interpreter produces events; the pack oracle judges the result. A
+  failing trace is never repaired by the UI.
+- **Concurrency as a schedule.** Two transactions interleave on one trace; the conflict graph and
+  final values are rebuilt by an oracle. Fork the interleaving and watch serializability change.
+- **Complexity as packs.** OS scheduling, page replacement, B+ tree and concurrency use the same
+  fork tree, trust labels, SVG stage and Cinema path as arrays and graphs.
+- **Cinema downstream.** A semantic step becomes a Manim `Transform`/`FadeIn` with a focus cue; the
+  video is a presenter, the SVG trace is authoritative, and the prefix cache is content-addressed.
+
+Claims and closest prior work live in [`docs/research/novelty-and-gaps.md`](docs/research/novelty-and-gaps.md).
 
 ---
 
@@ -185,6 +222,27 @@ docker compose up --build
 
 Migrations run automatically before the API starts. The compose file enables `STUDY_MODE`,
 `ALLOW_TEACHER_SIGNUP`, and template-only tutor hints for local exploration.
+
+### Cinema (optional Manim video)
+
+The SVG Workbench is the default and works offline. To add the side-by-side Manim video rail:
+
+```bash
+python -m pip install -r renderer/requirements.txt
+corepack pnpm cinema:render        # FastAPI render service on :8000
+corepack pnpm dev                  # Workbench on :5174
+```
+
+Cinema is enabled by default and probes `VITE_RENDER_URL` (default
+`http://localhost:8000`); if the service is down it falls back to SVG. For the
+full Manim backend instead of the deterministic Pillow test renderer, build
+`Dockerfile.render` with `INSTALL_MANIM=1` (or install `requirements-manim.txt`).
+GPU: `CINEMA_GPU=1` uses headless OpenGL; `CINEMA_ENCODER=nvenc` uses NVENC when
+available, with a libx264 fallback.
+
+`corepack pnpm cinema:test` runs the Python service tests; `corepack pnpm test --
+src/cinema` runs the TS contract tests; `corepack pnpm cinema:docker` starts the
+`cinema` compose profile.
 
 ### Keyboard shortcuts
 

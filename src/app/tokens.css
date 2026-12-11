@@ -1,0 +1,158 @@
+/*
+ * TraceViz design tokens. This is the only place raw colour, type, spacing,
+ * radius and motion values live. Light and dark are designed separately;
+ * semantic names are shared. docs/DESIGN.md is the contract.
+ */
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-subtle: #f6f7f9;
+  --surface-pressed: #eef0f4;
+  --border: #e4e6eb;
+  --border-strong: #cfd3db;
+  --text: #0f1419;
+  --text-muted: #5b6573;
+  --accent: #2d6bff;
+  --accent-strong: #1c4fd6;
+  --accent-weak: #ebf1ff;
+  --on-accent: #ffffff;
+  --danger: #d8432b;
+  --danger-strong: #a92f1d;
+  --danger-weak: #fceeec;
+  --success: #1f9d6b;
+  --success-strong: #13734d;
+  --success-weak: #e9f7f1;
+
+  /* Golden-angle categorical identity. Identity only, never correctness. */
+  --data-1: #2d6bff;
+  --data-2: #0b6f71;
+  --data-3: #8c5a00;
+  --data-4: #a23e48;
+  --data-5: #5b6573;
+  --phi: 1.618;
+  --overlay: rgba(15, 20, 25, 0.34);
+  --code-keyword: #1c4fd6;
+  --code-number: #13734d;
+  --code-comment: #5b6573;
+  --code-operator: #5b6573;
+  --code-function: #0f1419;
+
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 24px;
+  --text-display: 40px;
+  --text-hero: clamp(36px, 5.5vw, 56px);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius: 8px;
+  --radius-small: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --motion-slow: 450ms;
+  --motion-split: 600ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Multiplier for primitive transitions. Workbench sets this from the
+     Motion speed control; 0.5 means twice as fast, 2 means half speed. */
+  --motion-scale: 1;
+
+  --topbar-height: 56px;
+  --editor-width: 380px;
+  --inspector-width: 320px;
+  --hairline: 1px solid var(--border);
+
+  /* Calm Glass. Chrome only; data viz keeps flat semantic colours. */
+  --glass-panel: rgba(255, 255, 255, 0.68);
+  --glass-panel-strong: rgba(255, 255, 255, 0.84);
+  --glass-panel-quiet: rgba(255, 255, 255, 0.52);
+  --glass-border: rgba(15, 20, 25, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.72);
+  --glass-blur: 24px;
+  --glass-saturate: 1.35;
+  --shadow-soft: 0 28px 70px -40px rgba(15, 20, 25, 0.45);
+  --shadow-lift: 0 14px 36px -28px rgba(15, 20, 25, 0.38);
+  --shadow-inset: inset 0 1px 0 var(--glass-highlight);
+  --ambient-a: rgba(45, 107, 255, 0.16);
+  --ambient-b: rgba(31, 157, 107, 0.11);
+  --ambient-c: rgba(216, 67, 43, 0.07);
+  --sheen: linear-gradient(
+    135deg,
+    var(--glass-highlight) 0%,
+    rgba(255, 255, 255, 0) 42%
+  );
+  --grid-dot: rgba(15, 20, 25, 0.055);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0b0d10;
+  --surface-subtle: #12151a;
+  --surface-pressed: #1a1f26;
+  --border: #232830;
+  --border-strong: #333a45;
+  --text: #f2f4f7;
+  --text-muted: #9aa4b2;
+  --accent: #2d6bff;
+  --accent-strong: #8db0ff;
+  --accent-weak: #12203f;
+  --on-accent: #ffffff;
+  --danger: #d8432b;
+  --danger-strong: #ff9a86;
+  --danger-weak: #2a1714;
+  --success: #1f9d6b;
+  --success-strong: #5fd6a6;
+  --success-weak: #10251d;
+  --data-1: #8db0ff;
+  --data-2: #5fd6a6;
+  --data-3: #f0b35b;
+  --data-4: #f08a9a;
+  --data-5: #9aa4b2;
+  --overlay: rgba(0, 0, 0, 0.58);
+  --code-keyword: #8db0ff;
+  --code-number: #5fd6a6;
+  --code-comment: #9aa4b2;
+  --code-operator: #9aa4b2;
+  --code-function: #f2f4f7;
+
+  --glass-panel: rgba(18, 21, 26, 0.66);
+  --glass-panel-strong: rgba(18, 21, 26, 0.84);
+  --glass-panel-quiet: rgba(18, 21, 26, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: rgba(255, 255, 255, 0.13);
+  --shadow-soft: 0 30px 80px -38px rgba(0, 0, 0, 0.85);
+  --shadow-lift: 0 16px 40px -28px rgba(0, 0, 0, 0.72);
+  --ambient-a: rgba(45, 107, 255, 0.26);
+  --ambient-b: rgba(31, 157, 107, 0.14);
+  --ambient-c: rgba(216, 67, 43, 0.1);
+  --sheen: linear-gradient(
+    135deg,
+    var(--glass-highlight) 0%,
+    rgba(255, 255, 255, 0) 46%
+  );
+  --grid-dot: rgba(255, 255, 255, 0.055);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
