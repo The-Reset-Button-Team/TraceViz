@@ -6,4 +6,7 @@ Each component has been adapted for Vite + React 19 + Tailwind CSS 4 (`motion/re
 
 | Component | Local File | Source URL | Licence |
 |---|---|---|---|
-| *(Populated as components are added in Phases 2–5)* | | | |
+| Animated Tooltip | `apps/web/src/components/ui/animated-tooltip.tsx` | https://ui.aceternity.com/components/animated-tooltip | Aceternity UI Free Licence |
+| Tabs | `apps/web/src/components/ui/animated-tabs.tsx` | https://ui.aceternity.com/components/tabs | Aceternity UI Free Licence |
+| Moving Border | `apps/web/src/components/ui/moving-border.tsx` | https://ui.aceternity.com/components/moving-border | Aceternity UI Free Licence |
+| Animated Modal | `apps/web/src/components/ui/animated-modal.tsx` | https://ui.aceternity.com/components/animated-modal | Aceternity UI Free Licence |

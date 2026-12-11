@@ -179,6 +179,13 @@ export const strings = {
   deleteAccount: "Delete my account",
   deleteAccountConfirm:
     "Delete your account and all study data? This cannot be undone.",
+  // UI upgrade — shortcuts & mode descriptions
+  keyboardShortcuts: "Keyboard shortcuts",
+  shortcutsButton: "Shortcuts",
+  modeDescWatch: "Step through verified replay frames.",
+  modeDescPredict: "Predict the next trace event before reveal.",
+  modeDescSimulate: "Execute the next move directly on state.",
+  modeDescBugHunt: "Find the first corrupted step in the trace.",
 } as const;
 
 export type Strings = typeof strings;

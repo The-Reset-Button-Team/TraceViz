@@ -10,7 +10,8 @@ function description(): string {
     return t.noVerifiedState;
   }
   if (state.mode === "bug-hunt") {
-    const event = state.bugHunt?.trace.events[state.cursor] ?? trace.events[state.cursor];
+    const event =
+      state.bugHunt?.trace.events[state.cursor] ?? trace.events[state.cursor];
     return event === undefined ? t.start : describeEvent(event);
   }
   if (state.mode === "predict") {
@@ -47,6 +48,8 @@ export function Timeline(): JSX.Element {
       : mode === "bug-hunt"
         ? Math.max(0, trace.events.length - 1)
         : trace.events.length;
+  const clamped = Math.min(cursor, max);
+  const progressPct = max > 0 ? Math.round((clamped / max) * 100) : 0;
   const label =
     mode === "bug-hunt"
       ? `${t.suspectStep} ${String(cursor)}`
@@ -60,18 +63,39 @@ export function Timeline(): JSX.Element {
           <label htmlFor="timeline" className="text-xs font-medium text-muted">
             {t.timeline}
           </label>
-          <input
-            id="timeline"
-            type="range"
-            min={0}
-            max={max}
-            value={Math.min(cursor, max)}
-            onChange={(event) => setCursor(Number(event.target.value))}
-            disabled={trace === null}
-            className="min-w-[180px] flex-1 accent-vermilion"
-            aria-label={t.timeline}
-          />
-          <span className="font-mono text-xs text-muted">{label}</span>
+          <div className="relative flex min-w-[180px] flex-1 flex-col gap-1">
+            <div
+              aria-hidden="true"
+              className="h-1 w-full overflow-hidden rounded-full bg-paper-raised"
+            >
+              <div
+                className="h-full bg-vermilion transition-[width] duration-150"
+                style={{ width: `${String(progressPct)}%` }}
+              />
+            </div>
+            <input
+              id="timeline"
+              type="range"
+              min={0}
+              max={max}
+              list={max > 0 && max <= 40 ? "timeline-ticks" : undefined}
+              value={clamped}
+              onChange={(event) => setCursor(Number(event.target.value))}
+              disabled={trace === null}
+              className="w-full accent-vermilion"
+              aria-label={t.timeline}
+            />
+            {max > 0 && max <= 40 ? (
+              <datalist id="timeline-ticks">
+                {Array.from({ length: max + 1 }, (_, idx) => (
+                  <option key={idx} value={idx} />
+                ))}
+              </datalist>
+            ) : null}
+          </div>
+          <span className="rounded-[var(--radius-control)] border border-line bg-paper-raised px-2 py-0.5 font-mono text-xs tabular-nums text-ink">
+            {label}
+          </span>
         </div>
         <p aria-live="polite" className="text-xs">
           {description()}

@@ -1,37 +1,43 @@
 import { t } from "../i18n/en";
 import { useLabStore, type Mode } from "../store/useLabStore";
+import { AnimatedTabs, type AnimatedTabItem } from "./ui/animated-tabs";
 
-const modes: ReadonlyArray<{ id: Mode; label: string }> = [
-  { id: "watch", label: t.watch },
-  { id: "predict", label: t.predict },
-  { id: "simulate", label: t.simulate },
-  { id: "bug-hunt", label: t.bugHunt },
+const modes: ReadonlyArray<AnimatedTabItem<Mode>> = [
+  { id: "watch", label: t.watch, hint: "1", description: t.modeDescWatch },
+  { id: "predict", label: t.predict, hint: "2", description: t.modeDescPredict },
+  {
+    id: "simulate",
+    label: t.simulate,
+    hint: "3",
+    description: t.modeDescSimulate,
+  },
+  {
+    id: "bug-hunt",
+    label: t.bugHunt,
+    hint: "4",
+    description: t.modeDescBugHunt,
+  },
 ];
 
 export function ModeSwitch(): JSX.Element {
   const mode = useLabStore((state) => state.mode);
   const setMode = useLabStore((state) => state.setMode);
+  const activeMode = modes.find((m) => m.id === mode);
 
   return (
-    <nav aria-label="Modes" className="flex flex-wrap items-center gap-1">
-      {modes.map((item) => {
-        const active = item.id === mode;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => setMode(item.id)}
-            className={`border px-3 py-1 text-xs ${
-              active
-                ? "border-ink bg-ink text-paper"
-                : "border-line bg-paper hover:bg-paper-raised"
-            }`}
-          >
-            {item.label}
-          </button>
-        );
-      })}
-    </nav>
+    <div className="flex flex-wrap items-center gap-2">
+      <AnimatedTabs
+        items={modes}
+        activeId={mode}
+        onSelect={setMode}
+        layoutId="mode-switch-pill"
+        ariaLabel="Modes"
+      />
+      {activeMode?.description ? (
+        <span className="hidden text-xs text-muted xl:inline">
+          {activeMode.description}
+        </span>
+      ) : null}
+    </div>
   );
 }
