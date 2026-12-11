@@ -10,3 +10,8 @@ Each component has been adapted for Vite + React 19 + Tailwind CSS 4 (`motion/re
 | Tabs | `apps/web/src/components/ui/animated-tabs.tsx` | https://ui.aceternity.com/components/tabs | Aceternity UI Free Licence |
 | Moving Border | `apps/web/src/components/ui/moving-border.tsx` | https://ui.aceternity.com/components/moving-border | Aceternity UI Free Licence |
 | Animated Modal | `apps/web/src/components/ui/animated-modal.tsx` | https://ui.aceternity.com/components/animated-modal | Aceternity UI Free Licence |
+| Grid & Dot Backgrounds | `apps/web/src/components/ui/grid-background.tsx` | https://ui.aceternity.com/components/grid-and-dot-backgrounds | Aceternity UI Free Licence |
+| Card Spotlight | `apps/web/src/components/ui/card-spotlight.tsx` | https://ui.aceternity.com/components/card-spotlight | Aceternity UI Free Licence |
+| Code Block | `apps/web/src/components/ui/code-block.tsx` | https://ui.aceternity.com/components/code-block | Aceternity UI Free Licence |
+| Expandable Card | `apps/web/src/components/ui/expandable-card.tsx` | https://ui.aceternity.com/components/expandable-card | Aceternity UI Free Licence |
+| Multi Step Loader | `apps/web/src/components/ui/multi-step-loader.tsx` | https://ui.aceternity.com/components/multi-step-loader | Aceternity UI Free Licence |
