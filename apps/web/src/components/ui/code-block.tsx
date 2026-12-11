@@ -71,7 +71,11 @@ export function CodeBlock({
         </div>
       ) : null}
       {collapsed ? null : (
-        <pre className="max-h-52 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-5 tabular-nums text-ink">
+        <pre
+          tabIndex={0}
+          aria-label={title ?? "JSON payload"}
+          className="max-h-52 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-5 tabular-nums text-ink focus-visible:outline focus-visible:outline-2"
+        >
           {lines.map((line, idx) => (
             <span key={idx} className="block">
               {highlightJsonLine(line, idx)}

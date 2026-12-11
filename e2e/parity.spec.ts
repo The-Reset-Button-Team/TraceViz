@@ -23,8 +23,9 @@ test("Step 4 behavior parity across all 9 algorithms, shortcuts, corruption, and
   await page.waitForTimeout(200);
   await expectNoSeriousA11y(page);
   await page.getByTestId("theme-toggle").click();
+  await page.waitForTimeout(200);
 
-  // Check all 9 algorithms render exact frame counts & event labels
+  // Check all 9 algorithms render exact frame counts, Verified badge, & event labels
   const algoSelect = page.locator("#algorithm-select");
   for (const id of ALGORITHM_IDS) {
     const mod = ALGORITHM_REGISTRY[id];
@@ -33,6 +34,7 @@ test("Step 4 behavior parity across all 9 algorithms, shortcuts, corruption, and
     await expect(
       page.getByText(`Frame 0 / ${String(expectedTrace.events.length)}`),
     ).toBeVisible();
+    await expect(page.getByRole("status").first()).toContainText("Verified");
 
     if (expectedTrace.events.length > 0) {
       await page.keyboard.press("ArrowRight");
@@ -41,6 +43,40 @@ test("Step 4 behavior parity across all 9 algorithms, shortcuts, corruption, and
       ).toBeVisible();
     }
   }
+
+  // Verify 30-element array & 100+ event trace fit without horizontal page overflow
+  await algoSelect.selectOption("bubble_sort");
+  await page.getByRole("button", { name: "Input" }).click();
+  const inputBox = page.getByLabel("Trace input JSON");
+  const thirty = Array.from({ length: 30 }, (_, i) => 30 - i);
+  await inputBox.fill(JSON.stringify({ array: thirty }));
+  await page.getByRole("button", { name: "Run trace" }).click();
+  await expect(page.getByText(/^Frame 0 \/ \d{3,}/)).toBeVisible();
+
+  for (const vp of [
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 900 },
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+  ]) {
+    await page.setViewportSize(vp);
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow).toBe(false);
+    if (vp.width >= 1024) {
+      const footerBox = await page.locator("footer").boundingBox();
+      expect(footerBox).not.toBeNull();
+      if (footerBox) {
+        expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(vp.height + 2);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Close input drawer & reset example
+  await page.getByRole("button", { name: "Input" }).click();
 
   // Verify shortcuts: Home, End, 1-4, ? modal
   await page.keyboard.press("Home");
@@ -62,9 +98,7 @@ test("Step 4 behavior parity across all 9 algorithms, shortcuts, corruption, and
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Verify invalid input renders nothing and shows verification error
-  await algoSelect.selectOption("bubble_sort");
-  await page.getByText("Input", { exact: true }).click();
-  const inputBox = page.getByLabel("Trace input JSON");
+  await page.getByRole("button", { name: "Input" }).click();
   await inputBox.fill("{invalid json");
   await page.getByRole("button", { name: "Run trace" }).click();
   await expect(page.getByRole("main").getByText("Not verified")).toBeVisible();
