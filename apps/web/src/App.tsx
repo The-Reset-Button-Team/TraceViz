@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { AuthPanel } from "./components/AuthPanel";
 import { ClassPanel } from "./components/ClassPanel";
 import { EventRail } from "./components/EventRail";
+import { GuidedTour } from "./components/GuidedTour";
 import { HintPanel } from "./components/HintPanel";
 import { InputPanel } from "./components/InputPanel";
 import { ModePanel } from "./components/ModePanel";
@@ -27,6 +28,8 @@ export function App(): JSX.Element {
   const studyEnabled = useStudyStore((state) => state.enabled);
   const studyConsented = useStudyStore((state) => state.consented);
   const [showHome, setShowHome] = useState(false);
+  const [mobilePseudocodeOpen, setMobilePseudocodeOpen] = useState(true);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(true);
 
   useEffect(() => {
     init();
@@ -81,7 +84,22 @@ export function App(): JSX.Element {
 
           <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_320px]">
             <aside className="border-b border-line lg:border-b-0 lg:border-r">
-              <PseudocodePanel />
+              <div className="flex items-center justify-between border-b border-line px-4 py-2 lg:hidden">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Pseudocode
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={mobilePseudocodeOpen}
+                  onClick={() => setMobilePseudocodeOpen((o) => !o)}
+                  className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-xs text-ink"
+                >
+                  {mobilePseudocodeOpen ? "Collapse" : "Expand"}
+                </button>
+              </div>
+              <div className={mobilePseudocodeOpen ? "block" : "hidden lg:block"}>
+                <PseudocodePanel />
+              </div>
             </aside>
 
             <section className="flex min-h-[460px] flex-col">
@@ -94,14 +112,30 @@ export function App(): JSX.Element {
             </section>
 
             <aside className="border-t border-line lg:border-t-0 lg:border-l">
-              <StateInspector />
-              <WhyPanel />
-              <HintPanel />
+              <div className="flex items-center justify-between border-b border-line px-4 py-2 lg:hidden">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Inspector &amp; Hints
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={mobileInspectorOpen}
+                  onClick={() => setMobileInspectorOpen((o) => !o)}
+                  className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-xs text-ink"
+                >
+                  {mobileInspectorOpen ? "Collapse" : "Expand"}
+                </button>
+              </div>
+              <div className={mobileInspectorOpen ? "block" : "hidden lg:block"}>
+                <StateInspector />
+                <WhyPanel />
+                <HintPanel />
+              </div>
             </aside>
           </main>
 
           <EventRail />
           <Timeline />
+          <GuidedTour />
         </>
       )}
     </div>
