@@ -30,15 +30,15 @@ export function AuthPanel(): JSX.Element {
       className="mx-auto w-full max-w-md px-4 py-8"
       data-testid="auth-panel"
     >
-      <div className="rounded-[var(--radius-plate)] border border-line bg-paper p-6 shadow-[var(--shadow-plate)]">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">
+      <div className="rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-6 shadow-[var(--shadow-plate)]">
+        <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
+          <h2 className="text-[20px] font-semibold tracking-tight text-ink">
             {mode === "login" ? t.signIn : t.signUp}
           </h2>
           <button
             type="button"
             onClick={() => setView("lab")}
-            className="border border-line px-2 py-1 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+            className="min-h-[36px] rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2"
           >
             {t.backToLab}
           </button>
@@ -48,7 +48,7 @@ export function AuthPanel(): JSX.Element {
           <div
             role="alert"
             data-testid="auth-error"
-            className="mb-4 border border-red-600 dark:border-red-400 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-900 dark:text-red-200"
+            className="mb-4 rounded-[var(--radius-control)] border border-vermilion bg-[var(--surface-2)] px-3 py-2 text-xs text-vermilion"
           >
             {authError}
           </div>
@@ -58,7 +58,7 @@ export function AuthPanel(): JSX.Element {
           <div>
             <label
               htmlFor="auth-email"
-              className="mb-1 block text-xs font-medium"
+              className="mb-1 block text-xs font-medium text-ink"
             >
               {t.email}
             </label>
@@ -70,14 +70,14 @@ export function AuthPanel(): JSX.Element {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2"
+              className="min-h-[36px] w-full rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2"
             />
           </div>
 
           <div>
             <label
               htmlFor="auth-password"
-              className="mb-1 block text-xs font-medium"
+              className="mb-1 block text-xs font-medium text-ink"
             >
               {t.password}
             </label>
@@ -92,7 +92,7 @@ export function AuthPanel(): JSX.Element {
               }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2"
+              className="min-h-[36px] w-full rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2"
             />
           </div>
 
@@ -100,7 +100,7 @@ export function AuthPanel(): JSX.Element {
             <div>
               <label
                 htmlFor="auth-role"
-                className="mb-1 block text-xs font-medium"
+                className="mb-1 block text-xs font-medium text-ink"
               >
                 {t.role}
               </label>
@@ -109,7 +109,7 @@ export function AuthPanel(): JSX.Element {
                 data-testid="auth-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
-                className="w-full border border-line bg-paper px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2"
+                className="min-h-[36px] w-full rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-2 text-sm text-ink focus-visible:outline focus-visible:outline-2"
               >
                 <option value="learner">{t.learner}</option>
                 <option value="teacher">{t.teacher}</option>
@@ -121,7 +121,7 @@ export function AuthPanel(): JSX.Element {
             type="submit"
             data-testid="auth-submit"
             disabled={authLoading}
-            className="w-full border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-h-[36px] w-full rounded-[var(--radius-control)] border border-ink bg-ink px-4 py-2 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {authLoading
               ? t.loading
@@ -134,13 +134,13 @@ export function AuthPanel(): JSX.Element {
         <div className="mt-4 space-y-2 border-t border-line pt-4">
           <a
             href={apiClient.oauthUrl("github")}
-            className="block w-full border border-line px-3 py-2 text-center text-xs font-medium hover:bg-tint focus-visible:outline focus-visible:outline-2"
+            className="flex min-h-[36px] w-full items-center justify-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-2 text-xs font-medium text-ink hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2"
           >
             {t.continueWithGithub}
           </a>
           <a
             href={apiClient.oauthUrl("google")}
-            className="block w-full border border-line px-3 py-2 text-center text-xs font-medium hover:bg-tint focus-visible:outline focus-visible:outline-2"
+            className="flex min-h-[36px] w-full items-center justify-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-2 text-xs font-medium text-ink hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2"
           >
             {t.continueWithGoogle}
           </a>

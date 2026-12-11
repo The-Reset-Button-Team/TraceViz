@@ -84,7 +84,7 @@ export function SimulatePanel(): JSX.Element | null {
   };
 
   const btnCls =
-    "rounded-[var(--radius-control)] border border-line bg-paper px-3 py-1 text-xs transition-colors hover:border-ink hover:bg-paper-raised disabled:opacity-40";
+    "min-h-[36px] rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-1.5 text-xs font-medium hover:border-ink hover:bg-[var(--surface-2)] disabled:opacity-40";
 
   return (
     <div className="space-y-3" aria-live="polite">

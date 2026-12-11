@@ -142,7 +142,7 @@ export function PredictPanel(): JSX.Element | null {
             <button
               type="button"
               onClick={() => makePrediction(option)}
-              className="flex w-full items-start gap-2 rounded-[var(--radius-plate)] border border-line bg-paper px-3 py-2.5 text-left text-xs transition-colors hover:border-ink hover:bg-paper-raised"
+              className="flex min-h-[36px] w-full items-start gap-2 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-0)] px-3 py-2 text-left text-xs hover:border-ink hover:bg-[var(--surface-2)]"
             >
               <span className="mt-0.5 shrink-0 rounded border border-line bg-paper-raised px-1 font-mono text-[10px] text-muted">
                 {String.fromCharCode(65 + idx)}

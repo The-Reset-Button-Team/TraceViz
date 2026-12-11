@@ -35,13 +35,15 @@ export function ClassPanel(): JSX.Element {
         className="mx-auto w-full max-w-4xl px-4 py-8"
         data-testid="class-panel"
       >
-        <div className="border border-line bg-paper p-6">
-          <h2 className="mb-2 text-lg font-semibold">{t.classes}</h2>
+        <div className="rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-6 shadow-[var(--shadow-plate)]">
+          <h2 className="mb-2 text-[20px] font-semibold tracking-tight text-ink">
+            {t.classes}
+          </h2>
           <p className="mb-4 text-sm text-muted">{t.guestMode}</p>
           <button
             type="button"
             onClick={() => setView("auth")}
-            className="border border-ink bg-ink px-4 py-2 text-xs font-medium text-paper"
+            className="min-h-[36px] rounded-[var(--radius-control)] border border-ink bg-ink px-4 py-2 text-xs font-medium text-paper hover:opacity-90"
           >
             {t.signIn}
           </button>
@@ -135,14 +137,17 @@ export function ClassPanel(): JSX.Element {
         <BentoGridItem
           title={String(classes.length)}
           description={t.classes}
+          className="bg-[var(--surface-1)] shadow-[var(--shadow-plate)]"
         />
         <BentoGridItem
           title={user.role === "teacher" ? t.teacher : t.learner}
           description={t.role}
+          className="bg-[var(--surface-1)] shadow-[var(--shadow-plate)]"
         />
         <BentoGridItem
           title={String(attempts.length)}
           description={t.recentAttempts}
+          className="bg-[var(--surface-1)] shadow-[var(--shadow-plate)]"
         />
       </BentoGrid>
 
@@ -150,7 +155,7 @@ export function ClassPanel(): JSX.Element {
         {user.role === "teacher" ? (
           <form
             onSubmit={(e) => void handleCreate(e)}
-            className="border border-line bg-paper p-4 space-y-3"
+            className="space-y-3 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-4 shadow-[var(--shadow-plate)]"
           >
             <h3 className="text-sm font-semibold">{t.createClass}</h3>
             <div>
@@ -168,12 +173,12 @@ export function ClassPanel(): JSX.Element {
                   required
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
-                  className="flex-1 border border-line bg-paper px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2"
+                  className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2"
                 />
                 <button
                   type="submit"
                   data-testid="create-class-submit"
-                  className="border border-ink bg-ink px-4 py-1.5 text-xs font-medium text-paper"
+                  className="min-h-[36px] rounded-[var(--radius-control)] border border-ink bg-ink px-4 py-1.5 text-xs font-medium text-paper"
                 >
                   {t.create}
                 </button>
@@ -183,7 +188,7 @@ export function ClassPanel(): JSX.Element {
         ) : (
           <form
             onSubmit={(e) => void handleJoin(e)}
-            className="border border-line bg-paper p-4 space-y-3"
+            className="space-y-3 rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-4 shadow-[var(--shadow-plate)]"
           >
             <h3 className="text-sm font-semibold">{t.joinClass}</h3>
             <div>
@@ -201,12 +206,12 @@ export function ClassPanel(): JSX.Element {
                   required
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value)}
-                  className="flex-1 border border-line bg-paper px-3 py-1.5 text-sm uppercase focus-visible:outline focus-visible:outline-2"
+                  className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-1.5 text-sm uppercase focus-visible:outline focus-visible:outline-2"
                 />
                 <button
                   type="submit"
                   data-testid="join-class-submit"
-                  className="border border-ink bg-ink px-4 py-1.5 text-xs font-medium text-paper"
+                  className="min-h-[36px] rounded-[var(--radius-control)] border border-ink bg-ink px-4 py-1.5 text-xs font-medium text-paper"
                 >
                   {t.join}
                 </button>
@@ -215,7 +220,7 @@ export function ClassPanel(): JSX.Element {
           </form>
         )}
 
-        <div className="border border-line bg-paper p-4">
+        <div className="rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-4 shadow-[var(--shadow-plate)]">
           <h3 className="mb-3 text-sm font-semibold">{t.classes}</h3>
           {classesLoading ? (
             <p className="text-xs text-muted">{t.loading}</p>
@@ -277,7 +282,7 @@ export function ClassPanel(): JSX.Element {
       </section>
 
       {user.role === "teacher" ? (
-        <section className="border border-line bg-paper p-4">
+        <section className="rounded-[var(--radius-plate)] border border-line bg-[var(--surface-1)] p-4 shadow-[var(--shadow-plate)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">{t.misconceptionReport}</h3>
             {selectedClassId ? (
@@ -285,7 +290,7 @@ export function ClassPanel(): JSX.Element {
                 data-testid="download-csv-link"
                 href={apiClient.getClassReportCsvUrl(selectedClassId)}
                 download
-                className="border border-line px-3 py-1 text-xs font-medium hover:bg-tint"
+                className="inline-flex min-h-[36px] items-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-3 py-1 text-xs font-medium hover:bg-[var(--surface-2)]"
               >
                 {t.downloadCsv}
               </a>
