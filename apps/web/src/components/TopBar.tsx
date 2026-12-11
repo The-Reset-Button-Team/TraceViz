@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ALGORITHM_IDS,
   ALGORITHM_REGISTRY,
@@ -34,6 +34,8 @@ export function TopBar({
   const loadStudyStatus = useStudyStore((s) => s.loadStatus);
   const resetStudy = useStudyStore((s) => s.reset);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
     if (user) {
       void loadStudyStatus();
@@ -42,27 +44,51 @@ export function TopBar({
     }
   }, [user, loadStudyStatus, resetStudy]);
 
+  const navBtnClass = (active: boolean): string =>
+    `min-h-[36px] rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium focus-visible:outline focus-visible:outline-2 ${
+      active
+        ? "border-ink bg-ink text-paper"
+        : "border-line bg-[var(--surface-1)] text-ink hover:bg-[var(--surface-2)]"
+    }`;
+
   return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold tracking-tight">
-            {t.appTitle}
-          </h1>
-          <p className="text-xs text-muted">{t.tagline}</p>
+    <header className="shrink-0 border-b border-line bg-[var(--surface-1)]">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+        {/* Left: Brand */}
+        <div className="flex min-w-0 items-center justify-between gap-3 max-md:w-full">
+          <div className="min-w-0">
+            <h1 className="truncate text-[16px] font-semibold tracking-tight text-ink">
+              {t.appTitle}
+            </h1>
+            <p className="hidden text-xs text-muted xl:block">{t.tagline}</p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-label="Toggle navigation menu"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="inline-flex min-h-[36px] items-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 text-xs font-medium text-ink md:hidden"
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
         </div>
 
-        <nav aria-label={t.appTitle} className="flex flex-wrap items-center gap-2">
+        {/* Center: Navigation */}
+        <nav
+          aria-label={t.appTitle}
+          className={`${
+            menuOpen ? "flex" : "hidden"
+          } flex-wrap items-center gap-1.5 md:flex`}
+        >
           {onOpenHome ? (
             <button
               type="button"
               data-testid="nav-home"
-              onClick={onOpenHome}
-              className={`rounded-[var(--radius-control)] border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-                view === "lab" && showHome
-                  ? "border-ink bg-ink text-paper"
-                  : "border-line bg-paper hover:bg-tint"
-              }`}
+              onClick={() => {
+                onOpenHome();
+                setMenuOpen(false);
+              }}
+              className={navBtnClass(view === "lab" && showHome)}
             >
               Overview
             </button>
@@ -73,24 +99,20 @@ export function TopBar({
             onClick={() => {
               onCloseHome?.();
               setView("lab");
+              setMenuOpen(false);
             }}
-            className={`rounded-[var(--radius-control)] border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-              view === "lab" && !showHome
-                ? "border-ink bg-ink text-paper"
-                : "border-line bg-paper hover:bg-tint"
-            }`}
+            className={navBtnClass(view === "lab" && !showHome)}
           >
             {t.labView}
           </button>
           <button
             type="button"
             data-testid="nav-classes"
-            onClick={() => setView("classes")}
-            className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-              view === "classes"
-                ? "border-ink bg-ink text-paper"
-                : "border-line bg-paper hover:bg-tint"
-            }`}
+            onClick={() => {
+              setView("classes");
+              setMenuOpen(false);
+            }}
+            className={navBtnClass(view === "classes")}
           >
             {t.classesView}
           </button>
@@ -98,20 +120,19 @@ export function TopBar({
             <button
               type="button"
               data-testid="nav-study"
-              onClick={() => setView("study")}
-              className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-                view === "study"
-                  ? "border-ink bg-ink text-paper"
-                  : "border-line bg-paper hover:bg-tint"
-              }`}
+              onClick={() => {
+                setView("study");
+                setMenuOpen(false);
+              }}
+              className={navBtnClass(view === "study")}
             >
               {t.studyView}
             </button>
           ) : null}
           {user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span
-                className="text-xs text-muted"
+                className="max-w-[160px] truncate text-xs text-muted"
                 data-testid="signed-in-user"
               >
                 {user.email}
@@ -120,7 +141,7 @@ export function TopBar({
                 type="button"
                 data-testid="nav-logout"
                 onClick={() => void logout()}
-                className="border border-line bg-paper px-2.5 py-1 text-xs hover:bg-tint focus-visible:outline focus-visible:outline-2"
+                className={navBtnClass(false)}
               >
                 {t.signOut}
               </button>
@@ -129,43 +150,44 @@ export function TopBar({
             <button
               type="button"
               data-testid="nav-auth"
-              onClick={() => setView("auth")}
-              className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-                view === "auth"
-                  ? "border-ink bg-ink text-paper"
-                  : "border-line bg-paper hover:bg-tint"
-              }`}
+              onClick={() => {
+                setView("auth");
+                setMenuOpen(false);
+              }}
+              className={navBtnClass(view === "auth")}
             >
               {t.signIn}
             </button>
           )}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="algorithm-select"
-            className="text-xs text-muted"
-          >
-            {t.algorithm}
+        {/* Right: Algorithm picker, Verified badge, Theme toggle */}
+        <div
+          className={`${
+            menuOpen ? "flex" : "hidden"
+          } flex-wrap items-center gap-2 md:flex`}
+        >
+          <label className="flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-[var(--surface-0)] px-2.5 text-xs text-muted">
+            <span>{t.algorithm}</span>
+            <select
+              id="algorithm-select"
+              value={algorithmId}
+              onChange={(event) =>
+                selectAlgorithm(event.target.value as AlgorithmId)
+              }
+              className="bg-transparent font-medium text-ink focus-visible:outline-none"
+            >
+              {ALGORITHM_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {ALGORITHM_REGISTRY[id].title}
+                </option>
+              ))}
+            </select>
           </label>
-          <select
-            id="algorithm-select"
-            value={algorithmId}
-            onChange={(event) =>
-              selectAlgorithm(event.target.value as AlgorithmId)
-            }
-            className="border border-line bg-paper px-2 py-1 text-xs"
-          >
-            {ALGORITHM_IDS.map((id) => (
-              <option key={id} value={id}>
-                {ALGORITHM_REGISTRY[id].title}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <VerifiedBadge />
-        <ThemeToggle />
+          <VerifiedBadge />
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

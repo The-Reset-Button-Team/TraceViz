@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { cn } from "../lib/cn";
-
-const STORAGE_KEY = "traceviz-ui-tour-dismissed";
+import { AnimatedModal } from "./ui/animated-modal";
 
 const TOUR_STEPS = [
   {
@@ -26,84 +24,36 @@ const TOUR_STEPS = [
   },
 ] as const;
 
-export function GuidedTour(): JSX.Element | null {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [step, setStep] = useState(0);
-
-  if (dismissed) {
-    return null;
-  }
-
-  const current = TOUR_STEPS[step] ?? TOUR_STEPS[0];
-
-  const dismissForever = (): void => {
-    try {
-      localStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      // ignore storage errors
-    }
-    setDismissed(true);
-  };
+export function GuidedTour(): JSX.Element {
+  const [open, setOpen] = useState(false);
 
   return (
-    <aside
-      aria-label="Guided tour"
-      className={cn(
-        "fixed bottom-4 right-4 z-30 w-72 rounded-[var(--radius-plate)] border border-line bg-paper p-3 text-xs text-ink shadow-[var(--shadow-plate)]",
-      )}
-    >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="font-semibold text-vermilion">{current.title}</span>
-        <span className="font-mono text-[10px] text-muted">
-          {String(step + 1)}/{String(TOUR_STEPS.length)}
-        </span>
-      </div>
-      <p className="text-muted">{current.body}</p>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={dismissForever}
-          className="text-[11px] text-muted underline hover:text-ink"
-        >
-          Don&apos;t show again
-        </button>
-        <div className="flex items-center gap-1">
-          {step > 0 ? (
-            <button
-              type="button"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-[11px] hover:bg-paper-raised"
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex min-h-[36px] items-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] px-2.5 py-1 text-xs font-medium text-muted hover:bg-[var(--surface-2)] hover:text-ink"
+      >
+        Guide
+      </button>
+
+      <AnimatedModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Practice lab quick guide"
+      >
+        <ol className="space-y-3 text-xs">
+          {TOUR_STEPS.map((item) => (
+            <li
+              key={item.title}
+              className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] p-2.5"
             >
-              Back
-            </button>
-          ) : null}
-          {step < TOUR_STEPS.length - 1 ? (
-            <button
-              type="button"
-              onClick={() =>
-                setStep((s) => Math.min(TOUR_STEPS.length - 1, s + 1))
-              }
-              className="rounded-[var(--radius-control)] border border-ink bg-ink px-2 py-0.5 text-[11px] text-paper"
-            >
-              Next
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={dismissForever}
-              className="rounded-[var(--radius-control)] border border-ink bg-ink px-2 py-0.5 text-[11px] text-paper"
-            >
-              Done
-            </button>
-          )}
-        </div>
-      </div>
-    </aside>
+              <p className="font-semibold text-vermilion">{item.title}</p>
+              <p className="mt-1 text-muted">{item.body}</p>
+            </li>
+          ))}
+        </ol>
+      </AnimatedModal>
+    </>
   );
 }

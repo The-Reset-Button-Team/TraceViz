@@ -116,14 +116,14 @@ export function PlaybackControls(): JSX.Element {
       <div
         role="group"
         aria-label="Playback controls"
-        className="inline-flex items-center gap-1 rounded-[var(--radius-plate)] border border-line bg-paper-raised p-1"
+        className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-0.5"
       >
         <AnimatedTooltip label={t.previous} shortcut="←">
           <button
             type="button"
             onClick={previous}
             disabled={trace === null || atStart}
-            className="rounded-[var(--radius-control)] border border-line bg-paper px-2.5 py-1 text-xs hover:bg-tint disabled:opacity-40"
+            className="min-h-[32px] rounded-[6px] px-2.5 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-3)] disabled:opacity-40"
           >
             {t.previous}
           </button>
@@ -135,6 +135,7 @@ export function PlaybackControls(): JSX.Element {
             onClick={togglePlay}
             disabled={trace === null || mode !== "watch"}
             active={!playing && mode === "watch"}
+            className="min-h-[32px]"
           >
             {playing ? t.pause : t.play}
           </MovingBorderButton>
@@ -145,7 +146,7 @@ export function PlaybackControls(): JSX.Element {
             type="button"
             onClick={next}
             disabled={trace === null || atEnd || mustPredict || mustMove}
-            className="rounded-[var(--radius-control)] border border-line bg-paper px-2.5 py-1 text-xs hover:bg-tint disabled:opacity-40"
+            className="min-h-[32px] rounded-[6px] px-2.5 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-3)] disabled:opacity-40"
           >
             {t.next}
           </button>
@@ -153,7 +154,7 @@ export function PlaybackControls(): JSX.Element {
       </div>
 
       <AnimatedTooltip label={t.speed}>
-        <label className="flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-paper px-2 py-1 text-xs text-muted">
+        <label className="flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] px-2.5 py-1 text-xs text-muted">
           <span>{t.speed}</span>
           <select
             value={String(speed)}
@@ -175,14 +176,14 @@ export function PlaybackControls(): JSX.Element {
           data-testid="shortcuts-open"
           aria-label={t.keyboardShortcuts}
           onClick={() => setShortcutsOpen(true)}
-          className="rounded-[var(--radius-control)] border border-line bg-paper px-2 py-1 font-mono text-xs text-muted hover:bg-paper-raised hover:text-ink"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] font-mono text-xs text-muted hover:bg-[var(--surface-2)] hover:text-ink"
         >
           ?
         </button>
       </AnimatedTooltip>
 
       {mode === "predict" ? (
-        <span className="rounded-[var(--radius-control)] border border-line bg-paper-raised px-2 py-1 font-mono text-xs text-ink">
+        <span className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-ink">
           {t.score}: {String(score.correct)}/{String(score.total)}
         </span>
       ) : null}
