@@ -16,6 +16,7 @@ import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
 import { useLabStore } from "../store/useLabStore";
 import type { TutorHintResponse } from "../types/api";
+import { CardSpotlight } from "./ui/card-spotlight";
 
 const ANSWER_THRESHOLD = 3;
 
@@ -112,12 +113,13 @@ export function HintPanel(): JSX.Element | null {
   return (
     <section
       aria-label={t.hintPanel}
-      className="border-t border-line p-4"
+      className="px-4 pb-4"
       data-testid="hint-panel"
     >
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-        {t.hintPanel}
-      </h2>
+      <CardSpotlight className="p-4">
+        <h2 className="mb-3 border-b border-line pb-2 text-[11px] font-semibold uppercase tracking-widest text-muted">
+          {t.hintPanel}
+        </h2>
 
       {/* Hint ladder indicators */}
       <div className="mb-2 flex gap-1" role="list" aria-label="Hint levels">
@@ -179,7 +181,7 @@ export function HintPanel(): JSX.Element | null {
           </span>
         )}
         {wasFiltered && (
-          <span className="text-amber-700 dark:text-amber-300" data-testid="hint-filtered">
+          <span className="text-vermilion" data-testid="hint-filtered">
             {t.hintFallback}
           </span>
         )}
@@ -187,7 +189,7 @@ export function HintPanel(): JSX.Element | null {
 
       {/* Error */}
       {error && (
-        <p className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">
+        <p className="mt-1 text-xs text-vermilion" role="alert">
           {error}
         </p>
       )}
@@ -197,11 +199,12 @@ export function HintPanel(): JSX.Element | null {
         type="button"
         onClick={() => void handleRephrase()}
         disabled={loading}
-        className="mt-3 border border-line bg-paper px-3 py-1 text-xs hover:bg-line disabled:opacity-50"
+        className="mt-3 min-h-[36px] rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-ink hover:bg-[var(--surface-3)] disabled:opacity-50"
         data-testid="hint-rephrase"
       >
         {loading ? t.rephrasing : t.rephrase}
       </button>
+      </CardSpotlight>
     </section>
   );
 }

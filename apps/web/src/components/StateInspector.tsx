@@ -89,10 +89,17 @@ export function StateInspector(): JSX.Element {
 
   return (
     <section aria-label={t.stateInspector} className="p-4">
-      <CardSpotlight className="p-3">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-          {t.stateInspector}
-        </h2>
+      <CardSpotlight className="p-4">
+        <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+            {t.stateInspector}
+          </h2>
+          {event !== undefined ? (
+            <span className="font-mono text-[11px] tabular-nums text-muted">
+              {t.line} {String(event.line)}
+            </span>
+          ) : null}
+        </div>
 
         {error !== null ? (
           <p className="mb-3 border-l-2 border-vermilion pl-2 text-xs text-vermilion">
@@ -101,19 +108,16 @@ export function StateInspector(): JSX.Element {
         ) : null}
 
         <div className="mb-3" aria-live="polite">
-          <p className="text-xs text-muted">{t.event}</p>
-          <p className="text-sm font-medium">
+          <p className="text-[11px] uppercase tracking-wider text-muted">
+            {t.event}
+          </p>
+          <p className="mt-0.5 text-sm font-semibold text-ink">
             {event === undefined
               ? mode === "simulate"
                 ? t.simulatePrompt
                 : t.start
               : describeEvent(event)}
           </p>
-          {event === undefined ? null : (
-            <p className="font-mono text-xs text-muted">
-              {t.line} {String(event.line)}
-            </p>
-          )}
         </div>
 
         <div className="mb-3">
@@ -130,30 +134,30 @@ export function StateInspector(): JSX.Element {
           <CodeBlock title={t.before} code={formatState(before)} />
         ) : tab === "after" ? (
           mode === "predict" && prediction === null ? (
-            <p className="rounded-[var(--radius-control)] border border-line p-2 text-xs text-muted">
+            <p className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 text-xs text-muted">
               {t.hiddenUntilPrediction}
             </p>
           ) : mode === "simulate" ? (
-            <p className="rounded-[var(--radius-control)] border border-line p-2 text-xs text-muted">
+            <p className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 text-xs text-muted">
               {t.makeMove}
             </p>
           ) : (
             <CodeBlock title={t.after} code={formatState(after)} />
           )
         ) : afterHidden ? (
-          <p className="rounded-[var(--radius-control)] border border-line p-2 text-xs text-muted">
+          <p className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 text-xs text-muted">
             {mode === "predict" ? t.hiddenUntilPrediction : t.makeMove}
           </p>
         ) : changed.length === 0 ? (
-          <p className="rounded-[var(--radius-control)] border border-line p-2 text-xs text-muted">
+          <p className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] p-3 text-xs text-muted">
             No state fields changed on this step.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="max-h-52 space-y-2 overflow-y-auto">
             {changed.map((entry) => (
               <div
                 key={entry.key}
-                className="rounded-[var(--radius-control)] border border-vermilion/40 bg-paper-raised p-2 font-mono text-xs"
+                className="rounded-[var(--radius-control)] border border-vermilion/40 bg-[var(--surface-2)] p-2.5 font-mono text-xs"
               >
                 <p className="mb-1 font-semibold text-vermilion">{entry.key}</p>
                 <p className="text-muted">

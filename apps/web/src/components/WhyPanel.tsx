@@ -86,23 +86,23 @@ export function WhyPanel(): JSX.Element | null {
     : t.hintSourceTemplate;
 
   return (
-    <section aria-label={t.whyPanel} className="border-t border-line p-4">
-      <CardSpotlight className="p-3">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+    <section aria-label={t.whyPanel} className="px-4 pb-4">
+      <CardSpotlight className="p-4">
+        <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
             {t.whyPanel}
           </h2>
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="text-[11px] text-muted underline hover:text-ink"
+            className="text-[11px] font-medium text-muted underline hover:text-ink"
           >
             How to use
           </button>
         </div>
 
         {event === undefined ? (
-          <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-dashed border-line bg-paper-raised p-3 text-xs text-muted">
+          <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-dashed border-line bg-[var(--surface-2)] p-3 text-xs text-muted">
             <svg
               aria-hidden="true"
               className="mt-0.5 h-4 w-4 shrink-0 text-ink"
@@ -124,18 +124,19 @@ export function WhyPanel(): JSX.Element | null {
           </div>
         ) : (
           <ExpandableCard
+            className="bg-[var(--surface-0)]"
             summary={
               <>
-                <div className="mb-2 flex items-center justify-between gap-1">
+                <div className="mb-2.5 flex items-center justify-between gap-1">
                   <div className="flex gap-1">
                     <button
                       type="button"
                       aria-pressed={question === "why"}
                       onClick={() => setQuestion("why")}
-                      className={`rounded-[var(--radius-control)] border px-2 py-1 text-xs ${
+                      className={`min-h-[32px] rounded-[var(--radius-control)] border px-2.5 py-1 text-xs font-medium ${
                         question === "why"
                           ? "border-ink bg-ink text-paper"
-                          : "border-line bg-paper"
+                          : "border-line bg-[var(--surface-1)] text-ink hover:bg-[var(--surface-2)]"
                       }`}
                     >
                       {t.why}
@@ -144,10 +145,10 @@ export function WhyPanel(): JSX.Element | null {
                       type="button"
                       aria-pressed={question === "why-not"}
                       onClick={() => setQuestion("why-not")}
-                      className={`rounded-[var(--radius-control)] border px-2 py-1 text-xs ${
+                      className={`min-h-[32px] rounded-[var(--radius-control)] border px-2.5 py-1 text-xs font-medium ${
                         question === "why-not"
                           ? "border-ink bg-ink text-paper"
-                          : "border-line bg-paper"
+                          : "border-line bg-[var(--surface-1)] text-ink hover:bg-[var(--surface-2)]"
                       }`}
                     >
                       {t.whyNot}
@@ -157,14 +158,14 @@ export function WhyPanel(): JSX.Element | null {
                     type="button"
                     onClick={() => void handleRephrase()}
                     disabled={loading}
-                    className="rounded-[var(--radius-control)] border border-line bg-paper px-2 py-1 text-xs hover:bg-paper-raised disabled:opacity-50"
+                    className="min-h-[32px] rounded-[var(--radius-control)] border border-line bg-[var(--surface-1)] px-2.5 py-1 text-xs font-medium text-ink hover:bg-[var(--surface-2)] disabled:opacity-50"
                     data-testid="why-rephrase"
                   >
                     {loading ? t.rephrasing : t.rephrase}
                   </button>
                 </div>
                 <p
-                  className="text-sm leading-6"
+                  className="text-[13px] leading-6 text-ink"
                   aria-live="polite"
                   role="status"
                   data-testid="why-answer"
@@ -173,7 +174,7 @@ export function WhyPanel(): JSX.Element | null {
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink">
                   <span
-                    className="rounded border border-line bg-paper-raised px-1.5 py-0.5"
+                    className="rounded-[var(--radius-control)] border border-line bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px]"
                     data-testid="why-source"
                   >
                     {displaySource}
