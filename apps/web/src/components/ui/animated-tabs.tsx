@@ -47,7 +47,6 @@ export function AnimatedTabs<T extends string>({
             key={item.id}
             type="button"
             aria-pressed={active}
-            aria-label={item.label}
             title={item.description}
             onClick={() => onSelect(item.id)}
             className={cn(
@@ -66,6 +65,7 @@ export function AnimatedTabs<T extends string>({
             <span className="relative z-10">{item.label}</span>
             {item.hint ? (
               <kbd
+                aria-hidden="true"
                 className={cn(
                   "relative z-10 rounded border px-1 font-mono text-[10px]",
                   active

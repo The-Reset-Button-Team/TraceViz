@@ -80,9 +80,7 @@ export function PseudocodePanel(): JSX.Element {
                   "group relative flex items-start gap-2.5 rounded-[var(--radius-control)] border-l-2 px-2 py-0.5 transition-colors",
                   active
                     ? "border-vermilion text-ink"
-                    : event !== undefined
-                      ? "border-transparent text-muted/80 hover:text-ink"
-                      : "border-transparent text-muted hover:text-ink",
+                    : "border-transparent text-muted hover:text-ink",
                 )}
               >
                 {active ? (
