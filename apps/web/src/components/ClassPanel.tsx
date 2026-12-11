@@ -3,6 +3,8 @@ import { t } from "../i18n/en";
 import { apiClient } from "../lib/api";
 import { downloadJson } from "../lib/download";
 import { useAuthStore } from "../store/useAuthStore";
+import { AnimatedTooltip } from "./ui/animated-tooltip";
+import { BentoGrid, BentoGridItem } from "./ui/bento-grid";
 
 export function ClassPanel(): JSX.Element {
   const user = useAuthStore((s) => s.user);
@@ -128,6 +130,21 @@ export function ClassPanel(): JSX.Element {
           </button>
         </div>
       ) : null}
+
+      <BentoGrid className="lg:grid-cols-3">
+        <BentoGridItem
+          title={String(classes.length)}
+          description={t.classes}
+        />
+        <BentoGridItem
+          title={user.role === "teacher" ? t.teacher : t.learner}
+          description={t.role}
+        />
+        <BentoGridItem
+          title={String(attempts.length)}
+          description={t.recentAttempts}
+        />
+      </BentoGrid>
 
       <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {user.role === "teacher" ? (
@@ -292,7 +309,7 @@ export function ClassPanel(): JSX.Element {
                 data-testid="report-table"
               >
                 <thead>
-                  <tr className="border-b border-line">
+                  <tr className="sticky top-0 border-b border-line bg-paper-raised">
                     <th className="py-2 pr-3 font-medium">{t.learnerRef}</th>
                     <th className="py-2 pr-3 font-medium">{t.learnerEmail}</th>
                     <th className="py-2 pr-3 font-medium">{t.algorithm}</th>
@@ -300,7 +317,9 @@ export function ClassPanel(): JSX.Element {
                     <th className="py-2 pr-3 font-medium">{t.seq}</th>
                     <th className="py-2 pr-3 font-medium">{t.attempts}</th>
                     <th className="py-2 pr-3 font-medium">
-                      {t.mispredictions}
+                      <AnimatedTooltip label="Incorrect predictions at this step">
+                        <span>{t.mispredictions}</span>
+                      </AnimatedTooltip>
                     </th>
                     <th className="py-2 font-medium">{t.accuracy}</th>
                   </tr>

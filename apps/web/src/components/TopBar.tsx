@@ -11,7 +11,17 @@ import { useStudyStore } from "../store/useStudyStore";
 import { ThemeToggle } from "./ThemeToggle";
 import { VerifiedBadge } from "./VerifiedBadge";
 
-export function TopBar(): JSX.Element {
+type TopBarProps = {
+  showHome?: boolean;
+  onOpenHome?: () => void;
+  onCloseHome?: () => void;
+};
+
+export function TopBar({
+  showHome = false,
+  onOpenHome,
+  onCloseHome,
+}: TopBarProps): JSX.Element {
   const algorithmId = useLabStore((state) => state.algorithmId);
   const selectAlgorithm = useLabStore((state) => state.selectAlgorithm);
 
@@ -42,13 +52,30 @@ export function TopBar(): JSX.Element {
           <p className="text-xs text-muted">{t.tagline}</p>
         </div>
 
-        <nav aria-label={t.appTitle} className="flex items-center gap-2">
+        <nav aria-label={t.appTitle} className="flex flex-wrap items-center gap-2">
+          {onOpenHome ? (
+            <button
+              type="button"
+              data-testid="nav-home"
+              onClick={onOpenHome}
+              className={`rounded-[var(--radius-control)] border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+                view === "lab" && showHome
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-paper hover:bg-tint"
+              }`}
+            >
+              Overview
+            </button>
+          ) : null}
           <button
             type="button"
             data-testid="nav-lab"
-            onClick={() => setView("lab")}
-            className={`border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
-              view === "lab"
+            onClick={() => {
+              onCloseHome?.();
+              setView("lab");
+            }}
+            className={`rounded-[var(--radius-control)] border px-2.5 py-1 text-xs focus-visible:outline focus-visible:outline-2 ${
+              view === "lab" && !showHome
                 ? "border-ink bg-ink text-paper"
                 : "border-line bg-paper hover:bg-tint"
             }`}

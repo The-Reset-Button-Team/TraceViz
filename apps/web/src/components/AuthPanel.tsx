@@ -30,7 +30,7 @@ export function AuthPanel(): JSX.Element {
       className="mx-auto w-full max-w-md px-4 py-8"
       data-testid="auth-panel"
     >
-      <div className="border border-line bg-paper p-6">
+      <div className="rounded-[var(--radius-plate)] border border-line bg-paper p-6 shadow-[var(--shadow-plate)]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">
             {mode === "login" ? t.signIn : t.signUp}
